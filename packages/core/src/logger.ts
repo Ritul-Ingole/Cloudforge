@@ -1,0 +1,70 @@
+import { createRequire } from 'node:module';
+import pino from 'pino';
+import type { DestinationStream, Logger as PinoLogger } from 'pino';
+
+/** Structured logger type used across CloudForge. */
+export type Logger = PinoLogger;
+
+/**
+ * Paths redacted from every log record.
+ *
+ * @see docs/security/SECURITY_RULES.md#2-product-security-baseline-code-rules
+ */
+export const REDACT_PATHS: readonly string[] = [
+  'req.headers.authorization',
+  'req.headers.cookie',
+  '*.password',
+  '*.secret',
+  '*.token',
+  '*.value',
+  '*.privateKey',
+];
+
+type LoggerOptions = {
+  service: 'api' | 'worker' | 'script';
+  level?: string;
+  version?: string;
+  env?: string;
+  pretty?: boolean;
+};
+
+function prettyAvailable(): boolean {
+  try {
+    createRequire(import.meta.url).resolve('pino-pretty');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Same as {@link createLogger} but writes to the given destination and never uses pretty output.
+ * Internal: used by tests to capture log lines; not exported from the package entry point.
+ */
+export function createLoggerWithDestination(opts: LoggerOptions, destination: DestinationStream): Logger {
+  return pino(buildOptions(opts), destination);
+}
+
+function buildOptions(opts: LoggerOptions): pino.LoggerOptions {
+  return {
+    level: opts.level ?? 'info',
+    base: { service: opts.service, version: opts.version, env: opts.env },
+    timestamp: pino.stdTimeFunctions.isoTime,
+    redact: { paths: [...REDACT_PATHS], censor: '[REDACTED]' },
+  };
+}
+
+/**
+ * Creates the JSON logger (one line per record on stdout) with base fields `service`, `version`
+ * and `env`, ISO timestamps and redaction of {@link REDACT_PATHS}. `pretty` uses `pino-pretty`
+ * only when it is installed and falls back to JSON otherwise.
+ *
+ * @see docs/operations/OBSERVABILITY.md#1-logs
+ */
+export function createLogger(opts: LoggerOptions): Logger {
+  const options = buildOptions(opts);
+  if (opts.pretty === true && prettyAvailable()) {
+    return pino({ ...options, transport: { target: 'pino-pretty' } });
+  }
+  return pino(options);
+}
