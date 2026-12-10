@@ -1,0 +1,17 @@
+/Instructions/
+node_modules/
+.cloudforge/
+.env
+.env.*.local
+dist/
+.next/
+coverage/
+test-results/
+playwright-report/
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfplan
+tfplan
+packages/db/src/generated/
+.DS_Store

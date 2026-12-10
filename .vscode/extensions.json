@@ -1,0 +1,16 @@
+{
+  "recommendations": [
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "bradlc.vscode-tailwindcss",
+    "Prisma.prisma",
+    "hashicorp.terraform",
+    "ms-azuretools.vscode-docker",
+    "ms-playwright.playwright",
+    "vitest.explorer",
+    "redhat.vscode-yaml",
+    "EditorConfig.EditorConfig",
+    "github.vscode-github-actions",
+    "ms-vscode-remote.remote-wsl"
+  ]
+}
