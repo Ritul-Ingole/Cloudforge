@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+**/generated/**
+fixtures/expected/**
+docs/**
+tasks/**
+templates/**
+*.md
+tools/**
