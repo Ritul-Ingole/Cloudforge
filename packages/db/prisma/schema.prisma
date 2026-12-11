@@ -74,6 +74,10 @@ model Organization {
   invitations Invitation[]
   apiKeys     ApiKey[]
   policy      OrgPolicy?
+  deploymentTargets   DeploymentTarget[]
+  secrets             Secret[]
+  githubInstallations GithubInstallation[]
+  repositories        Repository[]
 
   @@map("organizations")
 }
@@ -159,4 +163,266 @@ model AuditEvent {
   @@index([organizationId, occurredAt(sort: Desc)])
   @@index([occurredAt])
   @@map("audit_events")
+}
+
+enum TargetKind {
+  simulated
+  local_docker
+  aws
+}
+
+enum RepoProvider {
+  github
+  local_fixture
+}
+
+enum RefType {
+  branch
+  pull_request
+  commit
+}
+
+enum AnalysisStatus {
+  queued
+  running
+  succeeded
+  unsupported
+  failed
+}
+
+enum SpecRevisionSource {
+  manual
+  analysis
+  ai_proposal
+}
+
+enum InboundDeliveryStatus {
+  received
+  processed
+  ignored
+  failed
+}
+
+model DeploymentTarget {
+  id             String     @id @db.Uuid
+  organizationId String     @map("organization_id") @db.Uuid
+  name           String     @db.VarChar(40)
+  kind           TargetKind
+  config         Json
+  enabled        Boolean    @default(true)
+  liveEnabled    Boolean    @default(false) @map("live_enabled")
+  configVersion  Int        @default(1) @map("config_version")
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  @@unique([organizationId, id])
+  @@unique([organizationId, name])
+  @@map("deployment_targets")
+}
+
+model Secret {
+  id              String   @id @db.Uuid
+  organizationId  String   @map("organization_id") @db.Uuid
+  scopeKey        String   @map("scope_key") @db.VarChar(36) // "org" or an environment id
+  name            String   @db.VarChar(63)
+  ciphertext      Bytes
+  keyVersion      Int      @map("key_version")
+  createdByUserId String?  @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  @@unique([organizationId, id])
+  @@unique([organizationId, scopeKey, name])
+  @@map("secrets")
+}
+
+model GithubInstallation {
+  id                  String    @id @db.Uuid
+  organizationId      String    @map("organization_id") @db.Uuid
+  installationId      BigInt    @unique @map("installation_id")
+  accountLogin        String    @map("account_login") @db.VarChar(39)
+  accountType         String    @map("account_type") @db.VarChar(20)
+  repositorySelection String    @map("repository_selection") @db.VarChar(10)
+  permissions         Json
+  suspendedAt         DateTime? @map("suspended_at") @db.Timestamptz(3)
+  deletedAt           DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  repositories Repository[]
+
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  @@unique([organizationId, id])
+  @@map("github_installations")
+}
+
+model Repository {
+  id                   String       @id @db.Uuid
+  organizationId       String       @map("organization_id") @db.Uuid
+  provider             RepoProvider
+  githubInstallationId String?      @map("github_installation_id") @db.Uuid
+  providerRepoId       String       @map("provider_repo_id") @db.VarChar(100)
+  fullName             String       @map("full_name") @db.VarChar(200)
+  defaultBranch        String       @map("default_branch") @db.VarChar(255)
+  isPrivate            Boolean      @default(true) @map("is_private")
+  trustedForBuild      Boolean      @default(false) @map("trusted_for_build")
+  connectedByUserId    String?      @map("connected_by_user_id") @db.Uuid
+  createdAt            DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  disconnectedAt       DateTime?    @map("disconnected_at") @db.Timestamptz(3)
+
+  githubInstallation GithubInstallation?  @relation(fields: [githubInstallationId], references: [id])
+  snapshots          RepositorySnapshot[]
+  projects           Project[]
+
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  @@unique([organizationId, id])
+  @@unique([organizationId, provider, providerRepoId])
+  @@map("repositories")
+}
+
+model RepositorySnapshot {
+  id             String   @id @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  repositoryId   String   @map("repository_id") @db.Uuid
+  commitSha      String   @map("commit_sha") @db.Char(40)
+  refType        RefType? @map("ref_type")
+  refName        String?  @map("ref_name") @db.VarChar(255)
+  fileCount      Int      @map("file_count")
+  totalBytes     Int      @map("total_bytes")
+  treeDigest     String   @map("tree_digest") @db.Char(64)
+  fetchedAt      DateTime @default(now()) @map("fetched_at") @db.Timestamptz(3)
+
+  repository Repository @relation(fields: [organizationId, repositoryId], references: [organizationId, id])
+  analyses   Analysis[]
+
+  @@unique([organizationId, id])
+  @@unique([repositoryId, commitSha])
+  @@map("repository_snapshots")
+}
+
+model Project {
+  id              String    @id @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  repositoryId    String    @map("repository_id") @db.Uuid
+  name            String    @db.VarChar(60)
+  slug            String    @db.VarChar(40)
+  rootPath        String    @default(".") @map("root_path") @db.VarChar(255)
+  createdByUserId String?   @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt      DateTime? @map("archived_at") @db.Timestamptz(3)
+
+  repository   Repository              @relation(fields: [organizationId, repositoryId], references: [organizationId, id])
+  analyses     Analysis[]
+  overrides    ComponentOverrides?
+  specs        EnvironmentSpecRecord[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, slug])
+  @@map("projects")
+}
+
+model Analysis {
+  id              String         @id @db.Uuid
+  organizationId  String         @map("organization_id") @db.Uuid
+  projectId       String         @map("project_id") @db.Uuid
+  snapshotId      String         @map("snapshot_id") @db.Uuid
+  operationId     String?        @map("operation_id") @db.Uuid
+  status          AnalysisStatus
+  analyzerVersion String         @map("analyzer_version") @db.VarChar(20)
+  result          Json?
+  resultDigest    String?        @map("result_digest") @db.Char(64)
+  errorCode       String?        @map("error_code") @db.VarChar(60)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  completedAt     DateTime?      @map("completed_at") @db.Timestamptz(3)
+
+  project  Project            @relation(fields: [organizationId, projectId], references: [organizationId, id])
+  snapshot RepositorySnapshot @relation(fields: [organizationId, snapshotId], references: [organizationId, id])
+
+  @@unique([organizationId, id])
+  @@index([projectId, createdAt(sort: Desc)])
+  @@map("analyses")
+}
+
+model ComponentOverrides {
+  id              String   @id @db.Uuid
+  organizationId  String   @map("organization_id") @db.Uuid
+  projectId       String   @map("project_id") @db.Uuid
+  version         Int      @default(1)
+  overrides       Json
+  updatedByUserId String?  @map("updated_by_user_id") @db.Uuid
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  project Project @relation(fields: [organizationId, projectId], references: [organizationId, id])
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, projectId])
+  @@map("component_overrides")
+}
+
+model EnvironmentSpecRecord {
+  id              String    @id @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  projectId       String    @map("project_id") @db.Uuid
+  name            String    @db.VarChar(60)
+  latestRevision  Int       @default(0) @map("latest_revision")
+  createdByUserId String?   @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt      DateTime? @map("archived_at") @db.Timestamptz(3)
+
+  project      Project        @relation(fields: [organizationId, projectId], references: [organizationId, id])
+  revisions    SpecRevision[]
+
+  @@unique([organizationId, id])
+  @@unique([projectId, name])
+  @@map("environment_specs")
+}
+
+model SpecRevision {
+  id                String             @id @db.Uuid
+  organizationId    String             @map("organization_id") @db.Uuid
+  specId            String             @map("spec_id") @db.Uuid
+  revision          Int
+  source            SpecRevisionSource
+  contentYaml       String             @map("content_yaml") @db.Text
+  normalized        Json
+  specDigest        String             @map("spec_digest") @db.Char(64)
+  schemaVersion     String             @map("schema_version") @db.VarChar(40)
+  aiProposalId      String?            @map("ai_proposal_id") @db.Uuid
+  createdByUserId   String?            @map("created_by_user_id") @db.Uuid
+  createdByApiKeyId String?            @map("created_by_api_key_id") @db.Uuid
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  spec  EnvironmentSpecRecord @relation(fields: [organizationId, specId], references: [organizationId, id])
+
+  @@unique([organizationId, id])
+  @@unique([specId, revision])
+  @@map("spec_revisions")
+}
+
+model InboundWebhookDelivery {
+  id             String                @id @db.Uuid
+  provider       String                @db.VarChar(20)
+  deliveryId     String                @map("delivery_id") @db.VarChar(100)
+  event          String                @db.VarChar(60)
+  action         String?               @db.VarChar(60)
+  organizationId String?               @map("organization_id") @db.Uuid
+  status         InboundDeliveryStatus
+  payloadDigest  String                @map("payload_digest") @db.Char(64)
+  errorCode      String?               @map("error_code") @db.VarChar(60)
+  receivedAt     DateTime              @default(now()) @map("received_at") @db.Timestamptz(3)
+  processedAt    DateTime?             @map("processed_at") @db.Timestamptz(3)
+
+  @@unique([provider, deliveryId])
+  @@index([receivedAt])
+  @@map("inbound_webhook_deliveries")
 }
