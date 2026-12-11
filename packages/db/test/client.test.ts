@@ -15,6 +15,11 @@ const sourcesSpecsMigration = readFileSync(
   path.join(migrationsDir, sourcesSpecsDir ?? 'missing', 'migration.sql'),
   'utf8',
 );
+const lifecycleDir = readdirSync(migrationsDir).find((name) => /^\d{14}_lifecycle$/.test(name));
+const lifecycleMigration = readFileSync(
+  path.join(migrationsDir, lifecycleDir ?? 'missing', 'migration.sql'),
+  'utf8',
+);
 
 /** Text of one `model Name { ... }` block. */
 function modelBlock(name: string): string {
@@ -57,6 +62,49 @@ const PART_2_ENUMS = [
   'AnalysisStatus',
   'SpecRevisionSource',
   'InboundDeliveryStatus',
+];
+
+// DATA_MODEL.md section 5: model name -> table name.
+const PART_3_MODELS: Record<string, string> = {
+  Environment: 'environments',
+  Plan: 'plans',
+  ExecutionPlan: 'execution_plans',
+  Approval: 'approvals',
+  Operation: 'operations',
+  OperationAttempt: 'operation_attempts',
+  OperationLogLine: 'operation_log_lines',
+  Resource: 'resources',
+  Artifact: 'artifacts',
+  DomainEvent: 'domain_events',
+  OutboxMessage: 'outbox_messages',
+  IdempotencyRecord: 'idempotency_records',
+  WebhookSubscription: 'webhook_subscriptions',
+  WebhookDelivery: 'webhook_deliveries',
+  EventCursor: 'event_cursors',
+  AiRequest: 'ai_requests',
+  AiProposal: 'ai_proposals',
+  AiDiagnosis: 'ai_diagnoses',
+};
+const PART_3_ENUMS = [
+  'EnvironmentStatus',
+  'DeleteReason',
+  'PlanStatus',
+  'PlanAction',
+  'ExecutionPlanStatus',
+  'ApprovalStatus',
+  'OperationType',
+  'OperationStatus',
+  'FailureClass',
+  'AttemptOutcome',
+  'LogLevel',
+  'ResourceStatus',
+  'ArtifactKind',
+  'IdempotencyStatus',
+  'WebhookSubscriptionStatus',
+  'WebhookDeliveryStatus',
+  'AiFeature',
+  'AiRequestStatus',
+  'AiProposalStatus',
 ];
 
 describe('createPrismaClient', () => {
@@ -103,9 +151,11 @@ describe('schema.prisma (part 1)', () => {
     expect(schema).toMatch(new RegExp(`^enum ${name} \\{`, 'm'));
   });
 
-  it('declares exactly the part 1 and part 2 models', () => {
+  it('declares exactly the part 1, part 2 and part 3 models', () => {
     const models = [...schema.matchAll(/^model (\w+) \{/gm)].map((m) => m[1]);
-    expect(models.sort()).toEqual([...Object.keys(PART_1_MODELS), ...Object.keys(PART_2_MODELS)].sort());
+    expect(models.sort()).toEqual(
+      [...Object.keys(PART_1_MODELS), ...Object.keys(PART_2_MODELS), ...Object.keys(PART_3_MODELS)].sort(),
+    );
   });
 
   it('adds the four documented back-relations to Organization', () => {
@@ -151,6 +201,58 @@ describe('schema.prisma (part 2)', () => {
 
   it('makes inbound webhook deliveries unique per provider and delivery id', () => {
     expect(modelBlock('InboundWebhookDelivery')).toContain('@@unique([provider, deliveryId])');
+  });
+});
+
+describe('schema.prisma (part 3)', () => {
+  it.each(Object.entries(PART_3_MODELS))('declares model %s mapped to %s', (model, table) => {
+    expect(modelBlock(model)).toContain(`@@map("${table}")`);
+  });
+
+  it.each(PART_3_ENUMS)('declares enum %s', (name) => {
+    expect(schema).toMatch(new RegExp(`^enum ${name} \\{`, 'm'));
+  });
+
+  it('adds the documented back-relations to Organization', () => {
+    const org = modelBlock('Organization');
+    for (const field of ['Operation[]', 'WebhookSubscription[]', 'AiRequest[]']) expect(org).toContain(field);
+  });
+
+  it('adds the documented back-relations to part-2 models', () => {
+    expect(modelBlock('DeploymentTarget')).toContain('Environment[]');
+    expect(modelBlock('Project')).toContain('Environment[]');
+    expect(modelBlock('Project')).toContain('AiProposal[]');
+    expect(modelBlock('EnvironmentSpecRecord')).toContain('Environment[]');
+    expect(modelBlock('SpecRevision')).toContain('Plan[]');
+  });
+
+  it.each([
+    'Plan',
+    'ExecutionPlan',
+    'Approval',
+    'OperationAttempt',
+    'Resource',
+    'WebhookDelivery',
+    'AiProposal',
+  ])('relates %s to its parent with a composite tenant foreign key', (model) => {
+    expect(modelBlock(model)).toContain('fields: [organizationId,');
+    expect(modelBlock(model)).toContain('references: [organizationId, id]');
+  });
+
+  it.each(['DomainEvent', 'OutboxMessage'])('%s uses a bigserial seq primary key', (model) => {
+    expect(modelBlock(model)).toMatch(/seq\s+BigInt\s+@id @default\(autoincrement\(\)\)/);
+  });
+
+  it('keeps active_operation_id and open_plan_id as plain columns without foreign keys', () => {
+    const env = modelBlock('Environment');
+    expect(env).toMatch(/activeOperationId\s+String\?/);
+    expect(env).toMatch(/openPlanId\s+String\?/);
+    expect(env).not.toContain('fields: [activeOperationId');
+    expect(env).not.toContain('fields: [openPlanId');
+  });
+
+  it('makes environment names unique per organization through nameKey', () => {
+    expect(modelBlock('Environment')).toContain('@@unique([organizationId, nameKey])');
   });
 });
 
@@ -210,6 +312,55 @@ describe('sources_specs migration', () => {
     }
     expect(sourcesSpecsMigration).toContain('BEFORE UPDATE ON spec_revisions');
     expect(sourcesSpecsMigration).toContain('EXECUTE FUNCTION cf_prevent_update()');
+  });
+});
+
+describe('lifecycle migration', () => {
+  it('exists and sorts after the sources_specs migration', () => {
+    expect(lifecycleDir).toBeDefined();
+    expect(sourcesSpecsDir).toBeDefined();
+    expect((lifecycleDir ?? '').localeCompare(sourcesSpecsDir ?? '')).toBeGreaterThan(0);
+  });
+
+  it('creates every part-3 table', () => {
+    for (const table of Object.values(PART_3_MODELS)) {
+      expect(lifecycleMigration).toContain(`CREATE TABLE "${table}"`);
+    }
+  });
+
+  it('uses BIGSERIAL for domain_events and outbox_messages seq', () => {
+    const domain = /CREATE TABLE "domain_events" \([\s\S]*?\n\);/.exec(lifecycleMigration)?.[0] ?? '';
+    const outbox = /CREATE TABLE "outbox_messages" \([\s\S]*?\n\);/.exec(lifecycleMigration)?.[0] ?? '';
+    expect(domain).toContain('"seq" BIGSERIAL NOT NULL');
+    expect(outbox).toContain('"seq" BIGSERIAL NOT NULL');
+  });
+
+  it('contains the CF-012 check constraints', () => {
+    for (const name of [
+      'environments_ttl_check',
+      'environments_name_check',
+      'plans_profile_check',
+      'plans_cost_status_check',
+      'operations_attempts_check',
+    ]) {
+      expect(lifecycleMigration).toContain(name);
+    }
+    expect(lifecycleMigration).toContain('ttl_hours BETWEEN 1 AND 168');
+  });
+
+  it('contains the domain event immutability and NOTIFY triggers', () => {
+    expect(lifecycleMigration).toContain('domain_events_no_update BEFORE UPDATE ON domain_events');
+    expect(lifecycleMigration).toContain('EXECUTE FUNCTION cf_prevent_update()');
+    expect(lifecycleMigration).toContain('domain_events_notify AFTER INSERT ON domain_events');
+    expect(lifecycleMigration).toContain("pg_notify('cf_events'");
+  });
+
+  it('sends only seq, organizationId and environmentId in the notification', () => {
+    const fn = /cf_notify_domain_event\(\)[\s\S]*?END \$\$;/.exec(lifecycleMigration)?.[0] ?? '';
+    expect(fn).toContain("'seq', NEW.seq");
+    expect(fn).toContain("'organizationId', NEW.organization_id");
+    expect(fn).toContain("'environmentId', NEW.environment_id");
+    expect(fn).not.toContain('NEW.data');
   });
 });
 
