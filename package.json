@@ -20,6 +20,8 @@
     "db:generate": "pnpm --filter @cloudforge/db exec prisma generate",
     "db:migrate": "pnpm --filter @cloudforge/db exec prisma migrate deploy",
     "db:migrate:create": "pnpm --filter @cloudforge/db exec prisma migrate dev --create-only",
+    "db:seed": "tsx packages/db/prisma/seed.ts",
+    "db:reset": "node scripts/db-reset.mjs",
     "infra:up": "node scripts/infra.mjs up",
     "infra:down": "node scripts/infra.mjs down",
     "infra:reset": "node scripts/infra.mjs reset",
