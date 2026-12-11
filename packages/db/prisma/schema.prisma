@@ -1,0 +1,162 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  // Connection URL is configured in packages/db/prisma.config.ts (Prisma 7), from DATABASE_URL.
+}
+
+enum Role {
+  owner
+  admin
+  developer
+  viewer
+}
+
+enum ActorType {
+  user
+  api_key
+  system
+  github
+}
+
+enum AuditOutcome {
+  success
+  denied
+  failure
+}
+
+model User {
+  id           String    @id @db.Uuid
+  githubUserId BigInt?   @unique @map("github_user_id")
+  githubLogin  String?   @map("github_login") @db.VarChar(39)
+  email        String?   @unique @db.VarChar(254)
+  displayName  String    @map("display_name") @db.VarChar(100)
+  avatarUrl    String?   @map("avatar_url") @db.VarChar(500)
+  isDevUser    Boolean   @default(false) @map("is_dev_user")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz(3)
+
+  memberships Membership[]
+  sessions    Session[]
+
+  @@map("users")
+}
+
+model Session {
+  id                String    @id @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  tokenHash         String    @unique @map("token_hash") @db.Char(64)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt        DateTime  @map("last_seen_at") @db.Timestamptz(3)
+  idleExpiresAt     DateTime  @map("idle_expires_at") @db.Timestamptz(3)
+  absoluteExpiresAt DateTime  @map("absolute_expires_at") @db.Timestamptz(3)
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([absoluteExpiresAt])
+  @@map("sessions")
+}
+
+model Organization {
+  id        String   @id @db.Uuid
+  slug      String   @unique @db.VarChar(40)
+  name      String   @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  memberships Membership[]
+  invitations Invitation[]
+  apiKeys     ApiKey[]
+  policy      OrgPolicy?
+
+  @@map("organizations")
+}
+
+model Membership {
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  role           Role
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([organizationId, userId])
+  @@index([userId])
+  @@map("memberships")
+}
+
+model Invitation {
+  id               String    @id @db.Uuid
+  organizationId   String    @map("organization_id") @db.Uuid
+  role             Role
+  tokenHash        String    @unique @map("token_hash") @db.Char(64)
+  createdByUserId  String    @map("created_by_user_id") @db.Uuid
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(3)
+  acceptedAt       DateTime? @map("accepted_at") @db.Timestamptz(3)
+  acceptedByUserId String?   @map("accepted_by_user_id") @db.Uuid
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@unique([organizationId, id])
+  @@index([organizationId, createdAt])
+  @@map("invitations")
+}
+
+model ApiKey {
+  id              String    @id @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  name            String    @db.VarChar(100)
+  keyId           String    @unique @map("key_id") @db.VarChar(12)
+  secretHash      String    @map("secret_hash") @db.Char(64)
+  scopes          String[]
+  createdByUserId String    @map("created_by_user_id") @db.Uuid
+  lastUsedAt      DateTime? @map("last_used_at") @db.Timestamptz(3)
+  expiresAt       DateTime? @map("expires_at") @db.Timestamptz(3)
+  revokedAt       DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@unique([organizationId, id])
+  @@map("api_keys")
+}
+
+model OrgPolicy {
+  organizationId  String   @id @map("organization_id") @db.Uuid
+  version         Int      @default(1)
+  settings        Json
+  updatedByUserId String?  @map("updated_by_user_id") @db.Uuid
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@map("org_policies")
+}
+
+model AuditEvent {
+  id             String       @id @db.Uuid
+  organizationId String?      @map("organization_id") @db.Uuid
+  actorType      ActorType    @map("actor_type")
+  actorId        String?      @map("actor_id") @db.Uuid
+  action         String       @db.VarChar(80)
+  targetKind     String?      @map("target_kind") @db.VarChar(40)
+  targetId       String?      @map("target_id") @db.Uuid
+  outcome        AuditOutcome
+  requestId      String?      @map("request_id") @db.Uuid
+  metadata       Json         @default("{}")
+  occurredAt     DateTime     @default(now()) @map("occurred_at") @db.Timestamptz(3)
+
+  @@index([organizationId, occurredAt(sort: Desc)])
+  @@index([occurredAt])
+  @@map("audit_events")
+}
