@@ -1,0 +1,28 @@
+apiVersion: cloudforge.dev/v1
+kind: EnvironmentSpec
+metadata:
+  name: notes-preview
+spec:
+  target: sim
+  ttl: { hours: 4 }
+  components:
+    - name: web
+      type: container-service
+      build: { context: web }
+      port: 3000
+      expose: public
+      healthCheck: { path: / }
+      env:
+        API_URL: { fromComponent: { name: api, output: internalUrl } }
+      dependsOn: [api]
+    - name: api
+      type: container-service
+      build: { context: api }
+      port: 8080
+      healthCheck: { path: /healthz }
+      env:
+        DATABASE_URL: { fromComponent: { name: db, output: connectionUrl } }
+      dependsOn: [db]
+    - name: db
+      type: postgres
+      postgres: { version: '17', database: notes, user: notes, seed: { sqlFile: db/seed.sql } }

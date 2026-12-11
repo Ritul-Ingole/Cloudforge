@@ -1,0 +1,11 @@
+apiVersion: cloudforge.dev/v1
+kind: EnvironmentSpec
+metadata: { name: bad }
+spec:
+  target: local
+  components:
+    - name: api
+      type: container-service
+      build: { context: api }
+      port: 80
+      privileged: true

@@ -1,0 +1,238 @@
+{
+  "title": "CloudForge ApplicationManifest v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "apiVersion": {
+      "type": "string",
+      "const": "cloudforge.dev/v1"
+    },
+    "kind": {
+      "type": "string",
+      "const": "ApplicationManifest"
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,30}[a-z0-9]$"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "components": {
+      "minItems": 1,
+      "maxItems": 6,
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^(?:[a-z][a-z0-9-]{0,18}[a-z0-9]|[a-z])$"
+              },
+              "type": {
+                "type": "string",
+                "const": "container-service"
+              },
+              "build": {
+                "type": "object",
+                "properties": {
+                  "context": {
+                    "type": "string"
+                  },
+                  "dockerfile": {
+                    "type": "string"
+                  }
+                },
+                "required": ["context"],
+                "additionalProperties": false
+              },
+              "image": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^(?:[a-z0-9._-]+(?::\\d+)?\\/)*[a-z0-9._-]+(?::[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}|@sha256:[0-9a-f]{64})$"
+              },
+              "port": {
+                "type": "integer",
+                "minimum": 1024,
+                "maximum": 65535
+              },
+              "expose": {
+                "type": "string",
+                "enum": ["public", "internal"]
+              },
+              "size": {
+                "type": "string",
+                "enum": ["auto", "xs", "s", "m"]
+              },
+              "healthCheck": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "format": "starts_with",
+                    "pattern": "^\\/.*"
+                  },
+                  "expectStatus": {
+                    "type": "integer",
+                    "minimum": 200,
+                    "maximum": 399
+                  },
+                  "intervalSeconds": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 60
+                  },
+                  "timeoutSeconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
+                  },
+                  "startPeriodSeconds": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 300
+                  },
+                  "healthyThreshold": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  }
+                },
+                "required": ["path"],
+                "additionalProperties": false
+              },
+              "env": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]{0,63}$"
+                },
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "maxLength": 4096
+                        }
+                      },
+                      "required": ["value"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "secretRef": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9-]{1,62}$"
+                        }
+                      },
+                      "required": ["secretRef"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "fromComponent": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 20
+                            },
+                            "output": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40
+                            }
+                          },
+                          "required": ["name", "output"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["fromComponent"],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "dependsOn": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20
+                }
+              }
+            },
+            "required": ["name", "type", "port"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^(?:[a-z][a-z0-9-]{0,18}[a-z0-9]|[a-z])$"
+              },
+              "type": {
+                "type": "string",
+                "const": "postgres"
+              },
+              "postgres": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "const": "17"
+                  },
+                  "database": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                  },
+                  "user": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                  },
+                  "seed": {
+                    "type": "object",
+                    "properties": {
+                      "sqlFile": {
+                        "type": "string"
+                      }
+                    },
+                    "required": ["sqlFile"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["version"],
+                "additionalProperties": false
+              },
+              "expose": {
+                "type": "string",
+                "const": "internal"
+              },
+              "size": {
+                "type": "string",
+                "enum": ["auto", "xs", "s", "m"]
+              }
+            },
+            "required": ["name", "type", "postgres"],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "required": ["apiVersion", "kind", "metadata", "components"],
+  "additionalProperties": false
+}

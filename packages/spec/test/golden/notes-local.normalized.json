@@ -1,0 +1,102 @@
+{
+  "apiVersion": "cloudforge.dev/v1",
+  "kind": "EnvironmentSpec",
+  "name": "notes-preview",
+  "description": null,
+  "target": "local",
+  "region": null,
+  "ttlHours": 4,
+  "planningProfile": "minimal-cost",
+  "constraints": {
+    "maxHourlyCostUsd": null,
+    "maxTotalCostUsd": null
+  },
+  "components": [
+    {
+      "name": "api",
+      "type": "container-service",
+      "build": {
+        "context": "api",
+        "dockerfile": "Dockerfile"
+      },
+      "image": null,
+      "port": 8080,
+      "expose": "internal",
+      "size": "auto",
+      "healthCheck": {
+        "kind": "http",
+        "path": "/healthz",
+        "expectStatus": 200,
+        "intervalSeconds": 5,
+        "timeoutSeconds": 3,
+        "startPeriodSeconds": 20,
+        "healthyThreshold": 2
+      },
+      "env": [
+        {
+          "name": "DATABASE_URL",
+          "source": {
+            "kind": "fromComponent",
+            "component": "db",
+            "output": "connectionUrl"
+          }
+        }
+      ],
+      "dependsOn": ["db"],
+      "postgres": null
+    },
+    {
+      "name": "db",
+      "type": "postgres",
+      "build": null,
+      "image": null,
+      "port": 5432,
+      "expose": "internal",
+      "size": "auto",
+      "healthCheck": {
+        "kind": "postgres"
+      },
+      "env": [],
+      "dependsOn": [],
+      "postgres": {
+        "version": "17",
+        "database": "notes",
+        "user": "notes",
+        "seedSqlFile": "db/seed.sql"
+      }
+    },
+    {
+      "name": "web",
+      "type": "container-service",
+      "build": {
+        "context": "web",
+        "dockerfile": "Dockerfile"
+      },
+      "image": null,
+      "port": 3000,
+      "expose": "public",
+      "size": "auto",
+      "healthCheck": {
+        "kind": "http",
+        "path": "/",
+        "expectStatus": 200,
+        "intervalSeconds": 5,
+        "timeoutSeconds": 3,
+        "startPeriodSeconds": 20,
+        "healthyThreshold": 2
+      },
+      "env": [
+        {
+          "name": "API_URL",
+          "source": {
+            "kind": "fromComponent",
+            "component": "api",
+            "output": "internalUrl"
+          }
+        }
+      ],
+      "dependsOn": ["api"],
+      "postgres": null
+    }
+  ]
+}
