@@ -1,0 +1,23 @@
+{
+  "name": "@cloudforge/test-utils",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --root ../.. --project unit packages/test-utils"
+  },
+  "dependencies": {
+    "@cloudforge/contracts": "workspace:*",
+    "@cloudforge/core": "workspace:*",
+    "@cloudforge/db": "workspace:*",
+    "@cloudforge/spec": "workspace:*",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1"
+  }
+}

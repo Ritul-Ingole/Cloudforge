@@ -107,6 +107,28 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
 
+  packages/test-utils:
+    dependencies:
+      '@cloudforge/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@cloudforge/core':
+        specifier: workspace:*
+        version: link:../core
+      '@cloudforge/db':
+        specifier: workspace:*
+        version: link:../db
+      '@cloudforge/spec':
+        specifier: workspace:*
+        version: link:../spec
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
+    devDependencies:
+      '@types/pg':
+        specifier: 8.23.1
+        version: 8.23.1
+
 packages:
 
   '@babel/helper-string-parser@7.29.17':

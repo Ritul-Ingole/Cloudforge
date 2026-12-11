@@ -15,6 +15,7 @@
     "lint": "eslint . --max-warnings=0",
     "typecheck": "pnpm db:generate && tsc -p tsconfig.json --noEmit && pnpm -r --if-present run typecheck",
     "test:unit": "pnpm db:generate && vitest run --project unit",
+    "test:integration": "pnpm db:generate && vitest run --project integration",
     "build": "pnpm db:generate && pnpm -r --if-present run build",
     "db:generate": "pnpm --filter @cloudforge/db exec prisma generate",
     "db:migrate": "pnpm --filter @cloudforge/db exec prisma migrate deploy",

@@ -19,6 +19,8 @@ export default defineConfig({
           name: 'integration',
           include: ['**/*.int.test.ts'],
           exclude: commonExclude,
+          // Recreates and migrates the template database once per run (DATA_MODEL section 9).
+          globalSetup: ['./packages/test-utils/src/global-setup.ts'],
           testTimeout: 30000,
         },
       },
