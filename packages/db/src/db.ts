@@ -1,0 +1,83 @@
+import { AppError, isUuid } from '@cloudforge/core';
+import { eventCursorsRepository } from './repositories/global/event-cursors.js';
+import { githubInstallationsLookupRepository } from './repositories/global/github-installations-lookup.js';
+import { inboundWebhooksRepository } from './repositories/global/inbound-webhooks.js';
+import { organizationsRepository } from './repositories/global/organizations.js';
+import { sessionsRepository } from './repositories/global/sessions.js';
+import { usersRepository } from './repositories/global/users.js';
+import { apiKeysRepository } from './repositories/tenant/api-keys.js';
+import { auditRepository } from './repositories/tenant/audit.js';
+import { invitationsRepository } from './repositories/tenant/invitations.js';
+import { membershipsRepository } from './repositories/tenant/memberships.js';
+import { orgPoliciesRepository } from './repositories/tenant/org-policies.js';
+import { secretsRepository } from './repositories/tenant/secrets.js';
+import { targetsRepository } from './repositories/tenant/targets.js';
+import { createPrismaClient, disconnect } from './client.js';
+import { registerClient } from './tx.js';
+import type { TxDb } from './tx.js';
+import type { Client, GlobalRepositories, TenantRepositories } from './types.js';
+
+const DEFAULT_TX_TIMEOUT_MS = 10_000;
+
+/** The database handle apps use. Tenant data is reachable only through `forOrg`. */
+export type Db = {
+  global: GlobalRepositories;
+  forOrg(organizationId: string): TenantRepositories;
+  /** Runs `fn` in one ReadCommitted transaction (default timeout 10 s). Any error rolls everything back. */
+  withTransaction<T>(fn: (tx: TxDb) => Promise<T>, opts?: { timeoutMs?: number }): Promise<T>;
+  /** Only for documented SQL helpers (leases, SKIP LOCKED). Never for tenant data access. */
+  raw: { query<T>(sql: string, params: unknown[]): Promise<T[]> };
+  close(): Promise<void>;
+};
+
+function globalRepositories(c: Client): GlobalRepositories {
+  return {
+    users: usersRepository(c),
+    sessions: sessionsRepository(c),
+    organizations: organizationsRepository(c),
+    inboundWebhooks: inboundWebhooksRepository(c),
+    githubInstallations: githubInstallationsLookupRepository(c),
+    eventCursors: eventCursorsRepository(c),
+  };
+}
+
+function tenantRepositories(c: Client, organizationId: string): TenantRepositories {
+  if (!isUuid(organizationId)) throw new AppError('INTERNAL', 'forOrg requires an organization id (UUID)');
+  return {
+    memberships: membershipsRepository(c, organizationId),
+    invitations: invitationsRepository(c, organizationId),
+    apiKeys: apiKeysRepository(c, organizationId),
+    orgPolicies: orgPoliciesRepository(c, organizationId),
+    audit: auditRepository(c, organizationId),
+    targets: targetsRepository(c, organizationId),
+    secrets: secretsRepository(c, organizationId),
+  };
+}
+
+/**
+ * Creates the database handle: global repositories, tenant-scoped repositories and transactions.
+ *
+ * @see docs/architecture/adr/ADR-0005-multi-tenancy.md
+ */
+export function createDb(opts: { url: string; poolSize: number }): Db {
+  const client = createPrismaClient({ url: opts.url, poolSize: opts.poolSize });
+  const db: Db = {
+    global: globalRepositories(client),
+    forOrg: (organizationId) => tenantRepositories(client, organizationId),
+    withTransaction: (fn, o) =>
+      client.$transaction(
+        (tx) => {
+          const txDb: TxDb = {
+            global: globalRepositories(tx),
+            forOrg: (organizationId) => tenantRepositories(tx, organizationId),
+            tx,
+          };
+          return fn(registerClient(txDb, tx));
+        },
+        { isolationLevel: 'ReadCommitted', timeout: o?.timeoutMs ?? DEFAULT_TX_TIMEOUT_MS },
+      ),
+    raw: { query: (sql, params) => client.$queryRawUnsafe(sql, ...params) },
+    close: () => disconnect(client),
+  };
+  return registerClient(db, client);
+}

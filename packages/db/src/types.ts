@@ -1,4 +1,17 @@
-import type { PrismaClient } from './generated/prisma/client.js';
+import type { PrismaClient, Prisma } from './generated/prisma/client.js';
+import type { EventCursorsRepository } from './repositories/global/event-cursors.js';
+import type { GithubInstallationsLookupRepository } from './repositories/global/github-installations-lookup.js';
+import type { InboundWebhooksRepository } from './repositories/global/inbound-webhooks.js';
+import type { OrganizationsRepository } from './repositories/global/organizations.js';
+import type { SessionsRepository } from './repositories/global/sessions.js';
+import type { UsersRepository } from './repositories/global/users.js';
+import type { ApiKeysRepository } from './repositories/tenant/api-keys.js';
+import type { AuditRepository } from './repositories/tenant/audit.js';
+import type { InvitationsRepository } from './repositories/tenant/invitations.js';
+import type { MembershipsRepository } from './repositories/tenant/memberships.js';
+import type { OrgPoliciesRepository } from './repositories/tenant/org-policies.js';
+import type { SecretsRepository } from './repositories/tenant/secrets.js';
+import type { TargetsRepository } from './repositories/tenant/targets.js';
 
 /**
  * The database client type. Only the type is exposed: the generated `PrismaClient` class and the
@@ -7,3 +20,43 @@ import type { PrismaClient } from './generated/prisma/client.js';
  * @see docs/architecture/adr/ADR-0005-multi-tenancy.md
  */
 export type DbClient = PrismaClient;
+
+/** What repositories run against: the pool client or an interactive transaction client. */
+export type Client = Prisma.TransactionClient;
+
+export type {
+  ApiKey as ApiKeyRow,
+  AuditEvent as AuditEventRow,
+  DeploymentTarget as TargetRow,
+  EventCursor as EventCursorRow,
+  GithubInstallation as GithubInstallationRow,
+  InboundWebhookDelivery as InboundWebhookDeliveryRow,
+  Invitation as InvitationRow,
+  Membership as MembershipRow,
+  OrgPolicy as OrgPolicyRow,
+  Organization as OrganizationRow,
+  Secret as SecretRow,
+  Session as SessionRow,
+  User as UserRow,
+} from './generated/prisma/client.js';
+
+/** Repositories that are not scoped to one organization. Keep this list short (ADR-0005). */
+export type GlobalRepositories = {
+  users: UsersRepository;
+  sessions: SessionsRepository;
+  organizations: OrganizationsRepository;
+  inboundWebhooks: InboundWebhooksRepository;
+  githubInstallations: GithubInstallationsLookupRepository;
+  eventCursors: EventCursorsRepository;
+};
+
+/** Repositories bound to one organization by `forOrg`. No method takes an `organizationId`. */
+export type TenantRepositories = {
+  memberships: MembershipsRepository;
+  invitations: InvitationsRepository;
+  apiKeys: ApiKeysRepository;
+  orgPolicies: OrgPoliciesRepository;
+  audit: AuditRepository;
+  targets: TargetsRepository;
+  secrets: SecretsRepository;
+};

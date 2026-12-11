@@ -1,2 +1,28 @@
+export { createDb } from './db.js';
+export type { Db } from './db.js';
+export type { TxDb } from './tx.js';
 export { createPrismaClient, disconnect } from './client.js';
-export type { DbClient } from './types.js';
+export { recordDomainEvent } from './writers/domain-events.js';
+export { enqueueOutbox, OUTBOX_TOPIC_OPERATIONS } from './writers/outbox.js';
+export { appendAudit } from './writers/audit.js';
+export { createSecretBox } from './crypto/secret-box.js';
+export { OrgPolicySettingsSchema } from './json-schemas.js';
+export type { OrgPolicySettings } from './json-schemas.js';
+export type {
+  ApiKeyRow,
+  AuditEventRow,
+  DbClient,
+  EventCursorRow,
+  GithubInstallationRow,
+  GlobalRepositories,
+  InboundWebhookDeliveryRow,
+  InvitationRow,
+  MembershipRow,
+  OrgPolicyRow,
+  OrganizationRow,
+  SecretRow,
+  SessionRow,
+  TargetRow,
+  TenantRepositories,
+  UserRow,
+} from './types.js';

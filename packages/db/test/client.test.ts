@@ -129,8 +129,20 @@ describe('createPrismaClient', () => {
 });
 
 describe('package entry', () => {
-  it('exports only the factory and disconnect, never the raw Prisma client', () => {
-    expect(Object.keys(db).sort()).toEqual(['createPrismaClient', 'disconnect']);
+  it('exports exactly the documented API and never the raw Prisma client', () => {
+    expect(Object.keys(db).sort()).toEqual([
+      'OUTBOX_TOPIC_OPERATIONS',
+      'OrgPolicySettingsSchema',
+      'appendAudit',
+      'createDb',
+      'createPrismaClient',
+      'createSecretBox',
+      'disconnect',
+      'enqueueOutbox',
+      'recordDomainEvent',
+    ]);
+    expect(db).not.toHaveProperty('PrismaClient');
+    expect(db).not.toHaveProperty('Prisma');
   });
 });
 
