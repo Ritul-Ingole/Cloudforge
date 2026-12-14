@@ -3,11 +3,15 @@ import type { ApiConfig } from '@cloudforge/config';
 import { createLogger, newId, systemClock } from '@cloudforge/core';
 import { createDb } from '@cloudforge/db';
 import pkg from '../package.json' with { type: 'json' };
+import { createGithubOAuth } from './modules/auth/github-oauth.js';
+import type { GithubOAuthPort } from './modules/auth/github-oauth.js';
 
 /** Composition root output for the API: service ports plus config and readiness probes. */
 export type ApiDeps = ServiceDeps & {
   config: Readonly<ApiConfig>;
   readiness: { queue(): Promise<'ok' | 'skipped' | 'down'> };
+  /** GitHub sign-in port; null when `GITHUB_APP_ENABLED=false`. */
+  githubOAuth: GithubOAuthPort | null;
 };
 
 /**
@@ -29,5 +33,8 @@ export function createDeps(config: Readonly<ApiConfig>): ApiDeps {
     ids: { newId },
     config,
     readiness: { queue: () => Promise.resolve('skipped') },
+    githubOAuth: config.github.enabled
+      ? createGithubOAuth({ clientId: config.github.clientId, clientSecret: config.github.clientSecret })
+      : null,
   };
 }

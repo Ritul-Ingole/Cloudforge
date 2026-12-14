@@ -1,4 +1,4 @@
-import { createSessionService } from '@cloudforge/application';
+import { createSessionService, createUserService } from '@cloudforge/application';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
@@ -14,6 +14,7 @@ import { notFound } from './middleware/not-found.js';
 import { resolveOrg } from './middleware/org.js';
 import { requestId } from './middleware/request-id.js';
 import { devLoginRoutes } from './modules/auth/dev-login.js';
+import { githubRoutes } from './modules/auth/github-routes.js';
 import { metaRoutes } from './modules/meta/routes.js';
 import { sessionRoutes } from './modules/session/routes.js';
 
@@ -73,6 +74,7 @@ export function buildApp(
   mountRoutes(router, [
     ...metaRoutes(deps),
     ...devLoginRoutes(deps, sessions),
+    ...githubRoutes(deps, sessions, createUserService(deps)),
     ...sessionRoutes(deps, sessions),
     ...(opts.extraRoutes ?? []),
   ]);

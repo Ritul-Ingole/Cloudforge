@@ -22,6 +22,8 @@ export type RouteDef<B, Q> = {
   body?: z.ZodType<B>;
   query?: z.ZodType<Q>;
   idempotent?: boolean;
+  /** Marker for the rate limiter (CF-021); not enforced yet. */
+  rateLimit?: 'auth';
   handler(req: TypedRequest<B, Q>, res: Response): Promise<void>;
 };
 
