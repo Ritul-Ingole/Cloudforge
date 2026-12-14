@@ -1,7 +1,21 @@
 export type { Actor, ServiceDeps } from './deps.js';
-export { PERMISSIONS } from './domain/permissions.js';
-export type { Permission } from './domain/permissions.js';
+export {
+  API_KEY_SCOPE_PERMISSIONS,
+  PERMISSIONS,
+  ROLE_CONDITIONAL_PERMISSIONS,
+  ROLE_PERMISSIONS,
+  assertCan,
+  can,
+} from './domain/authz.js';
+export type { AuthzResource, AuthzSubject, Permission, Principal } from './domain/authz.js';
 export { createSessionService } from './services/sessions.js';
 export type { SessionService, SessionValidation } from './services/sessions.js';
 export { createUserService } from './services/users.js';
 export type { GithubIdentity, UserService } from './services/users.js';
+export { createOrganizationService } from './services/organizations.js';
+export type { OrganizationService } from './services/organizations.js';
+export { createMemberService } from './services/members.js';
+export type { MemberRow, MemberService } from './services/members.js';
+export { createInvitationService } from './services/invitations.js';
+export type { InvitationService, InvitationView } from './services/invitations.js';
+export { actorOf } from './services/audit-actor.js';

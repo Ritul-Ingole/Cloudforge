@@ -56,3 +56,28 @@ export { CostEstimateSchema } from './cost.js';
 export type { CostEstimate } from './cost.js';
 export { PolicyResultSchema } from './policy.js';
 export type { PolicyResult } from './policy.js';
+export {
+  AcceptInvitationRequestSchema,
+  CreateInvitationRequestSchema,
+  CreateInvitationResponseSchema,
+  CreateOrganizationRequestSchema,
+  InvitationDtoSchema,
+  MemberDtoSchema,
+  OrgSlugSchema,
+  OrganizationDtoSchema,
+  UpdateMemberRoleRequestSchema,
+  UpdateOrganizationRequestSchema,
+  UserDtoSchema,
+} from './dto/orgs.js';
+export type {
+  AcceptInvitationRequest,
+  CreateInvitationRequest,
+  CreateInvitationResponse,
+  CreateOrganizationRequest,
+  InvitationDto,
+  MemberDto,
+  OrganizationDto,
+  UpdateMemberRoleRequest,
+  UpdateOrganizationRequest,
+  UserDto,
+} from './dto/orgs.js';

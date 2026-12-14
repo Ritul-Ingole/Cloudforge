@@ -2,6 +2,7 @@ import { AppError, isUuid } from '@cloudforge/core';
 import { eventCursorsRepository } from './repositories/global/event-cursors.js';
 import { githubInstallationsLookupRepository } from './repositories/global/github-installations-lookup.js';
 import { inboundWebhooksRepository } from './repositories/global/inbound-webhooks.js';
+import { invitationsLookupRepository } from './repositories/global/invitations-lookup.js';
 import { organizationsRepository } from './repositories/global/organizations.js';
 import { sessionsRepository } from './repositories/global/sessions.js';
 import { usersRepository } from './repositories/global/users.js';
@@ -37,6 +38,7 @@ function globalRepositories(c: Client): GlobalRepositories {
     organizations: organizationsRepository(c),
     inboundWebhooks: inboundWebhooksRepository(c),
     githubInstallations: githubInstallationsLookupRepository(c),
+    invitationsLookup: invitationsLookupRepository(c),
     eventCursors: eventCursorsRepository(c),
   };
 }

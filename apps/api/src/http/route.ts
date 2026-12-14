@@ -4,6 +4,7 @@ import type { NextFunction, Request, Response, Router } from 'express';
 import type { z } from 'zod';
 import { getContext } from '../context.js';
 import { wasSessionRejected } from '../middleware/authenticate.js';
+import type { AuthzRequest } from '../middleware/authorize.js';
 import type { RequestContext } from '../context.js';
 import { validate } from './validate.js';
 
@@ -34,23 +35,30 @@ export function route<B = unknown, Q = unknown>(def: RouteDef<B, Q>): RouteDef<B
   return def;
 }
 
+/** Enforces a named permission for the current request (see `middleware/authorize.ts`). */
+export type RouteAuthorizer = {
+  check(req: AuthzRequest, permission: Permission, method: string): Promise<void>;
+};
+
 /**
  * Checks the declared permission. `public` routes always pass. Other routes need a principal: an
  * anonymous request gets `SESSION_EXPIRED` when it carried a rejected session cookie, else
- * `UNAUTHENTICATED`. Until `can()` exists (CF-020) named permissions deny by default.
+ * `UNAUTHENTICATED`. Named permissions are then checked by the authorizer.
  */
-function authorize(
-  ctx: RequestContext,
-  permission: RouteDef<unknown, unknown>['permission'],
+async function authorize(
+  req: Request,
   res: Response,
-): void {
+  def: RouteDef<unknown, unknown>,
+  authorizer: RouteAuthorizer,
+): Promise<void> {
+  const { permission } = def;
   if (permission === 'public') return;
-  if (ctx.principal.kind === 'anonymous') {
+  if (getContext(req).principal.kind === 'anonymous') {
     if (wasSessionRejected(res)) throw new AppError('SESSION_EXPIRED', 'The session has expired.');
     throw new AppError('UNAUTHENTICATED', 'Authentication is required.');
   }
   if (permission === 'authenticated') return;
-  throw new AppError('FORBIDDEN', 'You do not have permission to perform this action.');
+  await authorizer.check(req as unknown as TypedRequest<unknown, unknown>, permission, def.method);
 }
 
 /**
@@ -59,7 +67,11 @@ function authorize(
  *
  * @see docs/architecture/MODULES.md#3-package-internal-layout
  */
-export function mountRoutes(router: Router, defs: RouteDef<unknown, unknown>[]): void {
+export function mountRoutes(
+  router: Router,
+  defs: RouteDef<unknown, unknown>[],
+  authorizer: RouteAuthorizer,
+): void {
   for (const def of defs) {
     registry.set(`${def.method} ${def.path}`, {
       method: def.method,
@@ -68,8 +80,7 @@ export function mountRoutes(router: Router, defs: RouteDef<unknown, unknown>[]):
     });
     router[def.method](def.path, (req: Request, res: Response, next: NextFunction) => {
       const run = async (): Promise<void> => {
-        const ctx = getContext(req);
-        authorize(ctx, def.permission, res);
+        await authorize(req, res, def, authorizer);
         const body: unknown = def.body === undefined ? req.body : validate(def.body, req.body);
         const query: unknown = def.query === undefined ? req.query : validate(def.query, req.query);
         // Express 5 defines `req.query` as a getter; an own property shadows it with the parsed value.

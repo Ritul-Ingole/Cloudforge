@@ -14,6 +14,11 @@ export function organizationsRepository(c: Client) {
     findBySlug(slug: string): Promise<OrganizationRow | null> {
       return c.organization.findUnique({ where: { slug } });
     },
+    /** Renames an organization. Returns null when it does not exist. */
+    async update(id: string, data: { name: string }): Promise<OrganizationRow | null> {
+      const rows = await c.organization.updateManyAndReturn({ where: { id }, data });
+      return rows[0] ?? null;
+    },
     /** The organizations a user belongs to, with the user's role, ordered by slug. */
     async listByMember(userId: string): Promise<{ organization: OrganizationRow; role: Role }[]> {
       const rows = await c.membership.findMany({

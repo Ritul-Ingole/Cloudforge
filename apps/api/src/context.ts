@@ -1,12 +1,9 @@
 import { AppError } from '@cloudforge/core';
-import type { ApiKeyScope, Role } from '@cloudforge/contracts';
+import type { Principal } from '@cloudforge/application';
+import type { Role } from '@cloudforge/contracts';
 import type { Request } from 'express';
 
-/** Who made the request. Set only by the authenticate middleware. */
-export type Principal =
-  | { kind: 'user'; userId: string; sessionId: string; isDevUser: boolean }
-  | { kind: 'api_key'; apiKeyId: string; organizationId: string; scopes: ApiKeyScope[] }
-  | { kind: 'anonymous' };
+export type { Principal };
 
 /**
  * Per-request context. Handlers read identity from here, never from headers.

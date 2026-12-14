@@ -1,4 +1,4 @@
-import { AppError } from '@cloudforge/core';
+import { AppError, isUuid } from '@cloudforge/core';
 import type { AppErrorDetail } from '@cloudforge/core';
 import type { z } from 'zod';
 
@@ -34,4 +34,19 @@ export function validate<T>(schema: z.ZodType<T>, value: unknown): T {
     });
   }
   return result.data;
+}
+
+/**
+ * Validates a path parameter as a UUID. Anything else becomes `400 VALIDATION_FAILED` with the
+ * parameter name as the JSON Pointer path.
+ *
+ * @see docs/specs/API.md#1-conventions
+ */
+export function pathUuid(value: string | string[] | undefined, name: string): string {
+  if (typeof value !== 'string' || !isUuid(value)) {
+    throw new AppError('VALIDATION_FAILED', 'The request is invalid.', {
+      details: [{ path: `/${name}`, code: 'invalid_uuid', message: 'Must be a UUID.' }],
+    });
+  }
+  return value;
 }

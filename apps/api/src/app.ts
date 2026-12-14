@@ -1,4 +1,10 @@
-import { createSessionService, createUserService } from '@cloudforge/application';
+import {
+  createInvitationService,
+  createMemberService,
+  createOrganizationService,
+  createSessionService,
+  createUserService,
+} from '@cloudforge/application';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
@@ -6,6 +12,7 @@ import type { ApiDeps } from './deps.js';
 import { mountRoutes } from './http/route.js';
 import type { RouteDef } from './http/route.js';
 import { authenticate } from './middleware/authenticate.js';
+import { createAuthorizer } from './middleware/authorize.js';
 import { csrf } from './middleware/csrf.js';
 import { errorHandler } from './middleware/errors.js';
 import { jsonParser, requireJsonBody } from './middleware/json.js';
@@ -15,7 +22,10 @@ import { resolveOrg } from './middleware/org.js';
 import { requestId } from './middleware/request-id.js';
 import { devLoginRoutes } from './modules/auth/dev-login.js';
 import { githubRoutes } from './modules/auth/github-routes.js';
+import { invitationRoutes } from './modules/invitations/routes.js';
+import { memberRoutes } from './modules/members/routes.js';
 import { metaRoutes } from './modules/meta/routes.js';
+import { orgRoutes } from './modules/orgs/routes.js';
 import { sessionRoutes } from './modules/session/routes.js';
 
 const CORS_ALLOWED_HEADERS = [
@@ -69,15 +79,27 @@ export function buildApp(
   app.use(authenticate(sessions, { cookieSecure: deps.config.http.cookieSecure }));
   app.use(csrf(sessions, { webOrigin: deps.config.http.webOrigin }));
 
+  const authorizer = createAuthorizer(deps);
+  const orgs = createOrganizationService({ ...deps, localDockerEnabled: deps.config.localDocker.enabled });
+  const members = createMemberService(deps);
+  const invitations = createInvitationService({ ...deps, webOrigin: deps.config.http.webOrigin });
+
   const router = express.Router();
-  router.use('/v1/orgs/:orgId', resolveOrg());
-  mountRoutes(router, [
-    ...metaRoutes(deps),
-    ...devLoginRoutes(deps, sessions),
-    ...githubRoutes(deps, sessions, createUserService(deps)),
-    ...sessionRoutes(deps, sessions),
-    ...(opts.extraRoutes ?? []),
-  ]);
+  router.use('/v1/orgs/:orgId', resolveOrg(deps));
+  mountRoutes(
+    router,
+    [
+      ...metaRoutes(deps),
+      ...devLoginRoutes(deps, sessions),
+      ...githubRoutes(deps, sessions, createUserService(deps)),
+      ...sessionRoutes(deps, sessions),
+      ...orgRoutes(orgs),
+      ...memberRoutes(members, authorizer),
+      ...invitationRoutes(invitations, authorizer),
+      ...(opts.extraRoutes ?? []),
+    ],
+    authorizer,
+  );
   app.use(router);
 
   app.use(notFound());

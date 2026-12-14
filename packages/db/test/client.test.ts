@@ -139,6 +139,7 @@ describe('package entry', () => {
       'createSecretBox',
       'disconnect',
       'enqueueOutbox',
+      'lockOwnerMemberships',
       'recordDomainEvent',
     ]);
     expect(db).not.toHaveProperty('PrismaClient');

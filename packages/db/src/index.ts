@@ -2,6 +2,7 @@ export { createDb } from './db.js';
 export type { Db } from './db.js';
 export type { TxDb } from './tx.js';
 export { createPrismaClient, disconnect } from './client.js';
+export { lockOwnerMemberships } from './locks.js';
 export { recordDomainEvent } from './writers/domain-events.js';
 export { enqueueOutbox, OUTBOX_TOPIC_OPERATIONS } from './writers/outbox.js';
 export { appendAudit } from './writers/audit.js';
