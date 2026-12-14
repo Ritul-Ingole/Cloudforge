@@ -1,3 +1,4 @@
+import { createSessionService } from '@cloudforge/application';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
@@ -5,13 +6,16 @@ import type { ApiDeps } from './deps.js';
 import { mountRoutes } from './http/route.js';
 import type { RouteDef } from './http/route.js';
 import { authenticate } from './middleware/authenticate.js';
+import { csrf } from './middleware/csrf.js';
 import { errorHandler } from './middleware/errors.js';
 import { jsonParser, requireJsonBody } from './middleware/json.js';
 import { requestLogging } from './middleware/logging.js';
 import { notFound } from './middleware/not-found.js';
 import { resolveOrg } from './middleware/org.js';
 import { requestId } from './middleware/request-id.js';
+import { devLoginRoutes } from './modules/auth/dev-login.js';
 import { metaRoutes } from './modules/meta/routes.js';
+import { sessionRoutes } from './modules/session/routes.js';
 
 const CORS_ALLOWED_HEADERS = [
   'Content-Type',
@@ -60,11 +64,18 @@ export function buildApp(
   );
   app.use(requireJsonBody());
   app.use(jsonParser());
-  app.use(authenticate());
+  const sessions = createSessionService({ ...deps, sessionSecret: deps.config.secrets.sessionSecret });
+  app.use(authenticate(sessions, { cookieSecure: deps.config.http.cookieSecure }));
+  app.use(csrf(sessions, { webOrigin: deps.config.http.webOrigin }));
 
   const router = express.Router();
   router.use('/v1/orgs/:orgId', resolveOrg());
-  mountRoutes(router, [...metaRoutes(deps), ...(opts.extraRoutes ?? [])]);
+  mountRoutes(router, [
+    ...metaRoutes(deps),
+    ...devLoginRoutes(deps, sessions),
+    ...sessionRoutes(deps, sessions),
+    ...(opts.extraRoutes ?? []),
+  ]);
   app.use(router);
 
   app.use(notFound());

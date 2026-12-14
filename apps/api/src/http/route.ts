@@ -3,6 +3,7 @@ import type { Permission } from '@cloudforge/application';
 import type { NextFunction, Request, Response, Router } from 'express';
 import type { z } from 'zod';
 import { getContext } from '../context.js';
+import { wasSessionRejected } from '../middleware/authenticate.js';
 import type { RequestContext } from '../context.js';
 import { validate } from './validate.js';
 
@@ -32,13 +33,20 @@ export function route<B = unknown, Q = unknown>(def: RouteDef<B, Q>): RouteDef<B
 }
 
 /**
- * Checks the declared permission. Before CF-018 every principal is anonymous, so only `public`
- * routes are reachable; until `can()` exists (CF-020) named permissions deny by default.
+ * Checks the declared permission. `public` routes always pass. Other routes need a principal: an
+ * anonymous request gets `SESSION_EXPIRED` when it carried a rejected session cookie, else
+ * `UNAUTHENTICATED`. Until `can()` exists (CF-020) named permissions deny by default.
  */
-function authorize(ctx: RequestContext, permission: RouteDef<unknown, unknown>['permission']): void {
+function authorize(
+  ctx: RequestContext,
+  permission: RouteDef<unknown, unknown>['permission'],
+  res: Response,
+): void {
   if (permission === 'public') return;
-  if (ctx.principal.kind === 'anonymous')
+  if (ctx.principal.kind === 'anonymous') {
+    if (wasSessionRejected(res)) throw new AppError('SESSION_EXPIRED', 'The session has expired.');
     throw new AppError('UNAUTHENTICATED', 'Authentication is required.');
+  }
   if (permission === 'authenticated') return;
   throw new AppError('FORBIDDEN', 'You do not have permission to perform this action.');
 }
@@ -59,7 +67,7 @@ export function mountRoutes(router: Router, defs: RouteDef<unknown, unknown>[]):
     router[def.method](def.path, (req: Request, res: Response, next: NextFunction) => {
       const run = async (): Promise<void> => {
         const ctx = getContext(req);
-        authorize(ctx, def.permission);
+        authorize(ctx, def.permission, res);
         const body: unknown = def.body === undefined ? req.body : validate(def.body, req.body);
         const query: unknown = def.query === undefined ? req.query : validate(def.query, req.query);
         // Express 5 defines `req.query` as a getter; an own property shadows it with the parsed value.

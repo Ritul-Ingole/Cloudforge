@@ -14,6 +14,15 @@ export function usersRepository(c: Client) {
     findByEmail(email: string): Promise<UserRow | null> {
       return c.user.findUnique({ where: { email } });
     },
+    /** Case-insensitive email match. Several rows can match (emails are unique per exact case); the oldest wins. */
+    async findByEmailInsensitive(email: string): Promise<UserRow | null> {
+      const rows = await c.user.findMany({
+        where: { email: { equals: email, mode: 'insensitive' } },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        take: 1,
+      });
+      return rows[0] ?? null;
+    },
     findByGithubUserId(githubUserId: bigint): Promise<UserRow | null> {
       return c.user.findUnique({ where: { githubUserId } });
     },
