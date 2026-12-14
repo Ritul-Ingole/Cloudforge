@@ -17,6 +17,7 @@
     "test:unit": "pnpm db:generate && vitest run --project unit",
     "test:integration": "pnpm db:generate && vitest run --project integration",
     "build": "pnpm db:generate && pnpm -r --if-present run build",
+    "dev:api": "tsx watch --inspect=9229 --env-file-if-exists=.env apps/api/src/main.ts",
     "db:generate": "pnpm --filter @cloudforge/db exec prisma generate",
     "db:migrate": "pnpm --filter @cloudforge/db exec prisma migrate deploy",
     "db:migrate:create": "pnpm --filter @cloudforge/db exec prisma migrate dev --create-only",

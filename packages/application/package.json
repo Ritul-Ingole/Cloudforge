@@ -1,0 +1,19 @@
+{
+  "name": "@cloudforge/application",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --root ../.. --project unit packages/application"
+  },
+  "dependencies": {
+    "@cloudforge/contracts": "workspace:*",
+    "@cloudforge/core": "workspace:*",
+    "@cloudforge/db": "workspace:*",
+    "@cloudforge/spec": "workspace:*"
+  }
+}
