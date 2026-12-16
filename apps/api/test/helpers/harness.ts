@@ -9,6 +9,7 @@ import type { Response, Test } from 'supertest';
 import { buildApp } from '../../src/app.js';
 import { createDeps } from '../../src/deps.js';
 import type { ApiDeps } from '../../src/deps.js';
+import type { RouteDef } from '../../src/http/route.js';
 
 export const WEB_ORIGIN = 'http://localhost:3000';
 
@@ -30,7 +31,10 @@ function setCookies(res: Response): string[] {
  * A test database, an app with a fake clock and a captured log, plus helpers to create dev users
  * and sign them in through the real dev-login route.
  */
-export async function createHarness(env: Record<string, string> = {}) {
+export async function createHarness(
+  env: Record<string, string> = {},
+  opts: { extraRoutes?: RouteDef<unknown, unknown>[] } = {},
+) {
   const td = await createTestDatabase();
   const clock = createFakeClock(new Date());
   const logLines: string[] = [];
@@ -44,7 +48,7 @@ export async function createHarness(env: Record<string, string> = {}) {
   const config = loadConfig('api', testConfig({ DATABASE_URL: td.url, ...env }));
   const base = createDeps(config);
   const deps: ApiDeps = { ...base, logger, clock };
-  const app = buildApp(deps);
+  const app = buildApp(deps, opts.extraRoutes === undefined ? {} : { extraRoutes: opts.extraRoutes });
 
   async function createUser(email: string, displayName = email.split('@')[0] ?? email): Promise<string> {
     const user = await deps.db.global.users.create({ email, displayName, isDevUser: true });

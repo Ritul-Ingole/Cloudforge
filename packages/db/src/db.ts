@@ -8,6 +8,7 @@ import { organizationsRepository } from './repositories/global/organizations.js'
 import { sessionsRepository } from './repositories/global/sessions.js';
 import { usersRepository } from './repositories/global/users.js';
 import { apiKeysRepository } from './repositories/tenant/api-keys.js';
+import { idempotencyRepository } from './repositories/tenant/idempotency.js';
 import { auditRepository } from './repositories/tenant/audit.js';
 import { invitationsRepository } from './repositories/tenant/invitations.js';
 import { membershipsRepository } from './repositories/tenant/memberships.js';
@@ -53,6 +54,7 @@ function tenantRepositories(c: Client, organizationId: string): TenantRepositori
     apiKeys: apiKeysRepository(c, organizationId),
     orgPolicies: orgPoliciesRepository(c, organizationId),
     audit: auditRepository(c, organizationId),
+    idempotency: idempotencyRepository(c, organizationId),
     targets: targetsRepository(c, organizationId),
     secrets: secretsRepository(c, organizationId),
   };

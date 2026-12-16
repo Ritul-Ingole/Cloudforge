@@ -19,6 +19,8 @@ export function invitationRoutes(
       method: 'post',
       path: '/v1/orgs/:orgId/invitations',
       permission: 'invitations.manage',
+      idempotent: true,
+      shownOnce: ['token', 'acceptUrl'],
       body: CreateInvitationRequestSchema,
       handler: createInvitation(invitations, authz),
     }),

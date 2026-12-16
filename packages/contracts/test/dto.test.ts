@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   ApiKeyDtoSchema,
+  AuditEventDtoSchema,
+  AuditEventsQuerySchema,
   CreateApiKeyRequestSchema,
   CreateApiKeyResponseSchema,
   OrganizationDtoSchema,
@@ -65,6 +67,43 @@ describe('API key DTOs', () => {
       { name: 'x', scopes: ['read'], extra: true },
     ]) {
       expect(CreateApiKeyRequestSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    }
+  });
+});
+
+describe('audit DTOs', () => {
+  const event = {
+    id: base.id,
+    actor: { kind: 'user', id: base.id, displayName: 'Alice' },
+    action: 'org.created',
+    target: { kind: 'organization', id: base.id },
+    outcome: 'success',
+    requestId: null,
+    metadata: { slug: 'acme' },
+    occurredAt: base.createdAt,
+  };
+
+  it('AuditEventDtoSchema matches the shape in API.md section 6', () => {
+    expect(AuditEventDtoSchema.safeParse(event).success).toBe(true);
+    expect(AuditEventDtoSchema.safeParse({ ...event, target: null }).success).toBe(true);
+    expect(AuditEventDtoSchema.safeParse({ ...event, outcome: 'maybe' }).success).toBe(false);
+    expect(AuditEventDtoSchema.safeParse({ ...event, extra: 1 }).success).toBe(false);
+  });
+
+  it('AuditEventsQuerySchema applies defaults and rejects bad filters, sorts and long cursors', () => {
+    expect(AuditEventsQuerySchema.parse({}).limit).toBe(20);
+    expect(AuditEventsQuerySchema.parse({ limit: '100', sort: '-occurredAt' }).limit).toBe(100);
+    for (const bad of [
+      { limit: '0' },
+      { limit: '101' },
+      { actorId: 'x' },
+      { from: '2027-01-05' },
+      { to: 'soon' },
+      { sort: 'occurredAt' },
+      { cursor: 'a'.repeat(513) },
+      { unknown: '1' },
+    ]) {
+      expect(AuditEventsQuerySchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
   });
 });

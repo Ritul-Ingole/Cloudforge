@@ -15,6 +15,8 @@ export function apiKeyRoutes(keys: ApiKeyService): RouteDef<unknown, unknown>[] 
       method: 'post',
       path: '/v1/orgs/:orgId/api-keys',
       permission: 'api_keys.manage',
+      idempotent: true,
+      shownOnce: ['secret'],
       body: CreateApiKeyRequestSchema,
       handler: createApiKey(keys),
     }),

@@ -21,6 +21,7 @@ export function orgRoutes(orgs: OrganizationService): RouteDef<unknown, unknown>
       method: 'post',
       path: '/v1/orgs',
       permission: 'authenticated',
+      idempotent: true,
       body: CreateOrganizationRequestSchema,
       handler: createOrganization(orgs),
     }),

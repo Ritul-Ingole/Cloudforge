@@ -9,6 +9,7 @@ import type { SessionsRepository } from './repositories/global/sessions.js';
 import type { UsersRepository } from './repositories/global/users.js';
 import type { ApiKeysRepository } from './repositories/tenant/api-keys.js';
 import type { AuditRepository } from './repositories/tenant/audit.js';
+import type { IdempotencyRepository } from './repositories/tenant/idempotency.js';
 import type { InvitationsRepository } from './repositories/tenant/invitations.js';
 import type { MembershipsRepository } from './repositories/tenant/memberships.js';
 import type { OrgPoliciesRepository } from './repositories/tenant/org-policies.js';
@@ -32,6 +33,7 @@ export type {
   DeploymentTarget as TargetRow,
   EventCursor as EventCursorRow,
   GithubInstallation as GithubInstallationRow,
+  IdempotencyRecord as IdempotencyRecordRow,
   InboundWebhookDelivery as InboundWebhookDeliveryRow,
   Invitation as InvitationRow,
   Membership as MembershipRow,
@@ -61,6 +63,7 @@ export type TenantRepositories = {
   apiKeys: ApiKeysRepository;
   orgPolicies: OrgPoliciesRepository;
   audit: AuditRepository;
+  idempotency: IdempotencyRepository;
   targets: TargetsRepository;
   secrets: SecretsRepository;
 };

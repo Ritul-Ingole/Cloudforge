@@ -5,6 +5,7 @@ import type { z } from 'zod';
 import { getContext } from '../context.js';
 import { bearerFailure, wasSessionRejected } from '../middleware/authenticate.js';
 import type { AuthzRequest } from '../middleware/authorize.js';
+import type { IdempotencyRunner } from '../middleware/idempotency.js';
 import type { RequestContext } from '../context.js';
 import { validate } from './validate.js';
 
@@ -22,7 +23,13 @@ export type RouteDef<B, Q> = {
   permission: Permission | 'public' | 'authenticated';
   body?: z.ZodType<B>;
   query?: z.ZodType<Q>;
+  /** Honor `Idempotency-Key` for this route (API section 12). */
   idempotent?: boolean;
+  /**
+   * Dotted JSON paths of the response that are shown once (secrets). They are replaced with
+   * `[shown-once]` in the stored copy only, so a replay never reveals them.
+   */
+  shownOnce?: readonly string[];
   /** Marker for the rate limiter (CF-021); not enforced yet. */
   rateLimit?: 'auth';
   handler(req: TypedRequest<B, Q>, res: Response): Promise<void>;
@@ -75,6 +82,7 @@ export function mountRoutes(
   router: Router,
   defs: RouteDef<unknown, unknown>[],
   authorizer: RouteAuthorizer,
+  idempotency: IdempotencyRunner,
 ): void {
   for (const def of defs) {
     registry.set(`${def.method} ${def.path}`, {
@@ -93,7 +101,13 @@ export function mountRoutes(
         // Express 5 defines `req.query` as a getter; an own property shadows it with the parsed value.
         Object.defineProperty(req, 'query', { value: query, writable: true, configurable: true });
         req.body = body;
-        await def.handler(req as unknown as TypedRequest<unknown, unknown>, res);
+        const typed = req as unknown as TypedRequest<unknown, unknown>;
+        // Order: authenticate, authorize, validate, then idempotency, then the handler.
+        if (def.idempotent === true) {
+          await idempotency.run(req, res, def, () => def.handler(typed, res));
+        } else {
+          await def.handler(typed, res);
+        }
       };
       run().catch(next);
     });

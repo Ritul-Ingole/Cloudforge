@@ -15,6 +15,7 @@ import type { RouteDef } from './http/route.js';
 import { authenticate } from './middleware/authenticate.js';
 import { createAuthorizer } from './middleware/authorize.js';
 import { csrf } from './middleware/csrf.js';
+import { idempotency } from './middleware/idempotency.js';
 import { createRateLimit } from './middleware/rate-limit.js';
 import { errorHandler } from './middleware/errors.js';
 import { jsonParser, requireJsonBody } from './middleware/json.js';
@@ -23,6 +24,7 @@ import { notFound } from './middleware/not-found.js';
 import { resolveOrg } from './middleware/org.js';
 import { requestId } from './middleware/request-id.js';
 import { apiKeyRoutes } from './modules/api-keys/routes.js';
+import { auditRoutes } from './modules/audit/routes.js';
 import { devLoginRoutes } from './modules/auth/dev-login.js';
 import { githubRoutes } from './modules/auth/github-routes.js';
 import { invitationRoutes } from './modules/invitations/routes.js';
@@ -105,9 +107,11 @@ export function buildApp(
       ...memberRoutes(members, authorizer),
       ...invitationRoutes(invitations, authorizer),
       ...apiKeyRoutes(apiKeys),
+      ...auditRoutes(deps),
       ...(opts.extraRoutes ?? []),
     ],
     authorizer,
+    idempotency(deps),
   );
   app.use(router);
 

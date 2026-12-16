@@ -131,6 +131,7 @@ describe('createPrismaClient', () => {
 describe('package entry', () => {
   it('exports exactly the documented API and never the raw Prisma client', () => {
     expect(Object.keys(db).sort()).toEqual([
+      'NIL_ORG_ID',
       'OUTBOX_TOPIC_OPERATIONS',
       'OrgPolicySettingsSchema',
       'appendAudit',
