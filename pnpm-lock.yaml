@@ -259,6 +259,21 @@ importers:
         specifier: 7.10.1
         version: 7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
 
+  packages/repo-intel:
+    dependencies:
+      '@cloudforge/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@cloudforge/core':
+        specifier: workspace:*
+        version: link:../core
+      '@cloudforge/spec':
+        specifier: workspace:*
+        version: link:../spec
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
+
   packages/spec:
     dependencies:
       yaml:

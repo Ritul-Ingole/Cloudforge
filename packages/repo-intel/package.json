@@ -1,0 +1,19 @@
+{
+  "name": "@cloudforge/repo-intel",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --root ../.. --project unit packages/repo-intel"
+  },
+  "dependencies": {
+    "@cloudforge/contracts": "workspace:*",
+    "@cloudforge/core": "workspace:*",
+    "@cloudforge/spec": "workspace:*",
+    "yaml": "2.9.1"
+  }
+}
