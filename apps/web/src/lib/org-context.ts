@@ -94,20 +94,103 @@ export function pickOrgSlug(session: SessionDto, lastUsed: string | null): strin
 }
 
 /**
- * Sidebar visibility. This mirrors the permission table in docs/security/AUTHZ_MATRIX.md section 2
- * for the read permissions the sidebar needs; the API stays the authority. Update both together.
+ * What each role may do, mirroring the permission table in docs/security/AUTHZ_MATRIX.md section 2.
+ * This only decides what the UI shows; the API stays the authority and every request can still
+ * answer 403. Update both together.
+ *
+ * Conditional grants: admins hold `members.manage` and `invitations.manage` with condition c1
+ * (never for the owner role; the members screen enforces that). `environments.delete` (c2) and
+ * `plans.approve_local` (c3) for developers are left out because the UI cannot evaluate them.
  */
-const READ_PERMISSIONS: Record<Role, readonly string[]> = {
-  owner: ['org.read', 'projects.read', 'environments.read', 'repositories.read', 'audit.read'],
-  admin: ['org.read', 'projects.read', 'environments.read', 'repositories.read', 'audit.read'],
-  developer: ['org.read', 'projects.read', 'environments.read', 'repositories.read'],
-  viewer: ['org.read', 'projects.read', 'environments.read', 'repositories.read'],
+const OWNER_PERMISSIONS = [
+  'org.read',
+  'org.update',
+  'members.read',
+  'members.manage',
+  'invitations.manage',
+  'policy.read',
+  'policy.update',
+  'targets.read',
+  'targets.manage',
+  'targets.manage_aws',
+  'secrets.read_names',
+  'secrets.write',
+  'api_keys.manage',
+  'audit.read',
+  'github.manage',
+  'repositories.read',
+  'repositories.connect',
+  'repositories.trust',
+  'projects.read',
+  'projects.write',
+  'analyses.create',
+  'specs.read',
+  'specs.write',
+  'environments.read',
+  'environments.create',
+  'environments.delete',
+  'environments.extend',
+  'environments.force_destroy',
+  'plans.create',
+  'plans.cancel',
+  'plans.approve_local',
+  'plans.approve_aws',
+  'operations.read',
+  'operations.cancel',
+  'operations.retry',
+  'operations.reconcile',
+  'ai.use',
+  'webhooks.manage',
+] as const;
+
+export type UiPermission = (typeof OWNER_PERMISSIONS)[number];
+
+const ROLE_PERMISSIONS: Record<Role, readonly UiPermission[]> = {
+  owner: OWNER_PERMISSIONS,
+  admin: OWNER_PERMISSIONS.filter((p) => p !== 'targets.manage_aws' && p !== 'repositories.trust'),
+  developer: [
+    'org.read',
+    'members.read',
+    'policy.read',
+    'targets.read',
+    'repositories.read',
+    'projects.read',
+    'projects.write',
+    'analyses.create',
+    'specs.read',
+    'specs.write',
+    'environments.read',
+    'environments.create',
+    'environments.extend',
+    'plans.create',
+    'plans.cancel',
+    'operations.read',
+    'operations.cancel',
+    'operations.retry',
+    'ai.use',
+  ],
+  viewer: [
+    'org.read',
+    'members.read',
+    'policy.read',
+    'targets.read',
+    'repositories.read',
+    'projects.read',
+    'specs.read',
+    'environments.read',
+    'operations.read',
+  ],
 };
+
+/** Whether the role holds the permission (cosmetic: hides controls, never replaces the API check). */
+export function roleCan(role: Role, permission: UiPermission): boolean {
+  return ROLE_PERMISSIONS[role].includes(permission);
+}
 
 export type NavItem = {
   label: string;
   segment: string;
-  permission: string;
+  permission: UiPermission;
   icon: 'home' | 'folder' | 'server' | 'scroll' | 'settings' | 'plug';
 };
 
@@ -122,12 +205,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
 ];
 
 export function visibleNavItems(role: Role): NavItem[] {
-  return NAV_ITEMS.filter((item) => READ_PERMISSIONS[role].includes(item.permission));
-}
-
-/** Whether the role holds a read permission shown in the UI. */
-export function roleHas(role: Role, permission: string): boolean {
-  return READ_PERMISSIONS[role].includes(permission);
+  return NAV_ITEMS.filter((item) => roleCan(role, item.permission));
 }
 
 export const OrgContext = createContext<OrgContextValue | null>(null);

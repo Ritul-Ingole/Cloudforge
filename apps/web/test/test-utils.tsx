@@ -54,10 +54,11 @@ export function makeMeta(features: Partial<{ githubApp: boolean; devLogin: boole
 }
 
 export type Reply = { status?: number; body?: unknown };
-export type Call = { method: string; path: string; headers: Headers; body: unknown };
+type Route = Reply | ((call: Call) => Reply | Promise<Reply>);
+export type Call = { method: string; path: string; search: string; headers: Headers; body: unknown };
 
 /** A fetch that answers by "METHOD /path". Unknown routes fail the test with a clear message. */
-export function routedFetch(routes: Record<string, Reply | ((call: Call) => Reply)>) {
+export function routedFetch(routes: Record<string, Route>) {
   const calls: Call[] = [];
   const fetchImpl = ((input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : input.toString());
@@ -65,22 +66,22 @@ export function routedFetch(routes: Record<string, Reply | ((call: Call) => Repl
     const call: Call = {
       method,
       path: url.pathname,
+      search: url.search,
       headers: new Headers(init?.headers),
       body: typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined,
     };
     calls.push(call);
     const route = routes[`${method} ${url.pathname}`];
     if (route === undefined) return Promise.reject(new Error(`unexpected request ${method} ${url.pathname}`));
-    const reply = typeof route === 'function' ? route(call) : route;
-    const status = reply.status ?? 200;
-    return Promise.resolve(
-      status === 204 || reply.body === undefined
+    return Promise.resolve(typeof route === 'function' ? route(call) : route).then((reply) => {
+      const status = reply.status ?? 200;
+      return status === 204 || reply.body === undefined
         ? new Response(null, { status })
         : new Response(JSON.stringify(reply.body), {
             status,
             headers: { 'Content-Type': 'application/json' },
-          }),
-    );
+          });
+    });
   }) as typeof fetch;
   return { calls, fetchImpl };
 }
@@ -105,4 +106,13 @@ export function renderWithApi(ui: ReactElement, routes: Parameters<typeof routed
     </QueryClientProvider>,
   );
   return { ...view, api, queryClient, calls: fetched.calls };
+}
+
+/** A promise you resolve by hand, to hold a server answer back and check the UI waits for it. */
+export function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
 }

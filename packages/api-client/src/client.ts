@@ -1,5 +1,37 @@
-import { MetaDtoSchema, OrganizationDtoSchema, SessionDtoSchema } from '@cloudforge/contracts';
-import type { MetaDto, OrganizationDto, SessionDto } from '@cloudforge/contracts';
+import {
+  ApiKeyDtoSchema,
+  AuditEventDtoSchema,
+  CreateApiKeyResponseSchema,
+  CreateInvitationResponseSchema,
+  InvitationDtoSchema,
+  MemberDtoSchema,
+  MetaDtoSchema,
+  OrgPolicyDtoSchema,
+  OrganizationDtoSchema,
+  SecretDtoSchema,
+  SessionDtoSchema,
+  TargetDtoSchema,
+  pageSchema,
+} from '@cloudforge/contracts';
+import type {
+  ApiKeyDto,
+  AuditEventDto,
+  CreateApiKeyRequest,
+  CreateApiKeyResponse,
+  CreateInvitationRequest,
+  CreateInvitationResponse,
+  CreateTargetRequest,
+  InvitationDto,
+  MemberDto,
+  MetaDto,
+  OrgPolicyDto,
+  OrgPolicySettings,
+  OrganizationDto,
+  SecretDto,
+  SessionDto,
+  TargetDto,
+  UpdateTargetRequest,
+} from '@cloudforge/contracts';
 import { z } from 'zod';
 import { errorFromResponse, invalidResponseError, networkError } from './errors.js';
 import { newIdempotencyKey } from './idempotency.js';
@@ -16,6 +48,16 @@ export type RequestOptions = {
   idempotent?: boolean;
   ifMatch?: string;
   query?: Record<string, string | string[] | undefined>;
+};
+
+/** Filters and paging of `listAuditEvents` (all optional). */
+export type AuditQuery = {
+  action?: string | undefined;
+  actorId?: string | undefined;
+  from?: string | undefined;
+  to?: string | undefined;
+  cursor?: string | undefined;
+  limit?: number | undefined;
 };
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -92,6 +134,21 @@ export function createApiClient(o: ApiClientOptions) {
     return result.data;
   }
 
+  async function typedWithEtag<S extends z.ZodType>(
+    schema: S,
+    method: string,
+    path: string,
+    opts?: RequestOptions,
+  ): Promise<{ data: z.infer<S>; etag: string | null }> {
+    const { data, headers } = await request<unknown>(method, path, opts);
+    const result = schema.safeParse(data);
+    if (!result.success) throw invalidResponseError(headers.get('x-request-id'));
+    return { data: result.data, etag: headers.get('etag') };
+  }
+
+  const org = (orgId: string) => `/v1/orgs/${encodeURIComponent(orgId)}`;
+  const part = encodeURIComponent;
+
   return {
     request,
     getMeta: (): Promise<MetaDto> => typed(MetaDtoSchema, 'GET', '/v1/meta'),
@@ -107,6 +164,95 @@ export function createApiClient(o: ApiClientOptions) {
       typed(OrganizationDtoSchema, 'POST', '/v1/orgs', { body: b, idempotent: true }),
     acceptInvitation: (b: { token: string }): Promise<OrganizationDto> =>
       typed(OrganizationDtoSchema, 'POST', '/v1/invitations/accept', { body: b }),
+    // Organization administration (API section 6). Secrets returned once (API key, invitation link)
+    // are plain return values: this client never stores them.
+    getOrganization: (orgId: string): Promise<OrganizationDto> =>
+      typed(OrganizationDtoSchema, 'GET', org(orgId)),
+    updateOrganization: (orgId: string, body: { name: string }): Promise<OrganizationDto> =>
+      typed(OrganizationDtoSchema, 'PATCH', org(orgId), { body }),
+
+    listMembers: (orgId: string): Promise<MemberDto[]> =>
+      typed(z.array(MemberDtoSchema), 'GET', `${org(orgId)}/members`),
+    updateMemberRole: (
+      orgId: string,
+      userId: string,
+      body: { role: MemberDto['role'] },
+    ): Promise<MemberDto> =>
+      typed(MemberDtoSchema, 'PATCH', `${org(orgId)}/members/${part(userId)}`, { body }),
+    async removeMember(orgId: string, userId: string): Promise<void> {
+      await request<undefined>('DELETE', `${org(orgId)}/members/${part(userId)}`);
+    },
+
+    createInvitation: (orgId: string, body: CreateInvitationRequest): Promise<CreateInvitationResponse> =>
+      typed(CreateInvitationResponseSchema, 'POST', `${org(orgId)}/invitations`, { body, idempotent: true }),
+    listInvitations: (orgId: string): Promise<InvitationDto[]> =>
+      typed(z.array(InvitationDtoSchema), 'GET', `${org(orgId)}/invitations`),
+    async revokeInvitation(orgId: string, invitationId: string): Promise<void> {
+      await request<undefined>('DELETE', `${org(orgId)}/invitations/${part(invitationId)}`);
+    },
+
+    listApiKeys: (orgId: string): Promise<ApiKeyDto[]> =>
+      typed(z.array(ApiKeyDtoSchema), 'GET', `${org(orgId)}/api-keys`),
+    createApiKey: (orgId: string, body: CreateApiKeyRequest): Promise<CreateApiKeyResponse> =>
+      typed(CreateApiKeyResponseSchema, 'POST', `${org(orgId)}/api-keys`, { body, idempotent: true }),
+    async revokeApiKey(orgId: string, keyId: string): Promise<void> {
+      await request<undefined>('DELETE', `${org(orgId)}/api-keys/${part(keyId)}`);
+    },
+
+    /** The policy and its ETag (`"<version>"`), to send back as `If-Match`. */
+    async getOrgPolicy(orgId: string): Promise<{ policy: OrgPolicyDto; etag: string }> {
+      const { data, etag } = await typedWithEtag(OrgPolicyDtoSchema, 'GET', `${org(orgId)}/policy`);
+      return { policy: data, etag: etag ?? `"${String(data.version)}"` };
+    },
+    async updateOrgPolicy(
+      orgId: string,
+      settings: OrgPolicySettings,
+      ifMatch: string,
+    ): Promise<{ policy: OrgPolicyDto; etag: string }> {
+      const { data, etag } = await typedWithEtag(OrgPolicyDtoSchema, 'PUT', `${org(orgId)}/policy`, {
+        body: { settings },
+        ifMatch,
+      });
+      return { policy: data, etag: etag ?? `"${String(data.version)}"` };
+    },
+
+    listTargets: (orgId: string): Promise<TargetDto[]> =>
+      typed(z.array(TargetDtoSchema), 'GET', `${org(orgId)}/targets`),
+    createTarget: (orgId: string, body: CreateTargetRequest): Promise<TargetDto> =>
+      typed(TargetDtoSchema, 'POST', `${org(orgId)}/targets`, { body, idempotent: true }),
+    /** `ifMatch` is the target's ETag, `"<configVersion>"`. */
+    updateTarget: (
+      orgId: string,
+      targetId: string,
+      body: UpdateTargetRequest,
+      ifMatch: string,
+    ): Promise<TargetDto> =>
+      typed(TargetDtoSchema, 'PATCH', `${org(orgId)}/targets/${part(targetId)}`, { body, ifMatch }),
+
+    listSecrets: (orgId: string): Promise<SecretDto[]> =>
+      typed(z.array(SecretDtoSchema), 'GET', `${org(orgId)}/secrets`),
+    /** The value goes only into the request body (never a URL) and is not returned. */
+    putSecret: (orgId: string, name: string, value: string): Promise<SecretDto> =>
+      typed(SecretDtoSchema, 'PUT', `${org(orgId)}/secrets/${part(name)}`, { body: { value } }),
+    async deleteSecret(orgId: string, name: string): Promise<void> {
+      await request<undefined>('DELETE', `${org(orgId)}/secrets/${part(name)}`);
+    },
+
+    listAuditEvents: (
+      orgId: string,
+      query: AuditQuery = {},
+    ): Promise<{ items: AuditEventDto[]; nextCursor: string | null }> =>
+      typed(pageSchema(AuditEventDtoSchema), 'GET', `${org(orgId)}/audit-events`, {
+        query: {
+          action: query.action,
+          actorId: query.actorId,
+          from: query.from,
+          to: query.to,
+          cursor: query.cursor,
+          limit: query.limit === undefined ? undefined : String(query.limit),
+        },
+      }),
+
     /** URL that starts GitHub sign-in. The browser navigates to it; the API answers with a redirect. */
     githubLoginUrl(returnTo: string): string {
       return buildUrl(o.baseUrl, '/v1/auth/github/start', { returnTo });

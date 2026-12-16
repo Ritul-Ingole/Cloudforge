@@ -11,4 +11,12 @@ export const qk = {
   operationLogs: (orgId: string, opId: string) => ['org', orgId, 'operation', opId, 'logs'] as const,
   projects: (orgId: string) => ['org', orgId, 'projects'] as const,
   project: (orgId: string, projectId: string) => ['org', orgId, 'project', projectId] as const,
+  organization: (orgId: string) => ['org', orgId, 'organization'] as const,
+  members: (orgId: string) => ['org', orgId, 'members'] as const,
+  invitations: (orgId: string) => ['org', orgId, 'invitations'] as const,
+  apiKeys: (orgId: string) => ['org', orgId, 'api-keys'] as const,
+  targets: (orgId: string) => ['org', orgId, 'targets'] as const,
+  policy: (orgId: string) => ['org', orgId, 'policy'] as const,
+  secrets: (orgId: string) => ['org', orgId, 'secrets'] as const,
+  audit: (orgId: string, filters: object) => ['org', orgId, 'audit', filters] as const,
 };

@@ -198,3 +198,124 @@ describe('createApiClient errors', () => {
     await expect(client.getMeta()).rejects.toMatchObject({ status: 0, code: 'NETWORK', requestId: null });
   });
 });
+
+describe('createApiClient administration calls', () => {
+  const orgId = '0193f6a2-0000-7000-8000-0000000000a0';
+  const policy = {
+    version: 3,
+    settings: {
+      allowedTargetKinds: ['simulated', 'local_docker', 'aws'],
+      allowedRegions: ['ap-south-1'],
+      maxTtlHours: 72,
+      maxLifetimeHours: 168,
+      maxExtensionsPerEnvironment: 3,
+      maxComponentSize: 's',
+      allowedImages: [],
+      maxHourlyCostUsd: '0.50',
+      maxTotalCostUsd: '10',
+      failOnUnknownCost: true,
+      quotas: { maxActiveEnvironments: { simulated: 20, local_docker: 5, aws: 2 } },
+      developersCanApproveLocalTargets: true,
+      requireSeparateApprover: false,
+      ai: { enabled: true, requestsPerHour: 20, tokensPerDay: 200000 },
+    },
+    updatedAt: '2027-01-05T10:22:31.123Z',
+  };
+
+  it('returns the policy with its ETag and sends If-Match on update', async () => {
+    const f = fakeFetch(() => json(policy, 200, { ETag: '"3"' }));
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      getCsrfToken: () => 'tok',
+      fetchImpl: f.fetchImpl,
+    });
+    const read = await client.getOrgPolicy(orgId);
+    expect(read.etag).toBe('"3"');
+    await client.updateOrgPolicy(orgId, read.policy.settings, read.etag);
+    expect(f.calls[1]?.init.method).toBe('PUT');
+    expect(headersOf(f.calls[1]).get('if-match')).toBe('"3"');
+    expect(headersOf(f.calls[1]).get('x-csrf-token')).toBe('tok');
+    expect(JSON.parse(f.calls[1]?.init.body as string)).toEqual({ settings: read.policy.settings });
+  });
+
+  it('sends the audit cursor and filters as query parameters and omits empty ones', async () => {
+    const f = fakeFetch(() => json({ items: [], nextCursor: null }));
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      getCsrfToken: () => null,
+      fetchImpl: f.fetchImpl,
+    });
+    await client.listAuditEvents(orgId, { action: 'member.removed', cursor: 'abc', limit: 20 });
+    const url = new URL(f.calls[0]?.url ?? '');
+    expect(url.pathname).toBe(`/v1/orgs/${orgId}/audit-events`);
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      action: 'member.removed',
+      cursor: 'abc',
+      limit: '20',
+    });
+  });
+
+  it('puts a secret value only in the body, never in the URL', async () => {
+    const f = fakeFetch(() =>
+      json({
+        name: 'db-password',
+        createdAt: '2027-01-05T10:22:31.123Z',
+        updatedAt: '2027-01-05T10:22:31.123Z',
+      }),
+    );
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      getCsrfToken: () => 'tok',
+      fetchImpl: f.fetchImpl,
+    });
+    await client.putSecret(orgId, 'db-password', 'TOP-SECRET-VALUE');
+    expect(f.calls[0]?.url).toBe(`http://api.test/v1/orgs/${orgId}/secrets/db-password`);
+    expect(f.calls[0]?.url).not.toContain('TOP-SECRET');
+    expect(JSON.parse(f.calls[0]?.init.body as string)).toEqual({ value: 'TOP-SECRET-VALUE' });
+  });
+
+  it('sends an Idempotency-Key when creating API keys, invitations and targets', async () => {
+    const f = fakeFetch(() => json({}, 201));
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      getCsrfToken: () => 'tok',
+      fetchImpl: f.fetchImpl,
+    });
+    await client.createApiKey(orgId, { name: 'x', scopes: ['read'] }).catch(() => undefined);
+    await client.createInvitation(orgId, { role: 'developer' }).catch(() => undefined);
+    await client
+      .createTarget(orgId, {
+        name: 'sim',
+        kind: 'simulated',
+        config: {
+          kind: 'simulated',
+          delays: { buildMs: 1, planMs: 1, applyMsPerResource: 1, healthMs: 1 },
+          faults: [],
+        },
+      })
+      .catch(() => undefined);
+    expect(f.calls.map((c) => headersOf(c).has('idempotency-key'))).toEqual([true, true, true]);
+  });
+
+  it('sends If-Match on target updates and URL-encodes path parts', async () => {
+    const f = fakeFetch(() => json({}));
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      getCsrfToken: () => 'tok',
+      fetchImpl: f.fetchImpl,
+    });
+    await client.updateTarget(orgId, 't 1', { enabled: false }, '"2"').catch(() => undefined);
+    expect(f.calls[0]?.url).toContain('/targets/t%201');
+    expect(headersOf(f.calls[0]).get('if-match')).toBe('"2"');
+  });
+
+  it('rejects a response that does not match the contract', async () => {
+    const f = fakeFetch(() => json([{ name: 'x', value: 'leaked' }]));
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      getCsrfToken: () => null,
+      fetchImpl: f.fetchImpl,
+    });
+    await expect(client.listSecrets(orgId)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
+  });
+});

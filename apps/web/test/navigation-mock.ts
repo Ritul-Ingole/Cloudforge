@@ -9,7 +9,7 @@ export const router = {
   prefetch: vi.fn<() => void>(),
 };
 
-const state = { pathname: '/', search: '' };
+const state = { pathname: '/', search: '', params: {} as Record<string, string> };
 
 export function setLocation(pathname: string, search = ''): void {
   state.pathname = pathname;
@@ -17,13 +17,19 @@ export function setLocation(pathname: string, search = ''): void {
   window.history.replaceState(null, '', `${pathname}${search}`);
 }
 
+export function setParams(params: Record<string, string>): void {
+  state.params = params;
+}
+
 export function resetNavigation(): void {
+  state.params = {};
   for (const fn of Object.values(router)) fn.mockReset();
   setLocation('/');
 }
 
 export const useRouter = () => router;
 export const usePathname = () => state.pathname;
+export const useParams = () => state.params;
 export const useSearchParams = () => new URLSearchParams(state.search);
 
 export class NotFoundSignal extends Error {
