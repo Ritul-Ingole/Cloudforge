@@ -1,0 +1,15 @@
+apiVersion: cloudforge.dev/v1
+kind: ApplicationManifest
+metadata:
+  name: cycle-manifest
+components:
+  - name: a
+    type: container-service
+    build: { context: a }
+    port: 8080
+    dependsOn: [b]
+  - name: b
+    type: container-service
+    build: { context: b }
+    port: 8080
+    dependsOn: [a]

@@ -1,0 +1,11 @@
+apiVersion: cloudforge.dev/v1
+kind: ApplicationManifest
+metadata:
+  name: malicious
+components:
+  - name: app
+    type: container-service
+    build: { context: . }
+    port: 8080
+    env:
+      API_KEY: { value: "example-not-a-real-key" }

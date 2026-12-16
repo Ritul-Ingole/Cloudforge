@@ -1,0 +1,9 @@
+apiVersion: cloudforge.dev/v1
+kind: ApplicationManifest
+metadata:
+  name: ambiguous-manifest
+components:
+  - name: app
+    type: container-service
+    build: { context: . }
+    port: 8080

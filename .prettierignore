@@ -1,6 +1,7 @@
 pnpm-lock.yaml
 **/generated/**
 fixtures/expected/**
+fixtures/repos/**
 docs/**
 tasks/**
 templates/**

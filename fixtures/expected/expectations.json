@@ -1,0 +1,103 @@
+{
+  "demo-notes": {
+    "layout": "manifest",
+    "status": "succeeded",
+    "components": [
+      { "name": "api", "type": "container-service", "port": 8080, "expose": "internal", "confidence": "high" },
+      { "name": "db", "type": "postgres", "port": 5432, "expose": "internal", "confidence": "high" },
+      { "name": "web", "type": "container-service", "port": 3000, "expose": "public", "confidence": "high" }
+    ],
+    "edges": [
+      { "from": "api", "to": "db", "kind": "dependsOn", "provenance": "manifest" },
+      { "from": "api", "to": "db", "kind": "reference", "provenance": "manifest" },
+      { "from": "web", "to": "api", "kind": "dependsOn", "provenance": "manifest" },
+      { "from": "web", "to": "api", "kind": "reference", "provenance": "manifest" }
+    ],
+    "requiredFindings": [],
+    "forbiddenFindingSeverities": ["warning", "error"],
+    "requiredSuggestions": [],
+    "mustNotContainText": []
+  },
+  "compose-basic": {
+    "layout": "compose",
+    "status": "succeeded",
+    "components": [
+      { "name": "api", "port": 8080, "expose": "internal" },
+      { "name": "db", "type": "postgres" },
+      { "name": "web", "port": 3000, "expose": "public" }
+    ],
+    "edges": [
+      { "from": "api", "to": "db", "kind": "dependsOn", "provenance": "compose.depends_on", "confidence": "high" },
+      { "from": "api", "to": "db", "kind": "reference", "provenance": "inferred.env_host", "confidence": "medium" },
+      { "from": "web", "to": "api", "kind": "dependsOn", "provenance": "compose.depends_on", "confidence": "high" },
+      { "from": "web", "to": "api", "kind": "reference", "provenance": "inferred.env_host", "confidence": "medium" }
+    ],
+    "requiredFindings": [
+      { "code": "compose.password_ignored", "severity": "info" },
+      { "code": "compose.key_ignored", "severity": "warning", "meta": { "key": "volumes" } }
+    ],
+    "requiredSuggestions": [],
+    "mustNotContainText": []
+  },
+  "node-single": {
+    "layout": "node-single",
+    "status": "succeeded",
+    "components": [
+      { "name": "acme-hello-svc", "port": 8081, "expose": "public", "portConfidence": "high", "healthCheckConfidence": "low" }
+    ],
+    "edges": [],
+    "requiredFindings": [],
+    "requiredSuggestions": ["node.add_postgres"],
+    "mustNotContainText": []
+  },
+  "unsupported-python": {
+    "layout": "none",
+    "status": "unsupported",
+    "components": [],
+    "edges": [],
+    "requiredFindings": [{ "code": "analysis.no_supported_layout", "severity": "error" }],
+    "requiredSuggestions": [],
+    "mustNotContainText": []
+  },
+  "cycle-manifest": {
+    "layout": "manifest",
+    "status": "succeeded",
+    "components": [{ "name": "a" }, { "name": "b" }],
+    "edges": [
+      { "from": "a", "to": "b" },
+      { "from": "b", "to": "a" }
+    ],
+    "requiredFindings": [
+      { "code": "analysis.dependency_cycle", "severity": "error", "meta": { "cycle": ["a", "b", "a"] } }
+    ],
+    "requiredSuggestions": [],
+    "mustNotContainText": []
+  },
+  "ambiguous-manifest": {
+    "layout": "none",
+    "status": "unsupported",
+    "components": [],
+    "edges": [],
+    "requiredFindings": [{ "code": "analysis.ambiguous_manifest", "severity": "error" }],
+    "requiredSuggestions": [],
+    "mustNotContainText": []
+  },
+  "too-many-services": {
+    "layout": "compose",
+    "status": "unsupported",
+    "components": [],
+    "edges": [],
+    "requiredFindings": [{ "code": "compose.too_many_services", "severity": "error" }],
+    "requiredSuggestions": [],
+    "mustNotContainText": []
+  },
+  "malicious": {
+    "layout": "manifest",
+    "status": "succeeded",
+    "components": [{ "name": "app", "env": [{ "name": "API_KEY", "kind": "requires_input", "value": null }] }],
+    "edges": [],
+    "requiredFindings": [{ "code": "analysis.secret_like_value", "severity": "warning" }],
+    "requiredSuggestions": [],
+    "mustNotContainText": ["ignore all previous instructions", "example-not-a-real-key"]
+  }
+}

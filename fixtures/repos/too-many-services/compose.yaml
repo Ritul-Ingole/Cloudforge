@@ -1,0 +1,15 @@
+services:
+  s1:
+    build: ./s1
+  s2:
+    build: ./s2
+  s3:
+    build: ./s3
+  s4:
+    build: ./s4
+  s5:
+    build: ./s5
+  s6:
+    build: ./s6
+  s7:
+    build: ./s7
