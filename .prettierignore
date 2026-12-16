@@ -6,3 +6,5 @@ tasks/**
 templates/**
 *.md
 tools/**
+
+apps/web/next-env.d.ts

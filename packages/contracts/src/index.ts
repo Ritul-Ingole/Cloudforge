@@ -110,3 +110,5 @@ export type {
 } from './dto/targets.js';
 export { PutSecretRequestSchema, SecretDtoSchema, SecretNameSchema } from './dto/secrets.js';
 export type { PutSecretRequest, SecretDto } from './dto/secrets.js';
+export { MetaDtoSchema, SessionDtoSchema } from './dto/session.js';
+export type { MetaDto, SessionDto } from './dto/session.js';

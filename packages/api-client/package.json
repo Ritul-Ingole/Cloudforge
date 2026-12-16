@@ -1,0 +1,17 @@
+{
+  "name": "@cloudforge/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --root ../.. --project unit packages/api-client"
+  },
+  "dependencies": {
+    "@cloudforge/contracts": "workspace:*",
+    "zod": "4.6.7"
+  }
+}
