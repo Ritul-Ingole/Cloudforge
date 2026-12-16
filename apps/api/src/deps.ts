@@ -1,4 +1,5 @@
-import type { ServiceDeps } from '@cloudforge/application';
+import { noopEnvironmentIntents } from '@cloudforge/application';
+import type { EnvironmentIntents, ServiceDeps } from '@cloudforge/application';
 import type { ApiConfig } from '@cloudforge/config';
 import { AppError, createLogger, newId, systemClock } from '@cloudforge/core';
 import { createDb } from '@cloudforge/db';
@@ -46,6 +47,8 @@ export type ApiDeps = ServiceDeps & {
   readiness: { queue(): Promise<'ok' | 'skipped' | 'down'> };
   /** GitHub sign-in port; null when `GITHUB_APP_ENABLED=false`. */
   githubOAuth: GithubOAuthPort | null;
+  /** Deletion intents raised by webhooks. A recorded no-op until CF-053. */
+  environmentIntents: EnvironmentIntents;
 };
 
 /**
@@ -55,18 +58,20 @@ export type ApiDeps = ServiceDeps & {
  * @see docs/architecture/MODULES.md#52-dependency-injection
  */
 export function createDeps(config: Readonly<ApiConfig>): ApiDeps {
+  const logger = createLogger({
+    service: 'api',
+    level: config.logLevel,
+    version: pkg.version,
+    env: config.nodeEnv,
+  });
   return {
     db: createDb({ url: config.database.url, poolSize: config.database.poolSize }),
     clock: systemClock,
-    logger: createLogger({
-      service: 'api',
-      level: config.logLevel,
-      version: pkg.version,
-      env: config.nodeEnv,
-    }),
+    logger,
     ids: { newId },
     config,
     readiness: { queue: () => Promise.resolve('skipped') },
     githubOAuth: config.github.enabled ? createGithubSignIn(config.github) : null,
+    environmentIntents: noopEnvironmentIntents(logger),
   };
 }

@@ -29,3 +29,7 @@ export { createTargetAvailabilityProbe } from './services/target-availability.js
 export type { TargetAvailabilityProbe } from './services/target-availability.js';
 export { createSecretService } from './services/secrets.js';
 export type { SecretMeta, SecretService } from './services/secrets.js';
+export { createGithubWebhookService } from './services/github-webhooks.js';
+export type { GithubWebhookResult, GithubWebhookService } from './services/github-webhooks.js';
+export { noopEnvironmentIntents } from './ports/environment-intents.js';
+export type { EnvironmentIntents } from './ports/environment-intents.js';

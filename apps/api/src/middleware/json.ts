@@ -2,6 +2,15 @@ import express from 'express';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { AppError } from '@cloudforge/core';
 
+/** The one route whose body is captured as raw bytes (the HMAC covers the exact bytes). */
+export const GITHUB_WEBHOOK_PATH = '/v1/webhooks/github';
+const GITHUB_WEBHOOK_BODY_LIMIT = '1mb';
+
+/** Exact match on method and path; a prefix, a trailing slash or another case does not count. */
+function isGithubWebhook(req: Request): boolean {
+  return req.method === 'POST' && req.path === GITHUB_WEBHOOK_PATH;
+}
+
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 function hasBody(req: Request): boolean {
@@ -27,5 +36,32 @@ export function requireJsonBody(): RequestHandler {
 
 /** Strict JSON parser limited to 256 KiB. Errors are mapped by the error handler. */
 export function jsonParser(): RequestHandler {
-  return express.json({ limit: '256kb', strict: true, type: 'application/json' });
+  const parse: RequestHandler = express.json({ limit: '256kb', strict: true, type: 'application/json' });
+  const handler: RequestHandler = (req, res, next) => {
+    if (isGithubWebhook(req)) next();
+    else parse(req, res, next);
+  };
+  return handler;
+}
+
+/**
+ * Captures the raw body (up to 1 MiB) of `POST /v1/webhooks/github` as a Buffer, and only there.
+ * Mount it before {@link jsonParser}. Other content types are left unparsed.
+ */
+export function githubWebhookRawBody(): RequestHandler {
+  const capture: RequestHandler = express.raw({ type: 'application/json', limit: GITHUB_WEBHOOK_BODY_LIMIT });
+  const handler: RequestHandler = (req, res, next) => {
+    if (!isGithubWebhook(req)) {
+      next();
+      return;
+    }
+    capture(req, res, (err?: unknown) => {
+      if ((err as { type?: unknown } | undefined)?.type === 'entity.too.large') {
+        next(new AppError('PAYLOAD_TOO_LARGE', 'The request body exceeds 1 MiB.'));
+      } else {
+        next(err);
+      }
+    });
+  };
+  return handler;
 }

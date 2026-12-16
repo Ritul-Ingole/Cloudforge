@@ -5,6 +5,8 @@ export {
   createTestDatabase,
   expectNoSideEffects,
   factories,
+  seedEnvironment,
+  seedGithubOrg,
   testConfig,
   waitFor,
 } from '../../../test-utils/src/index.js';

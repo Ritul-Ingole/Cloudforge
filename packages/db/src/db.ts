@@ -14,6 +14,8 @@ import { invitationsRepository } from './repositories/tenant/invitations.js';
 import { membershipsRepository } from './repositories/tenant/memberships.js';
 import { orgPoliciesRepository } from './repositories/tenant/org-policies.js';
 import { secretsRepository } from './repositories/tenant/secrets.js';
+import { environmentsRepository } from './repositories/tenant/environments.js';
+import { repositoriesRepository } from './repositories/tenant/repositories.js';
 import { targetsRepository } from './repositories/tenant/targets.js';
 import { createPrismaClient, disconnect } from './client.js';
 import { registerClient } from './tx.js';
@@ -57,6 +59,8 @@ function tenantRepositories(c: Client, organizationId: string): TenantRepositori
     idempotency: idempotencyRepository(c, organizationId),
     targets: targetsRepository(c, organizationId),
     secrets: secretsRepository(c, organizationId),
+    repositories: repositoriesRepository(c, organizationId),
+    environments: environmentsRepository(c, organizationId),
   };
 }
 

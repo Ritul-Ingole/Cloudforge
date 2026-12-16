@@ -1,5 +1,6 @@
 import {
   createApiKeyService,
+  createGithubWebhookService,
   createInvitationService,
   createMemberService,
   createOrgPolicyService,
@@ -22,7 +23,7 @@ import { csrf } from './middleware/csrf.js';
 import { idempotency } from './middleware/idempotency.js';
 import { createRateLimit } from './middleware/rate-limit.js';
 import { errorHandler } from './middleware/errors.js';
-import { jsonParser, requireJsonBody } from './middleware/json.js';
+import { githubWebhookRawBody, jsonParser, requireJsonBody } from './middleware/json.js';
 import { requestLogging } from './middleware/logging.js';
 import { notFound } from './middleware/not-found.js';
 import { resolveOrg } from './middleware/org.js';
@@ -31,6 +32,7 @@ import { apiKeyRoutes } from './modules/api-keys/routes.js';
 import { auditRoutes } from './modules/audit/routes.js';
 import { devLoginRoutes } from './modules/auth/dev-login.js';
 import { githubRoutes } from './modules/auth/github-routes.js';
+import { githubWebhookRoutes } from './modules/github-webhooks/routes.js';
 import { invitationRoutes } from './modules/invitations/routes.js';
 import { memberRoutes } from './modules/members/routes.js';
 import { metaRoutes } from './modules/meta/routes.js';
@@ -89,6 +91,7 @@ export function buildApp(
     }),
   );
   app.use(requireJsonBody());
+  app.use(githubWebhookRawBody());
   app.use(jsonParser());
   const sessions = createSessionService({ ...deps, sessionSecret: deps.config.secrets.sessionSecret });
   const apiKeys = createApiKeyService({ ...deps, apiKeyPepper: deps.config.secrets.apiKeyPepper });
@@ -116,6 +119,8 @@ export function buildApp(
     encryptionKeyVersion: deps.config.secrets.encryptionKeyVersion,
   });
 
+  const githubWebhooks = createGithubWebhookService({ ...deps, intents: deps.environmentIntents });
+
   const router = express.Router();
   router.use('/v1/orgs/:orgId', resolveOrg(deps));
   mountRoutes(
@@ -124,6 +129,7 @@ export function buildApp(
       ...metaRoutes(deps),
       ...devLoginRoutes(deps, sessions),
       ...githubRoutes(deps, sessions, createUserService(deps)),
+      ...githubWebhookRoutes(deps, githubWebhooks),
       ...sessionRoutes(deps, sessions),
       ...orgRoutes(orgs),
       ...memberRoutes(members, authorizer),

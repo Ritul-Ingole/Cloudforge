@@ -1,5 +1,6 @@
 export { createDb } from './db.js';
 export type { Db } from './db.js';
+export type { EnvironmentCommitRef } from './repositories/tenant/environments.js';
 export type { TxDb } from './tx.js';
 export { createPrismaClient, disconnect } from './client.js';
 export { NIL_ORG_ID } from './constants.js';
@@ -23,6 +24,7 @@ export type {
   MembershipRow,
   OrgPolicyRow,
   OrganizationRow,
+  RepositoryRow,
   SecretRow,
   SessionRow,
   TargetRow,
