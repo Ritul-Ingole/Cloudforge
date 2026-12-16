@@ -1,10 +1,44 @@
 import type { ServiceDeps } from '@cloudforge/application';
 import type { ApiConfig } from '@cloudforge/config';
-import { createLogger, newId, systemClock } from '@cloudforge/core';
+import { AppError, createLogger, newId, systemClock } from '@cloudforge/core';
 import { createDb } from '@cloudforge/db';
+import { GithubError, createGithubClient } from '@cloudforge/repo-intel';
+import type { GitHubClient } from '@cloudforge/repo-intel';
 import pkg from '../package.json' with { type: 'json' };
 import { createGithubOAuth } from './modules/auth/github-oauth.js';
 import type { GithubOAuthPort } from './modules/auth/github-oauth.js';
+
+type EnabledGithub = Extract<ApiConfig['github'], { enabled: true }>;
+
+/**
+ * Sign-in port backed by the GitHub App client. Client errors become AppError with fixed messages
+ * and no cause, so a token or response body can never reach a log line or a response.
+ */
+export function createGithubSignIn(github: EnabledGithub, client?: GitHubClient): GithubOAuthPort {
+  const oauth = createGithubOAuth({ clientId: github.clientId, clientSecret: github.clientSecret });
+  const appClient =
+    client ??
+    createGithubClient({
+      appId: github.appId,
+      slug: github.slug,
+      clientId: github.clientId,
+      clientSecret: github.clientSecret,
+      privateKeyPem: github.privateKeyPem,
+    });
+  return {
+    authorizeUrl: (params) => oauth.authorizeUrl(params),
+    async exchangeUserCode(code) {
+      try {
+        return await appClient.exchangeUserCode(code);
+      } catch (err) {
+        if (err instanceof GithubError && err.code === 'GITHUB_RATE_LIMITED') {
+          throw new AppError('GITHUB_RATE_LIMITED', 'GitHub rate limit reached.');
+        }
+        throw new AppError('GITHUB_UNAVAILABLE', 'GitHub is unavailable.');
+      }
+    },
+  };
+}
 
 /** Composition root output for the API: service ports plus config and readiness probes. */
 export type ApiDeps = ServiceDeps & {
@@ -33,8 +67,6 @@ export function createDeps(config: Readonly<ApiConfig>): ApiDeps {
     ids: { newId },
     config,
     readiness: { queue: () => Promise.resolve('skipped') },
-    githubOAuth: config.github.enabled
-      ? createGithubOAuth({ clientId: config.github.clientId, clientSecret: config.github.clientSecret })
-      : null,
+    githubOAuth: config.github.enabled ? createGithubSignIn(config.github) : null,
   };
 }

@@ -6,3 +6,7 @@ export { expectNoSideEffects } from './side-effects.js';
 export { waitFor } from './wait.js';
 export { createFakeClock } from '@cloudforge/core';
 export { createFakeGithubOAuth } from './fake-github-oauth.js';
+export { createFakeGithubServer } from './fake-github-server.js';
+export type { FakeGithub, FakeRepo, FakeResponse, FakeUser, RecordedRequest } from './fake-github-server.js';
+export { buildTar } from './tar-builder.js';
+export type { TarEntry } from './tar-builder.js';

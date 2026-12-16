@@ -13,3 +13,18 @@ export type {
   SnapshotInfo,
   SourceErrorCode,
 } from './sources/types.js';
+export { createGithubClient, isAllowedRedirect } from './github/client.js';
+export type {
+  GitHubClient,
+  GithubClientConfig,
+  GithubLogger,
+  GithubRepoInfo,
+  RefInfo,
+} from './github/client.js';
+export { GithubError, errorForStatus, toGithubError } from './github/errors.js';
+export type { GithubErrorCode } from './github/errors.js';
+export { createInstallationTokens, REFRESH_BEFORE_MS } from './github/auth.js';
+export { encodeCursor, decodeCursor, nextPageFromLink } from './github/pagination.js';
+export { extractTarballSafely } from './sources/extract.js';
+export type { ExtractLimits } from './sources/extract.js';
+export { createGithubSource } from './sources/github-source.js';

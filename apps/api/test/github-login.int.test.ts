@@ -1,14 +1,20 @@
 import { Writable } from 'node:stream';
 import { loadConfig } from '@cloudforge/config';
 import { ErrorEnvelopeSchema } from '@cloudforge/contracts';
-import { REDACT_PATHS, createFakeClock, sha256Hex } from '@cloudforge/core';
-import { createFakeGithubOAuth, createTestDatabase, testConfig } from '@cloudforge/test-utils';
+import { AppError, REDACT_PATHS, createFakeClock, sha256Hex } from '@cloudforge/core';
+import { createGithubClient } from '@cloudforge/repo-intel';
+import {
+  createFakeGithubOAuth,
+  createFakeGithubServer,
+  createTestDatabase,
+  testConfig,
+} from '@cloudforge/test-utils';
 import { pino } from 'pino';
 import request from 'supertest';
 import type { Response } from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../src/app.js';
-import { createDeps } from '../src/deps.js';
+import { createDeps, createGithubSignIn } from '../src/deps.js';
 import type { ApiDeps } from '../src/deps.js';
 import { createGithubOAuth } from '../src/modules/auth/github-oauth.js';
 import { signState } from '../src/modules/auth/github-state.js';
@@ -96,11 +102,14 @@ const alice = await deps.db.global.users.create({
   isDevUser: true,
 });
 
+const realFetch = fetch;
+const blockedFetch = (): never => {
+  throw new Error('real network access is not allowed in tests');
+};
+
 beforeAll(() => {
   // Any accidental real network call must fail the test.
-  vi.stubGlobal('fetch', () => {
-    throw new Error('real network access is not allowed in tests');
-  });
+  vi.stubGlobal('fetch', blockedFetch);
 });
 afterAll(async () => {
   vi.unstubAllGlobals();
@@ -423,6 +432,51 @@ describe('callback failures', () => {
     const res = await signIn('code-that-github-rejects');
     expectFailure(res, 'github_unavailable');
     expect(await lastFailureReason()).toEqual({ reason: 'github_unavailable' });
+  });
+
+  it.each(['GITHUB_RATE_LIMITED', 'GITHUB_UNAVAILABLE'])(
+    'redirects with github_unavailable when the exchange fails with %s',
+    async (code) => {
+      const failing = buildApp({
+        ...deps,
+        githubOAuth: {
+          authorizeUrl: (params) => fakeOAuth.authorizeUrl(params),
+          exchangeUserCode: () => Promise.reject(new AppError(code, 'GitHub failed.')),
+        },
+      });
+      const { state, nonce } = await start('/', failing);
+      expectFailure(await callback({ code: 'code-octo', state }, nonce, failing), 'github_unavailable');
+      expect(await lastFailureReason()).toEqual({ reason: 'github_unavailable' });
+    },
+  );
+
+  it('redirects with github_unavailable when the real client is rate limited by GitHub', async () => {
+    const fake = await createFakeGithubServer();
+    // Only this test talks to a socket, and only to the local fake server.
+    vi.stubGlobal('fetch', realFetch);
+    const sessionsBefore = await td.db.session.count();
+    try {
+      fake.state.oauthCodes = {
+        'code-live': { id: 1, login: 'x', name: null, avatar_url: null, email: null },
+      };
+      fake.route('GET', '/user', { status: 429, headers: { 'retry-after': '30' }, json: {} });
+      const github = baseDeps.config.github;
+      if (!github.enabled) throw new Error('test config must enable GitHub');
+      const client = createGithubClient({
+        ...github,
+        baseUrl: fake.url,
+        oauthBaseUrl: fake.url,
+        timeoutMs: 1000,
+      });
+      const limited = buildApp({ ...deps, githubOAuth: createGithubSignIn(github, client) });
+      const { state, nonce } = await start('/', limited);
+      expectFailure(await callback({ code: 'code-live', state }, nonce, limited), 'github_unavailable');
+      expect(fake.requests.some((r) => r.path === '/user')).toBe(true);
+      expect(await td.db.session.count()).toBe(sessionsBefore);
+    } finally {
+      vi.stubGlobal('fetch', blockedFetch);
+      await fake.close();
+    }
   });
 
   it('redirects with github_not_configured when GitHub sign-in is disabled', async () => {
