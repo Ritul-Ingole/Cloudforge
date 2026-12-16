@@ -1,4 +1,4 @@
-// Zod schemas for JSON columns (DATA_MODEL section 6). Only the schema a repository in this task
-// needs is listed; later tasks add theirs (TargetConfig in CF-023). No placeholder schemas.
-export { OrgPolicySettingsSchema } from '@cloudforge/contracts';
-export type { OrgPolicySettings } from '@cloudforge/contracts';
+// Zod schemas for JSON columns (DATA_MODEL section 6). Only the schemas a repository needs are
+// listed; later tasks add theirs. No placeholder schemas.
+export { OrgPolicySettingsSchema, TargetConfigSchema } from '@cloudforge/contracts';
+export type { OrgPolicySettings, TargetConfig } from '@cloudforge/contracts';

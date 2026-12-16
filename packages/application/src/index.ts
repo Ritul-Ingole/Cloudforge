@@ -21,3 +21,11 @@ export type { InvitationService, InvitationView } from './services/invitations.j
 export { actorOf } from './services/audit-actor.js';
 export { createApiKeyService, parseApiKey } from './services/api-keys.js';
 export type { ApiKeyService } from './services/api-keys.js';
+export { createOrgPolicyService } from './services/org-policy.js';
+export type { OrgPolicyService } from './services/org-policy.js';
+export { createTargetService } from './services/targets.js';
+export type { TargetService, TargetView } from './services/targets.js';
+export { createTargetAvailabilityProbe } from './services/target-availability.js';
+export type { TargetAvailabilityProbe } from './services/target-availability.js';
+export { createSecretService } from './services/secrets.js';
+export type { SecretMeta, SecretService } from './services/secrets.js';

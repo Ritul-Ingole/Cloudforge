@@ -2,7 +2,11 @@ import {
   createApiKeyService,
   createInvitationService,
   createMemberService,
+  createOrgPolicyService,
   createOrganizationService,
+  createSecretService,
+  createTargetAvailabilityProbe,
+  createTargetService,
   createSessionService,
   createUserService,
 } from '@cloudforge/application';
@@ -31,6 +35,9 @@ import { invitationRoutes } from './modules/invitations/routes.js';
 import { memberRoutes } from './modules/members/routes.js';
 import { metaRoutes } from './modules/meta/routes.js';
 import { orgRoutes } from './modules/orgs/routes.js';
+import { policyRoutes } from './modules/policy/routes.js';
+import { secretRoutes } from './modules/secrets/routes.js';
+import { targetRoutes } from './modules/targets/routes.js';
 import { sessionRoutes } from './modules/session/routes.js';
 
 const CORS_ALLOWED_HEADERS = [
@@ -93,6 +100,21 @@ export function buildApp(
   const orgs = createOrganizationService({ ...deps, localDockerEnabled: deps.config.localDocker.enabled });
   const members = createMemberService(deps);
   const invitations = createInvitationService({ ...deps, webOrigin: deps.config.http.webOrigin });
+  const policy = createOrgPolicyService(deps);
+  const targets = createTargetService({
+    ...deps,
+    probe: createTargetAvailabilityProbe({
+      localDockerEnabled: deps.config.localDocker.enabled,
+      aws: deps.config.aws,
+    }),
+    simulatorFaultsEnabled: deps.config.simulatorFaultsEnabled,
+    allowedRegions: deps.config.aws.allowedRegions,
+  });
+  const secrets = createSecretService({
+    ...deps,
+    encryptionKey: deps.config.secrets.encryptionKey,
+    encryptionKeyVersion: deps.config.secrets.encryptionKeyVersion,
+  });
 
   const router = express.Router();
   router.use('/v1/orgs/:orgId', resolveOrg(deps));
@@ -108,6 +130,9 @@ export function buildApp(
       ...invitationRoutes(invitations, authorizer),
       ...apiKeyRoutes(apiKeys),
       ...auditRoutes(deps),
+      ...policyRoutes(policy, authorizer),
+      ...targetRoutes(targets, authorizer),
+      ...secretRoutes(secrets, authorizer),
       ...(opts.extraRoutes ?? []),
     ],
     authorizer,

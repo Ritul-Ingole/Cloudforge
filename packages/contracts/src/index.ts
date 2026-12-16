@@ -85,3 +85,28 @@ export { ApiKeyDtoSchema, CreateApiKeyRequestSchema, CreateApiKeyResponseSchema 
 export type { ApiKeyDto, CreateApiKeyRequest, CreateApiKeyResponse } from './dto/api-keys.js';
 export { AuditEventDtoSchema, AuditEventsQuerySchema } from './dto/audit.js';
 export type { AuditEventDto, AuditEventsQuery } from './dto/audit.js';
+
+export {
+  AwsTargetConfigSchema,
+  LocalDockerTargetConfigSchema,
+  SimulatedTargetConfigSchema,
+  SimulatorFaultSchema,
+  TargetConfigSchema,
+} from './target-config.js';
+export type { SimulatorFault, TargetConfig } from './target-config.js';
+export { OrgPolicyDtoSchema, UpdateOrgPolicyRequestSchema } from './dto/policy.js';
+export type { OrgPolicyDto, UpdateOrgPolicyRequest } from './dto/policy.js';
+export {
+  CreateTargetRequestSchema,
+  TargetAvailabilitySchema,
+  TargetDtoSchema,
+  UpdateTargetRequestSchema,
+} from './dto/targets.js';
+export type {
+  CreateTargetRequest,
+  TargetAvailability,
+  TargetDto,
+  UpdateTargetRequest,
+} from './dto/targets.js';
+export { PutSecretRequestSchema, SecretDtoSchema, SecretNameSchema } from './dto/secrets.js';
+export type { PutSecretRequest, SecretDto } from './dto/secrets.js';
