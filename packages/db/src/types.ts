@@ -14,6 +14,8 @@ import type { InvitationsRepository } from './repositories/tenant/invitations.js
 import type { MembershipsRepository } from './repositories/tenant/memberships.js';
 import type { OrgPoliciesRepository } from './repositories/tenant/org-policies.js';
 import type { SecretsRepository } from './repositories/tenant/secrets.js';
+import type { GithubInstallationsTenantRepository } from './repositories/tenant/github-installations.js';
+import type { ProjectsRepository } from './repositories/tenant/projects.js';
 import type { EnvironmentsRepository } from './repositories/tenant/environments.js';
 import type { RepositoriesRepository } from './repositories/tenant/repositories.js';
 import type { TargetsRepository } from './repositories/tenant/targets.js';
@@ -40,6 +42,7 @@ export type {
   Invitation as InvitationRow,
   Membership as MembershipRow,
   OrgPolicy as OrgPolicyRow,
+  Project as ProjectRow,
   Repository as RepositoryRow,
   Organization as OrganizationRow,
   Secret as SecretRow,
@@ -71,4 +74,6 @@ export type TenantRepositories = {
   secrets: SecretsRepository;
   repositories: RepositoriesRepository;
   environments: EnvironmentsRepository;
+  githubInstallations: GithubInstallationsTenantRepository;
+  projects: ProjectsRepository;
 };

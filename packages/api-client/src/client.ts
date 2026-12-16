@@ -3,11 +3,19 @@ import {
   AuditEventDtoSchema,
   CreateApiKeyResponseSchema,
   CreateInvitationResponseSchema,
+  FixtureDtoSchema,
+  GithubAppInfoDtoSchema,
+  GithubInstallLinkDtoSchema,
+  GithubInstallationDtoSchema,
+  GithubRepositoryCandidateDtoSchema,
   InvitationDtoSchema,
   MemberDtoSchema,
   MetaDtoSchema,
   OrgPolicyDtoSchema,
   OrganizationDtoSchema,
+  ProjectDtoSchema,
+  RefDtoSchema,
+  RepositoryDtoSchema,
   SecretDtoSchema,
   SessionDtoSchema,
   TargetDtoSchema,
@@ -19,17 +27,29 @@ import type {
   CreateApiKeyRequest,
   CreateApiKeyResponse,
   CreateInvitationRequest,
+  ConnectRepositoryRequest,
   CreateInvitationResponse,
+  CreateProjectRequest,
   CreateTargetRequest,
+  FixtureDto,
+  GithubAppInfoDto,
+  GithubInstallLinkDto,
+  GithubInstallationDto,
+  GithubRepositoryCandidateDto,
   InvitationDto,
   MemberDto,
   MetaDto,
   OrgPolicyDto,
   OrgPolicySettings,
   OrganizationDto,
+  ProjectDto,
+  RefDto,
+  RepositoryDto,
   SecretDto,
   SessionDto,
   TargetDto,
+  UpdateProjectRequest,
+  UpdateRepositoryRequest,
   UpdateTargetRequest,
 } from '@cloudforge/contracts';
 import { z } from 'zod';
@@ -60,7 +80,20 @@ export type AuditQuery = {
   limit?: number | undefined;
 };
 
+/** Paging shared by the list endpoints of repositories, projects and GitHub. */
+export type PageParams = { cursor?: string | undefined; limit?: number | undefined };
+
+export type ProjectListQuery = PageParams & {
+  repositoryId?: string | undefined;
+  includeArchived?: boolean | undefined;
+  sort?: 'name' | '-createdAt' | undefined;
+};
+
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+function pageQuery(page: PageParams): Record<string, string | undefined> {
+  return { cursor: page.cursor, limit: page.limit === undefined ? undefined : String(page.limit) };
+}
 
 function buildUrl(baseUrl: string, path: string, query: RequestOptions['query']): string {
   const url = new URL(path, baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`);
@@ -252,6 +285,79 @@ export function createApiClient(o: ApiClientOptions) {
           limit: query.limit === undefined ? undefined : String(query.limit),
         },
       }),
+
+    // GitHub, repositories and projects (API section 7).
+    getGithubApp: (): Promise<GithubAppInfoDto> => typed(GithubAppInfoDtoSchema, 'GET', '/v1/github/app'),
+    createGithubInstallLink: (orgId: string): Promise<GithubInstallLinkDto> =>
+      typed(GithubInstallLinkDtoSchema, 'POST', `${org(orgId)}/github/install-links`),
+    listGithubInstallations: (orgId: string): Promise<GithubInstallationDto[]> =>
+      typed(z.array(GithubInstallationDtoSchema), 'GET', `${org(orgId)}/github/installations`),
+    listInstallationRepositories: (
+      orgId: string,
+      installationRecordId: string,
+      page: PageParams = {},
+    ): Promise<{ items: GithubRepositoryCandidateDto[]; nextCursor: string | null }> =>
+      typed(
+        pageSchema(GithubRepositoryCandidateDtoSchema),
+        'GET',
+        `${org(orgId)}/github/installations/${part(installationRecordId)}/repositories`,
+        { query: pageQuery(page) },
+      ),
+    listFixtures: (orgId: string): Promise<FixtureDto[]> =>
+      typed(z.array(FixtureDtoSchema), 'GET', `${org(orgId)}/fixtures`),
+    connectRepository: (orgId: string, body: ConnectRepositoryRequest): Promise<RepositoryDto> =>
+      typed(RepositoryDtoSchema, 'POST', `${org(orgId)}/repositories`, { body, idempotent: true }),
+    listRepositories: (
+      orgId: string,
+      query: PageParams & { includeDisconnected?: boolean | undefined } = {},
+    ): Promise<{ items: RepositoryDto[]; nextCursor: string | null }> =>
+      typed(pageSchema(RepositoryDtoSchema), 'GET', `${org(orgId)}/repositories`, {
+        query: {
+          ...pageQuery(query),
+          includeDisconnected:
+            query.includeDisconnected === undefined ? undefined : String(query.includeDisconnected),
+        },
+      }),
+    getRepository: (orgId: string, repoId: string): Promise<RepositoryDto> =>
+      typed(RepositoryDtoSchema, 'GET', `${org(orgId)}/repositories/${part(repoId)}`),
+    updateRepository: (
+      orgId: string,
+      repoId: string,
+      body: UpdateRepositoryRequest,
+    ): Promise<RepositoryDto> =>
+      typed(RepositoryDtoSchema, 'PATCH', `${org(orgId)}/repositories/${part(repoId)}`, { body }),
+    async disconnectRepository(orgId: string, repoId: string): Promise<void> {
+      await request<undefined>('DELETE', `${org(orgId)}/repositories/${part(repoId)}`);
+    },
+    listRefs: (
+      orgId: string,
+      repoId: string,
+      type: 'branch' | 'pull_request',
+      page: PageParams = {},
+    ): Promise<{ items: RefDto[]; nextCursor: string | null }> =>
+      typed(pageSchema(RefDtoSchema), 'GET', `${org(orgId)}/repositories/${part(repoId)}/refs`, {
+        query: { ...pageQuery(page), type },
+      }),
+    createProject: (orgId: string, body: CreateProjectRequest): Promise<ProjectDto> =>
+      typed(ProjectDtoSchema, 'POST', `${org(orgId)}/projects`, { body, idempotent: true }),
+    listProjects: (
+      orgId: string,
+      query: ProjectListQuery = {},
+    ): Promise<{ items: ProjectDto[]; nextCursor: string | null }> =>
+      typed(pageSchema(ProjectDtoSchema), 'GET', `${org(orgId)}/projects`, {
+        query: {
+          ...pageQuery(query),
+          repositoryId: query.repositoryId,
+          includeArchived: query.includeArchived === undefined ? undefined : String(query.includeArchived),
+          sort: query.sort,
+        },
+      }),
+    getProject: (orgId: string, projectId: string): Promise<ProjectDto> =>
+      typed(ProjectDtoSchema, 'GET', `${org(orgId)}/projects/${part(projectId)}`),
+    updateProject: (orgId: string, projectId: string, body: UpdateProjectRequest): Promise<ProjectDto> =>
+      typed(ProjectDtoSchema, 'PATCH', `${org(orgId)}/projects/${part(projectId)}`, { body }),
+    archiveProject: (orgId: string, projectId: string): Promise<ProjectDto> =>
+      typed(ProjectDtoSchema, 'POST', `${org(orgId)}/projects/${part(projectId)}/archive`),
 
     /** URL that starts GitHub sign-in. The browser navigates to it; the API answers with a redirect. */
     githubLoginUrl(returnTo: string): string {

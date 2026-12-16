@@ -188,10 +188,18 @@ describe('seedDatabase', () => {
     expect(await counts(db)).toEqual(EXPECTED_COUNTS);
   });
 
-  it('adds only a notice for the demo flag', async () => {
-    const result = await seedDatabase(db, { demo: true });
-    expect(result.notices).toEqual(['demo data requires CF-031']);
+  it('with --demo connects fixture demo-notes to acme and creates project notes, once', async () => {
+    const first = await seedDatabase(db, { demo: true });
+    expect(first.notices).toEqual([]);
+    expect(first.rows.filter((r) => r.status === 'created').map((r) => `${r.entity} ${r.key}`)).toEqual([
+      'repository acme/demo-notes',
+      'project acme/notes',
+    ]);
     expect(await counts(db)).toEqual(EXPECTED_COUNTS);
+    const again = await seedDatabase(db, { demo: true });
+    expect(again.rows.filter((r) => r.status === 'created')).toEqual([]);
+    expect(await td.db.repository.count()).toBe(1);
+    expect(await td.db.project.count()).toBe(1);
     expect((await seedDatabase(db)).notices).toEqual([]);
   });
 
@@ -235,12 +243,12 @@ describe('seed summary', () => {
         { entity: 'organization', key: 'acme', status: 'created' },
         { entity: 'user', key: 'alice@acme.test', status: 'exists' },
       ],
-      notices: ['demo data requires CF-031'],
+      notices: ['a notice for the reader'],
     });
     expect(created).toMatch(/organization\s+acme\s+created\n/);
     expect(created).toMatch(/user\s+alice@acme\.test\s+exists\n/);
     expect(created).toContain('2 rows: 1 created, 1 exist');
-    expect(created).toContain('demo data requires CF-031');
+    expect(created).toContain('a notice for the reader');
   });
 });
 
@@ -286,8 +294,11 @@ describe('seed command line', () => {
     expect(first.stdout).toContain('17 rows: 17 created, 0 exist');
     const second = runSeedCli({ DATABASE_URL: tdCli.url }, ['--', '--demo']);
     expect(second.status).toBe(0);
-    expect(second.stdout).toContain('17 rows: 0 created, 17 exist');
-    expect(second.stdout).toContain('demo data requires CF-031');
+    expect(second.stdout).toContain('19 rows: 2 created, 17 exist');
+    expect(second.stdout).not.toContain('requires CF-031');
+    const third = runSeedCli({ DATABASE_URL: tdCli.url }, ['--', '--demo']);
+    expect(third.status).toBe(0);
+    expect(third.stdout).toContain('19 rows: 0 created, 19 exist');
   });
 
   it('refuses a non-local host before connecting', () => {

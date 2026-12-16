@@ -33,7 +33,11 @@ function setCookies(res: Response): string[] {
  */
 export async function createHarness(
   env: Record<string, string> = {},
-  opts: { extraRoutes?: RouteDef<unknown, unknown>[] } = {},
+  opts: {
+    extraRoutes?: RouteDef<unknown, unknown>[];
+    /** Replaces parts of the real dependencies, e.g. a repository provider backed by a fake GitHub. */
+    overrides?: (base: ApiDeps) => Partial<ApiDeps>;
+  } = {},
 ) {
   const td = await createTestDatabase();
   const clock = createFakeClock(new Date());
@@ -47,7 +51,8 @@ export async function createHarness(
   const logger = pino({ level: 'info', redact: { paths: [...REDACT_PATHS], censor: '[REDACTED]' } }, sink);
   const config = loadConfig('api', testConfig({ DATABASE_URL: td.url, ...env }));
   const base = createDeps(config);
-  const deps: ApiDeps = { ...base, logger, clock };
+  const withLogger: ApiDeps = { ...base, logger, clock };
+  const deps: ApiDeps = { ...withLogger, ...(opts.overrides?.(withLogger) ?? {}) };
   const app = buildApp(deps, opts.extraRoutes === undefined ? {} : { extraRoutes: opts.extraRoutes });
 
   async function createUser(email: string, displayName = email.split('@')[0] ?? email): Promise<string> {

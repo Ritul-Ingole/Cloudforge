@@ -112,3 +112,46 @@ export { PutSecretRequestSchema, SecretDtoSchema, SecretNameSchema } from './dto
 export type { PutSecretRequest, SecretDto } from './dto/secrets.js';
 export { MetaDtoSchema, SessionDtoSchema } from './dto/session.js';
 export type { MetaDto, SessionDto } from './dto/session.js';
+export {
+  ConnectRepositoryRequestSchema,
+  FIXTURE_CONNECTION_LABEL,
+  FixtureDtoSchema,
+  FixtureNameSchema,
+  GITHUB_CONNECTION_LABEL,
+  GithubAppInfoDtoSchema,
+  GithubInstallLinkDtoSchema,
+  GithubInstallationDtoSchema,
+  GithubRepositoryCandidateDtoSchema,
+  ListCandidatesQuerySchema,
+  ListRefsQuerySchema,
+  ListRepositoriesQuerySchema,
+  RefDtoSchema,
+  RepositoryDtoSchema,
+  UpdateRepositoryRequestSchema,
+} from './dto/repositories.js';
+export type {
+  ConnectRepositoryRequest,
+  FixtureDto,
+  GithubAppInfoDto,
+  GithubInstallLinkDto,
+  GithubInstallationDto,
+  GithubRepositoryCandidateDto,
+  ListCandidatesQuery,
+  ListRefsQuery,
+  ListRepositoriesQuery,
+  RefDto,
+  RepositoryDto,
+  UpdateRepositoryRequest,
+} from './dto/repositories.js';
+export {
+  CreateProjectRequestSchema,
+  ListProjectsQuerySchema,
+  ProjectDtoSchema,
+  UpdateProjectRequestSchema,
+} from './dto/projects.js';
+export type {
+  CreateProjectRequest,
+  ListProjectsQuery,
+  ProjectDto,
+  UpdateProjectRequest,
+} from './dto/projects.js';

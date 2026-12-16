@@ -79,7 +79,7 @@ export async function seedGithubOrg(
 /** Inserts an environment row for a seeded organization. */
 export async function seedEnvironment(
   db: DbClient,
-  org: SeededGithubOrg,
+  org: Pick<SeededGithubOrg, 'organizationId' | 'projectId' | 'targetId' | 'specId'>,
   o: {
     refType: 'branch' | 'pull_request';
     refName: string;

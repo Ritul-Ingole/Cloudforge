@@ -33,3 +33,14 @@ export { createGithubWebhookService } from './services/github-webhooks.js';
 export type { GithubWebhookResult, GithubWebhookService } from './services/github-webhooks.js';
 export { noopEnvironmentIntents } from './ports/environment-intents.js';
 export type { EnvironmentIntents } from './ports/environment-intents.js';
+export { createGithubInstallationService } from './services/github-installations.js';
+export type {
+  GithubInstallationService,
+  InstallErrorCode,
+  InstallOutcome,
+} from './services/github-installations.js';
+export { createRepositoryService } from './services/repositories.js';
+export type { RepositoryService } from './services/repositories.js';
+export { createProjectService, slugFromName } from './services/projects.js';
+export type { ProjectService } from './services/projects.js';
+export type { CandidateRepo, RefInfo, RepoProviderPort } from './ports/repo-provider.js';

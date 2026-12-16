@@ -1,6 +1,9 @@
 import {
   createApiKeyService,
+  createGithubInstallationService,
   createGithubWebhookService,
+  createProjectService,
+  createRepositoryService,
   createInvitationService,
   createMemberService,
   createOrgPolicyService,
@@ -32,6 +35,10 @@ import { apiKeyRoutes } from './modules/api-keys/routes.js';
 import { auditRoutes } from './modules/audit/routes.js';
 import { devLoginRoutes } from './modules/auth/dev-login.js';
 import { githubRoutes } from './modules/auth/github-routes.js';
+import { fixtureRoutes } from './modules/fixtures/routes.js';
+import { githubRoutes as githubInstallRoutes } from './modules/github/routes.js';
+import { projectRoutes } from './modules/projects/routes.js';
+import { repositoryRoutes } from './modules/repositories/routes.js';
 import { githubWebhookRoutes } from './modules/github-webhooks/routes.js';
 import { invitationRoutes } from './modules/invitations/routes.js';
 import { memberRoutes } from './modules/members/routes.js';
@@ -119,6 +126,18 @@ export function buildApp(
     encryptionKeyVersion: deps.config.secrets.encryptionKeyVersion,
   });
 
+  const githubInstalls = createGithubInstallationService({
+    ...deps,
+    provider: deps.repoProvider,
+    stateSecret: deps.config.secrets.sessionSecret,
+    appSlug: deps.config.github.enabled ? deps.config.github.slug : null,
+  });
+  const repositories = createRepositoryService({
+    ...deps,
+    provider: deps.repoProvider,
+    fixturesEnabled: deps.config.fixtures.enabled,
+  });
+  const projects = createProjectService(deps);
   const githubWebhooks = createGithubWebhookService({ ...deps, intents: deps.environmentIntents });
 
   const router = express.Router();
@@ -130,6 +149,10 @@ export function buildApp(
       ...devLoginRoutes(deps, sessions),
       ...githubRoutes(deps, sessions, createUserService(deps)),
       ...githubWebhookRoutes(deps, githubWebhooks),
+      ...githubInstallRoutes(deps, githubInstalls, authorizer),
+      ...fixtureRoutes(repositories, authorizer),
+      ...repositoryRoutes(repositories, authorizer),
+      ...projectRoutes(projects, authorizer),
       ...sessionRoutes(deps, sessions),
       ...orgRoutes(orgs),
       ...memberRoutes(members, authorizer),

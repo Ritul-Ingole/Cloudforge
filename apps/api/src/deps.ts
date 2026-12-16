@@ -1,11 +1,13 @@
 import { noopEnvironmentIntents } from '@cloudforge/application';
-import type { EnvironmentIntents, ServiceDeps } from '@cloudforge/application';
+import type { EnvironmentIntents, RepoProviderPort, ServiceDeps } from '@cloudforge/application';
 import type { ApiConfig } from '@cloudforge/config';
 import { AppError, createLogger, newId, systemClock } from '@cloudforge/core';
 import { createDb } from '@cloudforge/db';
 import { GithubError, createGithubClient } from '@cloudforge/repo-intel';
 import type { GitHubClient } from '@cloudforge/repo-intel';
+import path from 'node:path';
 import pkg from '../package.json' with { type: 'json' };
+import { createRepoProvider } from './adapters/repo-provider.js';
 import { createGithubOAuth } from './modules/auth/github-oauth.js';
 import type { GithubOAuthPort } from './modules/auth/github-oauth.js';
 
@@ -49,6 +51,8 @@ export type ApiDeps = ServiceDeps & {
   githubOAuth: GithubOAuthPort | null;
   /** Deletion intents raised by webhooks. A recorded no-op until CF-053. */
   environmentIntents: EnvironmentIntents;
+  /** Fixture and GitHub repository access (CF-031). */
+  repoProvider: RepoProviderPort;
 };
 
 /**
@@ -64,14 +68,31 @@ export function createDeps(config: Readonly<ApiConfig>): ApiDeps {
     version: pkg.version,
     env: config.nodeEnv,
   });
+  const db = createDb({ url: config.database.url, poolSize: config.database.poolSize });
+  // One GitHub client serves sign-in and repository access; it is null when GitHub is disabled.
+  const githubClient = config.github.enabled
+    ? createGithubClient({
+        appId: config.github.appId,
+        slug: config.github.slug,
+        clientId: config.github.clientId,
+        clientSecret: config.github.clientSecret,
+        privateKeyPem: config.github.privateKeyPem,
+      })
+    : null;
   return {
-    db: createDb({ url: config.database.url, poolSize: config.database.poolSize }),
+    db,
     clock: systemClock,
     logger,
     ids: { newId },
     config,
     readiness: { queue: () => Promise.resolve('skipped') },
-    githubOAuth: config.github.enabled ? createGithubSignIn(config.github) : null,
+    githubOAuth: config.github.enabled ? createGithubSignIn(config.github, githubClient ?? undefined) : null,
     environmentIntents: noopEnvironmentIntents(logger),
+    repoProvider: createRepoProvider({
+      db,
+      fixturesDir: path.resolve(config.fixtures.dir),
+      fixturesEnabled: config.fixtures.enabled,
+      github: githubClient,
+    }),
   };
 }

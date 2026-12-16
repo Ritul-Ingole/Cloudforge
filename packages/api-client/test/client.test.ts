@@ -319,3 +319,167 @@ describe('createApiClient administration calls', () => {
     await expect(client.listSecrets(orgId)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
   });
 });
+
+describe('createApiClient repositories and projects', () => {
+  const ORG = '0193f6a2-7c1e-7b11-9d7e-2f4f0c1a9e10';
+  const REPO = '0193f6a2-7c1e-7b11-9d7e-2f4f0c1a9e11';
+  const PROJECT = '0193f6a2-7c1e-7b11-9d7e-2f4f0c1a9e12';
+  const repository = {
+    id: REPO,
+    provider: 'local_fixture',
+    fullName: 'fixtures/demo-notes',
+    defaultBranch: 'main',
+    isPrivate: false,
+    trustedForBuild: true,
+    connectionLabel: 'Local fixture — not connected to GitHub',
+    createdAt: '2027-01-05T10:22:31.123Z',
+    disconnectedAt: null,
+  };
+  const project = {
+    id: PROJECT,
+    repositoryId: REPO,
+    name: 'Notes',
+    slug: 'notes',
+    rootPath: '.',
+    createdAt: '2027-01-05T10:22:31.123Z',
+    archivedAt: null,
+    latestAnalysis: null,
+  };
+  const make = (body: unknown, status = 200) => {
+    const f = fakeFetch(() => json(body, status));
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      getCsrfToken: () => 'tok',
+      fetchImpl: f.fetchImpl,
+    });
+    return { f, client };
+  };
+
+  it('connects a repository with an idempotency key and parses the DTO', async () => {
+    const { f, client } = make(repository, 201);
+    const result = await client.connectRepository(ORG, {
+      provider: 'local_fixture',
+      fixtureName: 'demo-notes',
+    });
+    expect(result.trustedForBuild).toBe(true);
+    expect(f.calls[0]?.url).toBe(`http://api.test/v1/orgs/${ORG}/repositories`);
+    expect(f.calls[0]?.init.method).toBe('POST');
+    expect(headersOf(f.calls[0]).get('idempotency-key')).toBeTruthy();
+    expect(headersOf(f.calls[0]).get('x-csrf-token')).toBe('tok');
+    expect(JSON.parse(f.calls[0]?.init.body as string)).toEqual({
+      provider: 'local_fixture',
+      fixtureName: 'demo-notes',
+    });
+  });
+
+  it('lists repositories and refs with paging and filters in the query', async () => {
+    const page = make({ items: [repository], nextCursor: null });
+    await page.client.listRepositories(ORG, { includeDisconnected: true, limit: 5, cursor: 'abc' });
+    const url = new URL(page.f.calls[0]?.url ?? '');
+    expect(url.pathname).toBe(`/v1/orgs/${ORG}/repositories`);
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      includeDisconnected: 'true',
+      limit: '5',
+      cursor: 'abc',
+    });
+
+    const refs = make({
+      items: [
+        { type: 'branch', name: 'main', commitSha: 'a'.repeat(40), pullRequestNumber: null, title: null },
+      ],
+      nextCursor: null,
+    });
+    const result = await refs.client.listRefs(ORG, REPO, 'branch', { limit: 10 });
+    expect(result.items[0]?.name).toBe('main');
+    const refUrl = new URL(refs.f.calls[0]?.url ?? '');
+    expect(refUrl.pathname).toBe(`/v1/orgs/${ORG}/repositories/${REPO}/refs`);
+    expect(Object.fromEntries(refUrl.searchParams)).toEqual({ limit: '10', type: 'branch' });
+  });
+
+  it('patches trust, disconnects and reads repositories', async () => {
+    const patch = make(repository);
+    await patch.client.updateRepository(ORG, REPO, { trustedForBuild: false });
+    expect(patch.f.calls[0]?.init.method).toBe('PATCH');
+    expect(JSON.parse(patch.f.calls[0]?.init.body as string)).toEqual({ trustedForBuild: false });
+
+    const del = fakeFetch(() => new Response(null, { status: 204 }));
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      getCsrfToken: () => 'tok',
+      fetchImpl: del.fetchImpl,
+    });
+    await client.disconnectRepository(ORG, REPO);
+    expect(del.calls[0]?.init.method).toBe('DELETE');
+    expect(del.calls[0]?.url).toBe(`http://api.test/v1/orgs/${ORG}/repositories/${REPO}`);
+
+    const get = make(repository);
+    expect((await get.client.getRepository(ORG, REPO)).fullName).toBe('fixtures/demo-notes');
+  });
+
+  it('creates, lists, updates and archives projects', async () => {
+    const created = make(project, 201);
+    await created.client.createProject(ORG, { repositoryId: REPO, name: 'Notes' });
+    expect(headersOf(created.f.calls[0]).get('idempotency-key')).toBeTruthy();
+
+    const list = make({ items: [project], nextCursor: null });
+    await list.client.listProjects(ORG, { repositoryId: REPO, includeArchived: false, sort: '-createdAt' });
+    expect(Object.fromEntries(new URL(list.f.calls[0]?.url ?? '').searchParams)).toEqual({
+      repositoryId: REPO,
+      includeArchived: 'false',
+      sort: '-createdAt',
+    });
+
+    const rename = make({ ...project, name: 'Renamed' });
+    expect((await rename.client.updateProject(ORG, PROJECT, { name: 'Renamed' })).name).toBe('Renamed');
+    const archive = make({ ...project, archivedAt: '2027-01-06T00:00:00.000Z' });
+    expect((await archive.client.archiveProject(ORG, PROJECT)).archivedAt).not.toBeNull();
+    expect(archive.f.calls[0]?.url).toBe(`http://api.test/v1/orgs/${ORG}/projects/${PROJECT}/archive`);
+    expect((await make(project).client.getProject(ORG, PROJECT)).slug).toBe('notes');
+  });
+
+  it('reads GitHub app info, installations, candidates, fixtures and the install link', async () => {
+    expect(await make({ enabled: false, appSlug: null }).client.getGithubApp()).toEqual({
+      enabled: false,
+      appSlug: null,
+    });
+    const link = make({ installUrl: 'https://github.com/apps/x/installations/new?state=s' });
+    expect((await link.client.createGithubInstallLink(ORG)).installUrl).toContain('installations/new');
+    expect(link.f.calls[0]?.init.method).toBe('POST');
+    const inst = make([
+      {
+        id: REPO,
+        installationId: 7,
+        accountLogin: 'octo',
+        accountType: 'Organization',
+        repositorySelection: 'all',
+        suspendedAt: null,
+      },
+    ]);
+    expect((await inst.client.listGithubInstallations(ORG))[0]?.installationId).toBe(7);
+    const cand = make({
+      items: [
+        {
+          providerRepoId: '1',
+          fullName: 'o/r',
+          private: true,
+          defaultBranch: 'main',
+          alreadyConnected: false,
+        },
+      ],
+      nextCursor: 'next',
+    });
+    const page = await cand.client.listInstallationRepositories(ORG, REPO, { limit: 2 });
+    expect(page.nextCursor).toBe('next');
+    expect(new URL(cand.f.calls[0]?.url ?? '').pathname).toBe(
+      `/v1/orgs/${ORG}/github/installations/${REPO}/repositories`,
+    );
+    expect(await make([{ name: 'demo-notes', description: 'x' }]).client.listFixtures(ORG)).toEqual([
+      { name: 'demo-notes', description: 'x' },
+    ]);
+  });
+
+  it('rejects a response that does not match the DTO', async () => {
+    const { client } = make({ ...repository, extra: true });
+    await expect(client.getRepository(ORG, REPO)).rejects.toBeInstanceOf(ApiError);
+  });
+});

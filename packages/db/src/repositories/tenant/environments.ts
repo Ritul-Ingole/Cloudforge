@@ -31,6 +31,13 @@ export function environmentsRepository(c: Client, organizationId: string) {
         orderBy: { id: 'asc' },
       });
     },
+    /** Environments of a repository that are not deleted (a deleting one still exists). */
+    countNotDeletedByRepository(repositoryId: string): Promise<number> {
+      return c.environment.count({ where: { organizationId, deletedAt: null, project: { repositoryId } } });
+    },
+    countNotDeletedByProject(projectId: string): Promise<number> {
+      return c.environment.count({ where: { organizationId, deletedAt: null, projectId } });
+    },
     /** Sets `latestCommitSha`. Returns false when the environment is not in this organization. */
     async setLatestCommit(id: string, commitSha: string): Promise<boolean> {
       const result = await c.environment.updateMany({

@@ -15,6 +15,8 @@ import { membershipsRepository } from './repositories/tenant/memberships.js';
 import { orgPoliciesRepository } from './repositories/tenant/org-policies.js';
 import { secretsRepository } from './repositories/tenant/secrets.js';
 import { environmentsRepository } from './repositories/tenant/environments.js';
+import { githubInstallationsTenantRepository } from './repositories/tenant/github-installations.js';
+import { projectsRepository } from './repositories/tenant/projects.js';
 import { repositoriesRepository } from './repositories/tenant/repositories.js';
 import { targetsRepository } from './repositories/tenant/targets.js';
 import { createPrismaClient, disconnect } from './client.js';
@@ -61,6 +63,8 @@ function tenantRepositories(c: Client, organizationId: string): TenantRepositori
     secrets: secretsRepository(c, organizationId),
     repositories: repositoriesRepository(c, organizationId),
     environments: environmentsRepository(c, organizationId),
+    githubInstallations: githubInstallationsTenantRepository(c, organizationId),
+    projects: projectsRepository(c, organizationId),
   };
 }
 

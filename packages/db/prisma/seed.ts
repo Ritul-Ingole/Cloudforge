@@ -123,8 +123,66 @@ export async function seedDatabase(db: Db, opts: { demo?: boolean } = {}): Promi
     }
   });
 
-  if (opts.demo === true) notices.push('demo data requires CF-031');
+  if (opts.demo === true) await seedDemo(db, rows);
   return { rows, notices };
+}
+
+/** The values the repository service uses when it connects a fixture (CF-031), so both agree. */
+export const DEMO_FIXTURE = {
+  name: 'demo-notes',
+  providerRepoId: 'fixture:demo-notes',
+  fullName: 'fixtures/demo-notes',
+} as const;
+
+/**
+ * `--demo`: connects fixture `demo-notes` to `acme` and creates project `notes`. Plain inserts that
+ * match what `RepositoryService.connectFixture` writes; existing rows are left untouched.
+ */
+async function seedDemo(db: Db, rows: SeedRow[]): Promise<void> {
+  await db.withTransaction(async (tx) => {
+    const acme = await tx.global.organizations.findBySlug('acme');
+    if (acme === null) throw new Error('Demo data needs the acme organization');
+    const scoped = tx.forOrg(acme.id);
+    const alice = await tx.global.users.findByEmail('alice@acme.test');
+
+    const existingRepo = await scoped.repositories.findByProviderRepoId(
+      'local_fixture',
+      DEMO_FIXTURE.providerRepoId,
+    );
+    const repo =
+      existingRepo ??
+      (await scoped.repositories.create({
+        provider: 'local_fixture',
+        providerRepoId: DEMO_FIXTURE.providerRepoId,
+        githubInstallationId: null,
+        fullName: DEMO_FIXTURE.fullName,
+        defaultBranch: 'main',
+        isPrivate: false,
+        trustedForBuild: true,
+        connectedByUserId: alice?.id ?? null,
+      }));
+    rows.push({
+      entity: 'repository',
+      key: `acme/${DEMO_FIXTURE.name}`,
+      status: existingRepo === null ? 'created' : 'exists',
+    });
+
+    const existingProject = await scoped.projects.getBySlug('notes');
+    if (existingProject === null) {
+      await scoped.projects.create({
+        repositoryId: repo.id,
+        name: 'Notes',
+        slug: 'notes',
+        rootPath: '.',
+        createdByUserId: alice?.id ?? null,
+      });
+    }
+    rows.push({
+      entity: 'project',
+      key: 'acme/notes',
+      status: existingProject === null ? 'created' : 'exists',
+    });
+  });
 }
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);

@@ -1,5 +1,6 @@
 export { createDb } from './db.js';
 export type { Db } from './db.js';
+export type { ProjectWithAnalysis } from './repositories/tenant/projects.js';
 export type { EnvironmentCommitRef } from './repositories/tenant/environments.js';
 export type { TxDb } from './tx.js';
 export { createPrismaClient, disconnect } from './client.js';
@@ -24,6 +25,7 @@ export type {
   MembershipRow,
   OrgPolicyRow,
   OrganizationRow,
+  ProjectRow,
   RepositoryRow,
   SecretRow,
   SessionRow,
