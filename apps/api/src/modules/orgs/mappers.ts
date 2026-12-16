@@ -1,7 +1,7 @@
 import type { OrganizationDto, Role } from '@cloudforge/contracts';
 import type { OrganizationRow } from '@cloudforge/db';
 
-export function toOrganizationDto(org: OrganizationRow, role: Role): OrganizationDto {
+export function toOrganizationDto(org: OrganizationRow, role: Role | null): OrganizationDto {
   return {
     id: org.id,
     slug: org.slug,

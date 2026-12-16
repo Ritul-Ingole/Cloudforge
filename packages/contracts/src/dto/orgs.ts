@@ -20,11 +20,15 @@ export const UserDtoSchema = z.strictObject({
 });
 export type UserDto = z.infer<typeof UserDtoSchema>;
 
+/**
+ * `role` is null when the caller is an API key (keys have no role). API.md section 3 types it as
+ * `Role`; this is a deliberate, documented deviation.
+ */
 export const OrganizationDtoSchema = z.strictObject({
   id: UuidSchema,
   slug: z.string(),
   name: z.string(),
-  role: RoleSchema,
+  role: RoleSchema.nullable(),
   createdAt: IsoDateTimeSchema,
 });
 export type OrganizationDto = z.infer<typeof OrganizationDtoSchema>;

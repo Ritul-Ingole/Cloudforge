@@ -29,6 +29,7 @@ export function devLoginRoutes(deps: ApiDeps, sessions: SessionService): RouteDe
       method: 'post',
       path: '/v1/auth/dev-login',
       permission: 'public',
+      rateLimit: 'auth',
       body: DevLoginBody,
       handler: async (req, res) => {
         const user = await deps.db.global.users.findByEmailInsensitive(req.body.email);

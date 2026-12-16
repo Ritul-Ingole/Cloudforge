@@ -14,6 +14,8 @@ export type OrganizationService = {
     opts?: { requestId?: string | null },
   ): Promise<OrganizationRow>;
   listForUser(userId: string): Promise<(OrganizationRow & { role: Role })[]>;
+  /** One organization by id, for callers already resolved to it (users and API keys). */
+  get(orgId: string): Promise<OrganizationRow>;
   update(
     orgId: string,
     actor: Actor,
@@ -84,6 +86,12 @@ export function createOrganizationService(
     async listForUser(userId) {
       const rows = await db.global.organizations.listByMember(userId);
       return rows.map((r) => ({ ...r.organization, role: r.role }));
+    },
+
+    async get(orgId) {
+      const org = await db.global.organizations.findById(orgId);
+      if (org === null) throw new AppError('NOT_FOUND', 'Organization not found.');
+      return org;
     },
 
     update(orgId, actor, input, opts) {

@@ -81,3 +81,5 @@ export type {
   UpdateOrganizationRequest,
   UserDto,
 } from './dto/orgs.js';
+export { ApiKeyDtoSchema, CreateApiKeyRequestSchema, CreateApiKeyResponseSchema } from './dto/api-keys.js';
+export type { ApiKeyDto, CreateApiKeyRequest, CreateApiKeyResponse } from './dto/api-keys.js';

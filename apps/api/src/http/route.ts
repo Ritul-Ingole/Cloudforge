@@ -3,7 +3,7 @@ import type { Permission } from '@cloudforge/application';
 import type { NextFunction, Request, Response, Router } from 'express';
 import type { z } from 'zod';
 import { getContext } from '../context.js';
-import { wasSessionRejected } from '../middleware/authenticate.js';
+import { bearerFailure, wasSessionRejected } from '../middleware/authenticate.js';
 import type { AuthzRequest } from '../middleware/authorize.js';
 import type { RequestContext } from '../context.js';
 import { validate } from './validate.js';
@@ -29,6 +29,7 @@ export type RouteDef<B, Q> = {
 };
 
 const registry = new Map<string, { method: string; path: string; permission: string }>();
+const rateLimitMarkers = new Map<string, { method: string; path: string }>();
 
 /** Declares a route. Identity function that keeps the body and query types. */
 export function route<B = unknown, Q = unknown>(def: RouteDef<B, Q>): RouteDef<B, Q> {
@@ -55,6 +56,9 @@ async function authorize(
   if (permission === 'public') return;
   if (getContext(req).principal.kind === 'anonymous') {
     if (wasSessionRejected(res)) throw new AppError('SESSION_EXPIRED', 'The session has expired.');
+    if (bearerFailure(res) === 'API_KEY_REVOKED') {
+      throw new AppError('API_KEY_REVOKED', 'The API key was revoked or has expired.');
+    }
     throw new AppError('UNAUTHENTICATED', 'Authentication is required.');
   }
   if (permission === 'authenticated') return;
@@ -78,6 +82,9 @@ export function mountRoutes(
       path: def.path,
       permission: def.permission,
     });
+    if (def.rateLimit === 'auth') {
+      rateLimitMarkers.set(`${def.method} ${def.path}`, { method: def.method, path: def.path });
+    }
     router[def.method](def.path, (req: Request, res: Response, next: NextFunction) => {
       const run = async (): Promise<void> => {
         await authorize(req, res, def, authorizer);
@@ -96,4 +103,9 @@ export function mountRoutes(
 /** Every mounted route with its declared permission (used by the route coverage test, CF-078). */
 export function registeredRoutes(): readonly { method: string; path: string; permission: string }[] {
   return [...registry.values()];
+}
+
+/** Routes declared with `rateLimit: 'auth'` (used to check the rate limiter's path classes). */
+export function routesMarkedAuthRateLimit(): readonly { method: string; path: string }[] {
+  return [...rateLimitMarkers.values()];
 }

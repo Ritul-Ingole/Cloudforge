@@ -37,8 +37,8 @@ export function createOrganization(orgs: OrganizationService) {
 
 function orgRole(req: TypedRequest<unknown, unknown>) {
   const org = req.ctx.org;
-  // API keys have no role and are resolved only from CF-021; until then every org route has a user.
-  if (org?.role == null) throw new AppError('NOT_FOUND', 'Organization not found.');
+  if (org === undefined) throw new AppError('NOT_FOUND', 'Organization not found.');
+  // `role` is null when the caller is an API key.
   return { id: org.id, role: org.role };
 }
 
@@ -46,11 +46,7 @@ function orgRole(req: TypedRequest<unknown, unknown>) {
 export function getOrganization(orgs: OrganizationService) {
   return async (req: TypedRequest<unknown, unknown>, res: Response): Promise<void> => {
     const { id, role } = orgRole(req);
-    const principal = req.ctx.principal;
-    if (principal.kind !== 'user') throw new AppError('UNAUTHENTICATED', 'Authentication is required.');
-    const mine = (await orgs.listForUser(principal.userId)).find((o) => o.id === id);
-    if (mine === undefined) throw new AppError('NOT_FOUND', 'Organization not found.');
-    respond(res, 200, toOrganizationDto(mine, role));
+    respond(res, 200, toOrganizationDto(await orgs.get(id), role));
   };
 }
 

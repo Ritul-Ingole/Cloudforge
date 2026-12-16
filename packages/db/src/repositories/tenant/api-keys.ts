@@ -34,6 +34,18 @@ export function apiKeysRepository(c: Client, organizationId: string) {
       });
       return result.count === 1;
     },
+    /**
+     * Sets `lastUsedAt` to `at` only when it is empty or older than `cutoff`. The caller passes both
+     * times (from its clock), so the throttle does not depend on the database clock. Returns true
+     * when the row was updated.
+     */
+    async touchLastUsedIfStale(id: string, at: Date, cutoff: Date): Promise<boolean> {
+      const result = await c.apiKey.updateMany({
+        where: { organizationId, id, OR: [{ lastUsedAt: null }, { lastUsedAt: { lt: cutoff } }] },
+        data: { lastUsedAt: at },
+      });
+      return result.count === 1;
+    },
     async touchLastUsed(id: string, at: Date): Promise<boolean> {
       const result = await c.apiKey.updateMany({ where: { organizationId, id }, data: { lastUsedAt: at } });
       return result.count === 1;

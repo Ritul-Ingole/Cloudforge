@@ -7,8 +7,8 @@ import { pathUuid } from '../http/validate.js';
 /**
  * Tenant resolution for `/v1/orgs/:orgId/*`. The `orgId` must be a UUID. A signed-in user who is
  * not a member gets `NOT_FOUND`, the same answer as for an organization that does not exist.
- * Anonymous requests pass through so the route answers `UNAUTHENTICATED` (and unknown paths stay
- * 404). API keys are resolved in CF-021; until then they get `NOT_FOUND` here.
+ * An API key is bound to one organization: any other organization is `NOT_FOUND` too. Anonymous
+ * requests pass through so the route answers `UNAUTHENTICATED` (and unknown paths stay 404).
  *
  * @see docs/specs/AUTH_AND_TENANCY.md#7-tenant-resolution
  */
@@ -20,7 +20,13 @@ export function resolveOrg(deps: ApiDeps): RequestHandler {
       const { principal } = ctx;
       if (principal.kind === 'anonymous') return;
       const notFound = new AppError('NOT_FOUND', 'Organization not found.');
-      if (principal.kind !== 'user') throw notFound;
+      if (principal.kind === 'api_key') {
+        if (principal.organizationId !== orgId) throw notFound;
+        const keyOrg = await deps.db.global.organizations.findById(orgId);
+        if (keyOrg === null) throw notFound;
+        ctx.org = { id: keyOrg.id, slug: keyOrg.slug, role: null };
+        return;
+      }
       const membership = await deps.db.forOrg(orgId).memberships.get(principal.userId);
       if (membership === null) throw notFound;
       const org = await deps.db.global.organizations.findById(orgId);

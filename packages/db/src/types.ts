@@ -3,6 +3,7 @@ import type { EventCursorsRepository } from './repositories/global/event-cursors
 import type { GithubInstallationsLookupRepository } from './repositories/global/github-installations-lookup.js';
 import type { InboundWebhooksRepository } from './repositories/global/inbound-webhooks.js';
 import type { OrganizationsRepository } from './repositories/global/organizations.js';
+import type { ApiKeysLookupRepository } from './repositories/global/api-keys-lookup.js';
 import type { InvitationsLookupRepository } from './repositories/global/invitations-lookup.js';
 import type { SessionsRepository } from './repositories/global/sessions.js';
 import type { UsersRepository } from './repositories/global/users.js';
@@ -49,6 +50,7 @@ export type GlobalRepositories = {
   inboundWebhooks: InboundWebhooksRepository;
   githubInstallations: GithubInstallationsLookupRepository;
   invitationsLookup: InvitationsLookupRepository;
+  apiKeysLookup: ApiKeysLookupRepository;
   eventCursors: EventCursorsRepository;
 };
 

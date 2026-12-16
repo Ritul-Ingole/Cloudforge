@@ -38,6 +38,7 @@ export function invitationRoutes(
       method: 'post',
       path: '/v1/invitations/accept',
       permission: 'authenticated',
+      rateLimit: 'auth',
       body: AcceptInvitationRequestSchema,
       handler: acceptInvitation(invitations),
     }),

@@ -1,4 +1,5 @@
 import {
+  createApiKeyService,
   createInvitationService,
   createMemberService,
   createOrganizationService,
@@ -14,12 +15,14 @@ import type { RouteDef } from './http/route.js';
 import { authenticate } from './middleware/authenticate.js';
 import { createAuthorizer } from './middleware/authorize.js';
 import { csrf } from './middleware/csrf.js';
+import { createRateLimit } from './middleware/rate-limit.js';
 import { errorHandler } from './middleware/errors.js';
 import { jsonParser, requireJsonBody } from './middleware/json.js';
 import { requestLogging } from './middleware/logging.js';
 import { notFound } from './middleware/not-found.js';
 import { resolveOrg } from './middleware/org.js';
 import { requestId } from './middleware/request-id.js';
+import { apiKeyRoutes } from './modules/api-keys/routes.js';
 import { devLoginRoutes } from './modules/auth/dev-login.js';
 import { githubRoutes } from './modules/auth/github-routes.js';
 import { invitationRoutes } from './modules/invitations/routes.js';
@@ -46,6 +49,9 @@ const CORS_EXPOSED_HEADERS = [
   'RateLimit-Limit',
   'RateLimit-Remaining',
   'RateLimit-Reset',
+  // draft-7 names sent by the rate limiter
+  'RateLimit',
+  'RateLimit-Policy',
 ];
 
 /**
@@ -76,8 +82,10 @@ export function buildApp(
   app.use(requireJsonBody());
   app.use(jsonParser());
   const sessions = createSessionService({ ...deps, sessionSecret: deps.config.secrets.sessionSecret });
-  app.use(authenticate(sessions, { cookieSecure: deps.config.http.cookieSecure }));
+  const apiKeys = createApiKeyService({ ...deps, apiKeyPepper: deps.config.secrets.apiKeyPepper });
+  app.use(authenticate(sessions, apiKeys, { cookieSecure: deps.config.http.cookieSecure }));
   app.use(csrf(sessions, { webOrigin: deps.config.http.webOrigin }));
+  app.use(createRateLimit(deps));
 
   const authorizer = createAuthorizer(deps);
   const orgs = createOrganizationService({ ...deps, localDockerEnabled: deps.config.localDocker.enabled });
@@ -96,6 +104,7 @@ export function buildApp(
       ...orgRoutes(orgs),
       ...memberRoutes(members, authorizer),
       ...invitationRoutes(invitations, authorizer),
+      ...apiKeyRoutes(apiKeys),
       ...(opts.extraRoutes ?? []),
     ],
     authorizer,

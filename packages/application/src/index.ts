@@ -19,3 +19,5 @@ export type { MemberRow, MemberService } from './services/members.js';
 export { createInvitationService } from './services/invitations.js';
 export type { InvitationService, InvitationView } from './services/invitations.js';
 export { actorOf } from './services/audit-actor.js';
+export { createApiKeyService, parseApiKey } from './services/api-keys.js';
+export type { ApiKeyService } from './services/api-keys.js';
