@@ -1,0 +1,22 @@
+{
+  "name": "@cloudforge/compiler",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --root ../.. --project unit packages/compiler",
+    "catalog:digests": "tsx scripts/catalog-digests.ts"
+  },
+  "dependencies": {
+    "@cloudforge/contracts": "workspace:*",
+    "@cloudforge/core": "workspace:*",
+    "@cloudforge/spec": "workspace:*"
+  },
+  "devDependencies": {
+    "fast-check": "4.11.0"
+  }
+}

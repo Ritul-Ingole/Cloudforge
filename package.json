@@ -27,7 +27,8 @@
     "infra:up": "node scripts/infra.mjs up",
     "infra:down": "node scripts/infra.mjs down",
     "infra:reset": "node scripts/infra.mjs reset",
-    "infra:status": "node scripts/infra.mjs status"
+    "infra:status": "node scripts/infra.mjs status",
+    "catalog:digests": "pnpm --filter @cloudforge/compiler catalog:digests"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
