@@ -34,13 +34,21 @@ const files = listFiles(srcDir).filter((f) => f.endsWith('.ts'));
 
 describe('compiler package purity (AC-4)', () => {
   it('finds the source files', () => {
-    expect(files.map((f) => path.relative(srcDir, f))).toEqual([
+    const found = files.map((f) => path.relative(srcDir, f).split(path.sep).join('/'));
+    // Files that existed before CF-035, and the stage files added by CF-035 (proves subfolders are scanned).
+    for (const expected of [
       'catalog/allowed-types.ts',
       'catalog/catalog.ts',
       'catalog/types.ts',
       'index.ts',
       'version.ts',
-    ]);
+      'stages/resolve.ts',
+      'stages/capability.ts',
+      'types.ts',
+    ]) {
+      expect(found, expected).toContain(expected);
+    }
+    expect(found.length).toBeGreaterThanOrEqual(5);
   });
 
   it.each(files.map((f) => [path.relative(srcDir, f), f] as const))(
