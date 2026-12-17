@@ -174,3 +174,10 @@ export type {
   FieldConfidenceKey,
   Finding,
 } from './analysis.js';
+export {
+  ComponentOverridesDocSchema,
+  MAX_OVERRIDE_COMPONENTS,
+  MAX_OVERRIDE_EDGE_CHANGES,
+  MAX_OVERRIDE_ENV_ENTRIES,
+} from './component-overrides.js';
+export type { ComponentOverridesDoc } from './component-overrides.js';

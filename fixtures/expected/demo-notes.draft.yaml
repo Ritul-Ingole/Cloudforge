@@ -1,0 +1,46 @@
+apiVersion: cloudforge.dev/v1
+kind: EnvironmentSpec
+metadata:
+  name: notes-preview
+spec:
+  target: local
+  ttl:
+    hours: 24
+  planningProfile: minimal-cost
+  components:
+    - name: api
+      type: container-service
+      build:
+        context: api
+      port: 8080
+      expose: internal
+      healthCheck:
+        path: /healthz
+      env:
+        DATABASE_URL:
+          fromComponent:
+            name: db
+            output: connectionUrl
+      dependsOn:
+        - db
+    - name: db
+      type: postgres
+      postgres:
+        version: "17"
+        database: notes
+        user: notes
+    - name: web
+      type: container-service
+      build:
+        context: web
+      port: 3000
+      expose: public
+      healthCheck:
+        path: /
+      env:
+        API_URL:
+          fromComponent:
+            name: api
+            output: internalUrl
+      dependsOn:
+        - api

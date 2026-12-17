@@ -31,3 +31,5 @@ export { createGithubSource } from './sources/github-source.js';
 export { ANALYZER_VERSION, analyzeSnapshot } from './analysis/analyze.js';
 export { resultDigest } from './analysis/digest.js';
 export type { AnalysisResult, DetectedComponent, DetectedEdge, Evidence } from './analysis/types.js';
+export { applyOverrides } from './analysis/overrides.js';
+export { draftSpecFromAnalysis } from './analysis/draft.js';

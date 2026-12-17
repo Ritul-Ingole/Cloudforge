@@ -18,5 +18,8 @@
     "@octokit/rest": "22.0.1",
     "tar": "7.5.24",
     "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "fast-check": "4.11.0"
   }
 }
