@@ -1,0 +1,67 @@
+{
+  "analyzerVersion": "1.0.0",
+  "layout": "node-single",
+  "status": "succeeded",
+  "rootPath": ".",
+  "commitSha": "27f01a11356b67b2a2907e704eed717a404918a1",
+  "treeDigest": "30e4cf28c6c7b33c3a4c68ccd6a72e887676b76b273568eadcdea3e2223de5ec",
+  "components": [
+    {
+      "name": "acme-hello-svc",
+      "type": "container-service",
+      "build": {
+        "context": ".",
+        "dockerfile": "Dockerfile"
+      },
+      "image": null,
+      "port": 8081,
+      "expose": "public",
+      "healthCheck": {
+        "path": "/"
+      },
+      "env": [],
+      "postgres": null,
+      "confidence": "high",
+      "fieldConfidence": {
+        "type": "high",
+        "build": "high",
+        "port": "high",
+        "expose": "high",
+        "healthCheck": "low"
+      },
+      "evidence": [
+        "E1",
+        "E2"
+      ]
+    }
+  ],
+  "edges": [],
+  "evidence": [
+    {
+      "id": "E1",
+      "file": "Dockerfile",
+      "pointer": null,
+      "line": 2,
+      "note": "EXPOSE 8081"
+    },
+    {
+      "id": "E2",
+      "file": "package.json",
+      "pointer": "/name",
+      "line": null,
+      "note": "Service \"acme-hello-svc\" detected from package.json"
+    }
+  ],
+  "findings": [],
+  "suggestions": [
+    {
+      "code": "node.add_postgres",
+      "message": "This service depends on a PostgreSQL client library; consider adding a postgres component.",
+      "component": "acme-hello-svc"
+    }
+  ],
+  "stats": {
+    "filesScanned": 2,
+    "bytesScanned": 127
+  }
+}

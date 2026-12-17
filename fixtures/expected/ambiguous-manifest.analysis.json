@@ -1,0 +1,29 @@
+{
+  "analyzerVersion": "1.0.0",
+  "layout": "none",
+  "status": "unsupported",
+  "rootPath": ".",
+  "commitSha": "c291092f5b9fffe89e1a9d30705b6296f8e3b513",
+  "treeDigest": "5becbdc2266883d02f57798ff40ac1af6552deb0e1901b863423dc702442b159",
+  "components": [],
+  "edges": [],
+  "evidence": [],
+  "findings": [
+    {
+      "code": "analysis.ambiguous_manifest",
+      "severity": "error",
+      "message": "Both cloudforge.yaml and cloudforge.yml exist; keep only one.",
+      "meta": {
+        "files": [
+          "cloudforge.yaml",
+          "cloudforge.yml"
+        ]
+      }
+    }
+  ],
+  "suggestions": [],
+  "stats": {
+    "filesScanned": 3,
+    "bytesScanned": 408
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "analyzerVersion": "1.0.0",
+  "layout": "compose",
+  "status": "unsupported",
+  "rootPath": ".",
+  "commitSha": "f8a034c5df68141771c662092adc956ac22224a1",
+  "treeDigest": "f3af661575bd0bcf2c6c2e5ead3f1867680e9100c08418c08a1316ff52f77d08",
+  "components": [],
+  "edges": [],
+  "evidence": [],
+  "findings": [
+    {
+      "code": "compose.too_many_services",
+      "severity": "error",
+      "message": "Found 7 supported services; the limit is 6.",
+      "file": "compose.yaml",
+      "pointer": "/services",
+      "meta": {
+        "count": "7",
+        "limit": "6"
+      }
+    }
+  ],
+  "suggestions": [],
+  "stats": {
+    "filesScanned": 8,
+    "bytesScanned": 304
+  }
+}

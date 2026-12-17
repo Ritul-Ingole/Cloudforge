@@ -1,0 +1,258 @@
+{
+  "analyzerVersion": "1.0.0",
+  "layout": "compose",
+  "status": "succeeded",
+  "rootPath": ".",
+  "commitSha": "67b4e462d5df1b2cb239152ba98dcac9fee3aaae",
+  "treeDigest": "f0f73db8c9999586bdd8935b57669c8029ae32877e969681d3a2de74193843c0",
+  "components": [
+    {
+      "name": "api",
+      "type": "container-service",
+      "build": {
+        "context": "api",
+        "dockerfile": "Dockerfile"
+      },
+      "image": null,
+      "port": 8080,
+      "expose": "internal",
+      "healthCheck": {
+        "path": "/healthz"
+      },
+      "env": [
+        {
+          "name": "DATABASE_URL",
+          "kind": "reference",
+          "value": null,
+          "reference": {
+            "component": "db",
+            "output": "connectionUrl"
+          }
+        },
+        {
+          "name": "LOG_LEVEL",
+          "kind": "literal",
+          "value": "info",
+          "reference": null
+        }
+      ],
+      "postgres": null,
+      "confidence": "high",
+      "fieldConfidence": {
+        "type": "high",
+        "build": "high",
+        "port": "high",
+        "expose": "high",
+        "healthCheck": "medium",
+        "env": "medium"
+      },
+      "evidence": [
+        "E1",
+        "E4",
+        "E5"
+      ]
+    },
+    {
+      "name": "db",
+      "type": "postgres",
+      "build": null,
+      "image": null,
+      "port": 5432,
+      "expose": "internal",
+      "healthCheck": null,
+      "env": [],
+      "postgres": {
+        "database": "app",
+        "user": "app"
+      },
+      "confidence": "high",
+      "fieldConfidence": {
+        "type": "high",
+        "port": "high",
+        "expose": "high",
+        "postgres": "high"
+      },
+      "evidence": [
+        "E6"
+      ]
+    },
+    {
+      "name": "web",
+      "type": "container-service",
+      "build": {
+        "context": "web",
+        "dockerfile": "Dockerfile"
+      },
+      "image": null,
+      "port": 3000,
+      "expose": "public",
+      "healthCheck": {
+        "path": "/"
+      },
+      "env": [
+        {
+          "name": "API_URL",
+          "kind": "reference",
+          "value": null,
+          "reference": {
+            "component": "api",
+            "output": "internalUrl"
+          }
+        }
+      ],
+      "postgres": null,
+      "confidence": "high",
+      "fieldConfidence": {
+        "type": "high",
+        "build": "high",
+        "port": "high",
+        "expose": "high",
+        "healthCheck": "low",
+        "env": "medium"
+      },
+      "evidence": [
+        "E7",
+        "E10"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "api",
+      "to": "db",
+      "kind": "dependsOn",
+      "provenance": "compose.depends_on",
+      "confidence": "high",
+      "evidence": [
+        "E2"
+      ]
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "kind": "reference",
+      "provenance": "inferred.env_host",
+      "confidence": "medium",
+      "evidence": [
+        "E3"
+      ]
+    },
+    {
+      "from": "web",
+      "to": "api",
+      "kind": "dependsOn",
+      "provenance": "compose.depends_on",
+      "confidence": "high",
+      "evidence": [
+        "E8"
+      ]
+    },
+    {
+      "from": "web",
+      "to": "api",
+      "kind": "reference",
+      "provenance": "inferred.env_host",
+      "confidence": "medium",
+      "evidence": [
+        "E9"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E1",
+      "file": "compose.yaml",
+      "pointer": "/services/api",
+      "line": 9,
+      "note": "Service \"api\" is declared in compose.yaml"
+    },
+    {
+      "id": "E2",
+      "file": "compose.yaml",
+      "pointer": "/services/api/depends_on/0",
+      "line": 14,
+      "note": "\"api\" depends on \"db\""
+    },
+    {
+      "id": "E3",
+      "file": "compose.yaml",
+      "pointer": "/services/api/environment/DATABASE_URL",
+      "line": 12,
+      "note": "DATABASE_URL of \"api\" points at host \"db\""
+    },
+    {
+      "id": "E4",
+      "file": "compose.yaml",
+      "pointer": "/services/api/expose/0",
+      "line": 10,
+      "note": "Service \"api\" listens on port 8080"
+    },
+    {
+      "id": "E5",
+      "file": "compose.yaml",
+      "pointer": "/services/api/healthcheck/test",
+      "line": 16,
+      "note": "Health check path /healthz of \"api\""
+    },
+    {
+      "id": "E6",
+      "file": "compose.yaml",
+      "pointer": "/services/db",
+      "line": 18,
+      "note": "Service \"db\" is declared in compose.yaml"
+    },
+    {
+      "id": "E7",
+      "file": "compose.yaml",
+      "pointer": "/services/web",
+      "line": 3,
+      "note": "Service \"web\" is declared in compose.yaml"
+    },
+    {
+      "id": "E8",
+      "file": "compose.yaml",
+      "pointer": "/services/web/depends_on/0",
+      "line": 7,
+      "note": "\"web\" depends on \"api\""
+    },
+    {
+      "id": "E9",
+      "file": "compose.yaml",
+      "pointer": "/services/web/environment/API_URL",
+      "line": 6,
+      "note": "API_URL of \"web\" points at host \"api\""
+    },
+    {
+      "id": "E10",
+      "file": "compose.yaml",
+      "pointer": "/services/web/ports/0",
+      "line": 4,
+      "note": "Service \"web\" listens on port 3000"
+    }
+  ],
+  "findings": [
+    {
+      "code": "compose.key_ignored",
+      "severity": "warning",
+      "message": "Key \"volumes\" of service \"db\" is ignored.",
+      "file": "compose.yaml",
+      "pointer": "/services/db/volumes",
+      "meta": {
+        "key": "volumes",
+        "service": "db"
+      }
+    },
+    {
+      "code": "compose.password_ignored",
+      "severity": "info",
+      "message": "POSTGRES_PASSWORD of \"db\" is ignored; CloudForge generates the password.",
+      "file": "compose.yaml",
+      "pointer": "/services/db/environment"
+    }
+  ],
+  "suggestions": [],
+  "stats": {
+    "filesScanned": 3,
+    "bytesScanned": 673
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "analyzerVersion": "1.0.0",
+  "layout": "manifest",
+  "status": "succeeded",
+  "rootPath": ".",
+  "commitSha": "f82819a44279b224facd93cf540a99ec9635d916",
+  "treeDigest": "41e8b02da209f317349ccf9b7568a9200038650648ba78b71b7e856e06149b93",
+  "components": [
+    {
+      "name": "a",
+      "type": "container-service",
+      "build": {
+        "context": "a",
+        "dockerfile": "Dockerfile"
+      },
+      "image": null,
+      "port": 8080,
+      "expose": "internal",
+      "healthCheck": null,
+      "env": [],
+      "postgres": null,
+      "confidence": "high",
+      "fieldConfidence": {
+        "type": "high",
+        "port": "high",
+        "expose": "high",
+        "build": "high"
+      },
+      "evidence": [
+        "E1"
+      ]
+    },
+    {
+      "name": "b",
+      "type": "container-service",
+      "build": {
+        "context": "b",
+        "dockerfile": "Dockerfile"
+      },
+      "image": null,
+      "port": 8080,
+      "expose": "internal",
+      "healthCheck": null,
+      "env": [],
+      "postgres": null,
+      "confidence": "high",
+      "fieldConfidence": {
+        "type": "high",
+        "port": "high",
+        "expose": "high",
+        "build": "high"
+      },
+      "evidence": [
+        "E3"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "a",
+      "to": "b",
+      "kind": "dependsOn",
+      "provenance": "manifest",
+      "confidence": "high",
+      "evidence": [
+        "E2"
+      ]
+    },
+    {
+      "from": "b",
+      "to": "a",
+      "kind": "dependsOn",
+      "provenance": "manifest",
+      "confidence": "high",
+      "evidence": [
+        "E4"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E1",
+      "file": "cloudforge.yaml",
+      "pointer": "/components/0",
+      "line": 6,
+      "note": "Component \"a\" is declared in cloudforge.yaml"
+    },
+    {
+      "id": "E2",
+      "file": "cloudforge.yaml",
+      "pointer": "/components/0/dependsOn/0",
+      "line": 10,
+      "note": "\"a\" depends on \"b\""
+    },
+    {
+      "id": "E3",
+      "file": "cloudforge.yaml",
+      "pointer": "/components/1",
+      "line": 11,
+      "note": "Component \"b\" is declared in cloudforge.yaml"
+    },
+    {
+      "id": "E4",
+      "file": "cloudforge.yaml",
+      "pointer": "/components/1/dependsOn/0",
+      "line": 15,
+      "note": "\"b\" depends on \"a\""
+    }
+  ],
+  "findings": [
+    {
+      "code": "analysis.dependency_cycle",
+      "severity": "error",
+      "message": "Dependency cycle: a -> b -> a",
+      "meta": {
+        "cycle": [
+          "a",
+          "b",
+          "a"
+        ]
+      }
+    }
+  ],
+  "suggestions": [],
+  "stats": {
+    "filesScanned": 3,
+    "bytesScanned": 365
+  }
+}

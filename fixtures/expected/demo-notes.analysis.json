@@ -1,0 +1,209 @@
+{
+  "analyzerVersion": "1.0.0",
+  "layout": "manifest",
+  "status": "succeeded",
+  "rootPath": ".",
+  "commitSha": "1fb377d280dec0f1e5c20fb789c12a64e1706913",
+  "treeDigest": "b6dd377d2878767250f4f961296e9b1010db0b2e3d446fc2c46f67ddfe95be6c",
+  "components": [
+    {
+      "name": "api",
+      "type": "container-service",
+      "build": {
+        "context": "api",
+        "dockerfile": "Dockerfile"
+      },
+      "image": null,
+      "port": 8080,
+      "expose": "internal",
+      "healthCheck": {
+        "path": "/healthz"
+      },
+      "env": [
+        {
+          "name": "DATABASE_URL",
+          "kind": "reference",
+          "value": null,
+          "reference": {
+            "component": "db",
+            "output": "connectionUrl"
+          }
+        }
+      ],
+      "postgres": null,
+      "confidence": "high",
+      "fieldConfidence": {
+        "type": "high",
+        "port": "high",
+        "expose": "high",
+        "build": "high",
+        "healthCheck": "high",
+        "env": "high"
+      },
+      "evidence": [
+        "E4"
+      ]
+    },
+    {
+      "name": "db",
+      "type": "postgres",
+      "build": null,
+      "image": null,
+      "port": 5432,
+      "expose": "internal",
+      "healthCheck": null,
+      "env": [],
+      "postgres": {
+        "database": "notes",
+        "user": "notes"
+      },
+      "confidence": "high",
+      "fieldConfidence": {
+        "type": "high",
+        "port": "high",
+        "expose": "high",
+        "postgres": "high"
+      },
+      "evidence": [
+        "E7"
+      ]
+    },
+    {
+      "name": "web",
+      "type": "container-service",
+      "build": {
+        "context": "web",
+        "dockerfile": "Dockerfile"
+      },
+      "image": null,
+      "port": 3000,
+      "expose": "public",
+      "healthCheck": {
+        "path": "/"
+      },
+      "env": [
+        {
+          "name": "API_URL",
+          "kind": "reference",
+          "value": null,
+          "reference": {
+            "component": "api",
+            "output": "internalUrl"
+          }
+        }
+      ],
+      "postgres": null,
+      "confidence": "high",
+      "fieldConfidence": {
+        "type": "high",
+        "port": "high",
+        "expose": "high",
+        "build": "high",
+        "healthCheck": "high",
+        "env": "high"
+      },
+      "evidence": [
+        "E1"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "api",
+      "to": "db",
+      "kind": "dependsOn",
+      "provenance": "manifest",
+      "confidence": "high",
+      "evidence": [
+        "E5"
+      ]
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "kind": "reference",
+      "provenance": "manifest",
+      "confidence": "high",
+      "evidence": [
+        "E6"
+      ]
+    },
+    {
+      "from": "web",
+      "to": "api",
+      "kind": "dependsOn",
+      "provenance": "manifest",
+      "confidence": "high",
+      "evidence": [
+        "E2"
+      ]
+    },
+    {
+      "from": "web",
+      "to": "api",
+      "kind": "reference",
+      "provenance": "manifest",
+      "confidence": "high",
+      "evidence": [
+        "E3"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E1",
+      "file": "cloudforge.yaml",
+      "pointer": "/components/0",
+      "line": 6,
+      "note": "Component \"web\" is declared in cloudforge.yaml"
+    },
+    {
+      "id": "E2",
+      "file": "cloudforge.yaml",
+      "pointer": "/components/0/dependsOn/0",
+      "line": 14,
+      "note": "\"web\" depends on \"api\""
+    },
+    {
+      "id": "E3",
+      "file": "cloudforge.yaml",
+      "pointer": "/components/0/env/API_URL",
+      "line": 13,
+      "note": "Environment variable API_URL of \"web\" refers to \"api\""
+    },
+    {
+      "id": "E4",
+      "file": "cloudforge.yaml",
+      "pointer": "/components/1",
+      "line": 15,
+      "note": "Component \"api\" is declared in cloudforge.yaml"
+    },
+    {
+      "id": "E5",
+      "file": "cloudforge.yaml",
+      "pointer": "/components/1/dependsOn/0",
+      "line": 22,
+      "note": "\"api\" depends on \"db\""
+    },
+    {
+      "id": "E6",
+      "file": "cloudforge.yaml",
+      "pointer": "/components/1/env/DATABASE_URL",
+      "line": 21,
+      "note": "Environment variable DATABASE_URL of \"api\" refers to \"db\""
+    },
+    {
+      "id": "E7",
+      "file": "cloudforge.yaml",
+      "pointer": "/components/2",
+      "line": 23,
+      "note": "Component \"db\" is declared in cloudforge.yaml"
+    }
+  ],
+  "findings": [],
+  "suggestions": [],
+  "stats": {
+    "filesScanned": 3,
+    "bytesScanned": 985
+  }
+}

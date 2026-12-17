@@ -155,3 +155,22 @@ export type {
   ProjectDto,
   UpdateProjectRequest,
 } from './dto/projects.js';
+export {
+  AnalysisComponentSchema,
+  AnalysisEdgeSchema,
+  AnalysisResultSchema,
+  COMPONENT_CONFIDENCE_FIELDS,
+  ConfidenceSchema,
+  EvidenceSchema,
+  FIELD_CONFIDENCE_KEYS,
+  FindingSchema,
+} from './analysis.js';
+export type {
+  AnalysisComponent,
+  AnalysisEdge,
+  AnalysisResult,
+  Confidence,
+  Evidence,
+  FieldConfidenceKey,
+  Finding,
+} from './analysis.js';

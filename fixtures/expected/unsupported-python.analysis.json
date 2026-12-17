@@ -1,0 +1,23 @@
+{
+  "analyzerVersion": "1.0.0",
+  "layout": "none",
+  "status": "unsupported",
+  "rootPath": ".",
+  "commitSha": "c8e5ba8427514ce0d95182f137cd7bde35e46a05",
+  "treeDigest": "e1465b16cbe5c747e78ddc296fee6a690255191bb662334447e0a90989df0e78",
+  "components": [],
+  "edges": [],
+  "evidence": [],
+  "findings": [
+    {
+      "code": "analysis.no_supported_layout",
+      "severity": "error",
+      "message": "No supported layout found: expected cloudforge.yaml, a compose file, or package.json with a Dockerfile."
+    }
+  ],
+  "suggestions": [],
+  "stats": {
+    "filesScanned": 0,
+    "bytesScanned": 0
+  }
+}

@@ -28,3 +28,6 @@ export { encodeCursor, decodeCursor, nextPageFromLink } from './github/paginatio
 export { extractTarballSafely } from './sources/extract.js';
 export type { ExtractLimits } from './sources/extract.js';
 export { createGithubSource } from './sources/github-source.js';
+export { ANALYZER_VERSION, analyzeSnapshot } from './analysis/analyze.js';
+export { resultDigest } from './analysis/digest.js';
+export type { AnalysisResult, DetectedComponent, DetectedEdge, Evidence } from './analysis/types.js';

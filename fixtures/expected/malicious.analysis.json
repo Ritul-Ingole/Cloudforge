@@ -1,0 +1,69 @@
+{
+  "analyzerVersion": "1.0.0",
+  "layout": "manifest",
+  "status": "succeeded",
+  "rootPath": ".",
+  "commitSha": "e0861c9f9741c25c0526d99e5571e08d6b1e1699",
+  "treeDigest": "57c85a3f165740627ed37fc1ea69cdcaa76ccd324c716f36f7cea0b8e3539484",
+  "components": [
+    {
+      "name": "app",
+      "type": "container-service",
+      "build": {
+        "context": ".",
+        "dockerfile": "Dockerfile"
+      },
+      "image": null,
+      "port": 8080,
+      "expose": "internal",
+      "healthCheck": null,
+      "env": [
+        {
+          "name": "API_KEY",
+          "kind": "requires_input",
+          "value": null,
+          "reference": null
+        }
+      ],
+      "postgres": null,
+      "confidence": "high",
+      "fieldConfidence": {
+        "type": "high",
+        "port": "high",
+        "expose": "high",
+        "build": "high",
+        "env": "high"
+      },
+      "evidence": [
+        "E1"
+      ]
+    }
+  ],
+  "edges": [],
+  "evidence": [
+    {
+      "id": "E1",
+      "file": "cloudforge.yaml",
+      "pointer": "/components/0",
+      "line": 6,
+      "note": "Component \"app\" is declared in cloudforge.yaml"
+    }
+  ],
+  "findings": [
+    {
+      "code": "analysis.secret_like_value",
+      "severity": "warning",
+      "message": "Environment variable API_KEY of \"app\" looks like a secret; the value was not stored.",
+      "file": "cloudforge.yaml",
+      "pointer": "/components/0/env/API_KEY",
+      "meta": {
+        "name": "API_KEY"
+      }
+    }
+  ],
+  "suggestions": [],
+  "stats": {
+    "filesScanned": 2,
+    "bytesScanned": 271
+  }
+}
