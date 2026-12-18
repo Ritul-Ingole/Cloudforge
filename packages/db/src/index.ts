@@ -1,7 +1,11 @@
 export { createDb } from './db.js';
 export type { Db } from './db.js';
 export type { ProjectWithAnalysis } from './repositories/tenant/projects.js';
-export type { EnvironmentCommitRef } from './repositories/tenant/environments.js';
+export type {
+  EnvironmentCommitRef,
+  EnvironmentSort,
+  EnvironmentWithRefs,
+} from './repositories/tenant/environments.js';
 export type { TxDb } from './tx.js';
 export { createPrismaClient, disconnect } from './client.js';
 export { NIL_ORG_ID } from './constants.js';
@@ -14,7 +18,14 @@ export { OrgPolicySettingsSchema } from './json-schemas.js';
 export type { OrgPolicySettings } from './json-schemas.js';
 export type {
   ApiKeyRow,
+  AnalysisRow,
   ApprovalRow,
+  ComponentOverridesRow,
+  DomainEventRow,
+  ExecutionPlanRow,
+  ResourceRow,
+  SpecRevisionRow,
+  SpecRow,
   AuditEventRow,
   DbClient,
   EnvironmentRow,

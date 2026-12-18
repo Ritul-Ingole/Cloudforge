@@ -2,6 +2,28 @@ import type { Role } from '@cloudforge/contracts';
 import { newId } from '@cloudforge/core';
 import type { DbClient } from '@cloudforge/db';
 
+// Public dev values only (no real account, role or bucket).
+const awsTargetConfig = {
+  kind: 'aws',
+  accountId: '123456789012',
+  region: 'ap-south-1',
+  allowedRegions: ['ap-south-1'],
+  provisionerRoleArn: 'arn:aws:iam::123456789012:role/cf-provisioner',
+  executionRoleArn: 'arn:aws:iam::123456789012:role/cf-execution',
+  codebuildProjectName: 'cf-build',
+  clusterArn: 'arn:aws:ecs:ap-south-1:123456789012:cluster/cf',
+  vpcId: 'vpc-0123456789abcdef0',
+  subnetIds: ['subnet-0123456789abcdef0', 'subnet-0fedcba9876543210'],
+  ecrRepositoryUri: '123456789012.dkr.ecr.ap-south-1.amazonaws.com/cf',
+  stateBucket: 'cf-state-bucket',
+  artifactsBucket: 'cf-artifacts-bucket',
+  ssmPrefix: '/cloudforge',
+  ingressCidrs: ['203.0.113.7/32'],
+  allowPublicInternet: false,
+  logRetentionDays: 3,
+  maxConcurrentApplies: 1,
+};
+
 /**
  * Data factories. Each one inserts a valid row and returns the identifiers tests need. Later tasks
  * add factories for the tables they introduce.
@@ -38,5 +60,77 @@ export const factories = {
     await db.membership.create({
       data: { organizationId: o.organizationId, userId: o.userId, role: o.role },
     });
+  },
+
+  /** An enabled `simulated` target. Pass `kind: 'aws'` with `liveEnabled` for a live-enabled AWS target. */
+  async target(
+    db: DbClient,
+    o: {
+      organizationId: string;
+      name?: string;
+      kind?: 'simulated' | 'aws';
+      liveEnabled?: boolean;
+      enabled?: boolean;
+    },
+  ): Promise<{ id: string; name: string }> {
+    const id = newId();
+    const name = o.name ?? 'sim';
+    const kind = o.kind ?? 'simulated';
+    await db.deploymentTarget.create({
+      data: {
+        id,
+        organizationId: o.organizationId,
+        name,
+        kind,
+        config: kind === 'aws' ? awsTargetConfig : { kind: 'simulated', faults: [] },
+        enabled: o.enabled ?? true,
+        liveEnabled: o.liveEnabled ?? false,
+      },
+    });
+    return { id, name };
+  },
+
+  /** An active approval for a plan (the plan gets an execution plan if it has none). */
+  async approval(
+    db: DbClient,
+    o: { organizationId: string; planId: string },
+  ): Promise<{ id: string; executionPlanId: string }> {
+    const plan = await db.plan.findUniqueOrThrow({ where: { id: o.planId } });
+    let executionPlanId = plan.executionPlanId;
+    if (executionPlanId === null) {
+      executionPlanId = newId();
+      await db.executionPlan.create({
+        data: {
+          id: executionPlanId,
+          organizationId: o.organizationId,
+          planId: o.planId,
+          operationId: newId(),
+          status: 'accepted',
+          targetKind: 'simulated',
+          executionPlanDigest: 'b'.repeat(64),
+          changeSummary: {},
+          conformance: {},
+          policyResult: {},
+          imageDigests: {},
+          expiresAt: new Date('2099-01-01T00:00:00Z'),
+        },
+      });
+      await db.plan.update({ where: { id: o.planId }, data: { executionPlanId } });
+    }
+    const id = newId();
+    await db.approval.create({
+      data: {
+        id,
+        organizationId: o.organizationId,
+        planId: o.planId,
+        executionPlanId,
+        status: 'active',
+        binding: {},
+        bindingDigest: 'c'.repeat(64),
+        costCeilingUsdPerHour: '1',
+        expiresAt: new Date('2099-01-01T00:00:00Z'),
+      },
+    });
+    return { id, executionPlanId };
   },
 };

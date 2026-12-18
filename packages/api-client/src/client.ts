@@ -3,6 +3,9 @@ import {
   AuditEventDtoSchema,
   CreateApiKeyResponseSchema,
   CreateInvitationResponseSchema,
+  CreateSpecResponseSchema,
+  EnvironmentDtoSchema,
+  EnvironmentEventsDtoSchema,
   FixtureDtoSchema,
   GithubAppInfoDtoSchema,
   GithubInstallLinkDtoSchema,
@@ -13,11 +16,18 @@ import {
   MetaDtoSchema,
   OrgPolicyDtoSchema,
   OrganizationDtoSchema,
+  PlanDtoSchema,
+  PlanSummaryDtoSchema,
+  PreparePlanResponseSchema,
   ProjectDtoSchema,
   RefDtoSchema,
   RepositoryDtoSchema,
+  ResourceDtoSchema,
   SecretDtoSchema,
   SessionDtoSchema,
+  SpecDtoSchema,
+  SpecRevisionDtoSchema,
+  SpecValidationResultDtoSchema,
   TargetDtoSchema,
   pageSchema,
 } from '@cloudforge/contracts';
@@ -29,8 +39,16 @@ import type {
   CreateInvitationRequest,
   ConnectRepositoryRequest,
   CreateInvitationResponse,
+  CreateEnvironmentRequest,
+  CreatePlanRequest,
   CreateProjectRequest,
+  CreateSpecRequest,
+  CreateSpecResponse,
+  CreateSpecRevisionRequest,
   CreateTargetRequest,
+  EnvironmentDto,
+  EnvironmentEventsDto,
+  EnvironmentStatus,
   FixtureDto,
   GithubAppInfoDto,
   GithubInstallLinkDto,
@@ -42,15 +60,23 @@ import type {
   OrgPolicyDto,
   OrgPolicySettings,
   OrganizationDto,
+  PlanDto,
+  PlanSummaryDto,
+  PreparePlanResponse,
   ProjectDto,
   RefDto,
   RepositoryDto,
+  ResourceDto,
   SecretDto,
   SessionDto,
+  SpecDto,
+  SpecRevisionDto,
+  SpecValidationResultDto,
   TargetDto,
   UpdateProjectRequest,
   UpdateRepositoryRequest,
   UpdateTargetRequest,
+  ValidateSpecRequest,
 } from '@cloudforge/contracts';
 import { z } from 'zod';
 import { errorFromResponse, invalidResponseError, networkError } from './errors.js';
@@ -87,6 +113,15 @@ export type ProjectListQuery = PageParams & {
   repositoryId?: string | undefined;
   includeArchived?: boolean | undefined;
   sort?: 'name' | '-createdAt' | undefined;
+};
+
+export type EnvironmentListQuery = PageParams & {
+  projectId?: string | undefined;
+  status?: EnvironmentStatus[] | undefined;
+  targetId?: string | undefined;
+  q?: string | undefined;
+  includeDeleted?: boolean | undefined;
+  sort?: '-createdAt' | 'name' | 'expiresAt' | undefined;
 };
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -358,6 +393,110 @@ export function createApiClient(o: ApiClientOptions) {
       typed(ProjectDtoSchema, 'PATCH', `${org(orgId)}/projects/${part(projectId)}`, { body }),
     archiveProject: (orgId: string, projectId: string): Promise<ProjectDto> =>
       typed(ProjectDtoSchema, 'POST', `${org(orgId)}/projects/${part(projectId)}/archive`),
+
+    // Specs, environments and plans (API sections 7 to 9).
+    createSpec: (orgId: string, projectId: string, body: CreateSpecRequest): Promise<CreateSpecResponse> =>
+      typed(CreateSpecResponseSchema, 'POST', `${org(orgId)}/projects/${part(projectId)}/specs`, {
+        body,
+        idempotent: true,
+      }),
+    listSpecs: (
+      orgId: string,
+      projectId: string,
+      query: PageParams & { includeArchived?: boolean | undefined } = {},
+    ): Promise<{ items: SpecDto[]; nextCursor: string | null }> =>
+      typed(pageSchema(SpecDtoSchema), 'GET', `${org(orgId)}/projects/${part(projectId)}/specs`, {
+        query: {
+          ...pageQuery(query),
+          includeArchived: query.includeArchived === undefined ? undefined : String(query.includeArchived),
+        },
+      }),
+    getSpec: (orgId: string, specId: string): Promise<SpecDto> =>
+      typed(SpecDtoSchema, 'GET', `${org(orgId)}/specs/${part(specId)}`),
+    listSpecRevisions: (
+      orgId: string,
+      specId: string,
+      query: PageParams = {},
+    ): Promise<{ items: SpecRevisionDto[]; nextCursor: string | null }> =>
+      typed(pageSchema(SpecRevisionDtoSchema), 'GET', `${org(orgId)}/specs/${part(specId)}/revisions`, {
+        query: pageQuery(query),
+      }),
+    getSpecRevision: (orgId: string, specId: string, revision: number): Promise<SpecRevisionDto> =>
+      typed(
+        SpecRevisionDtoSchema,
+        'GET',
+        `${org(orgId)}/specs/${part(specId)}/revisions/${String(revision)}`,
+      ),
+    createSpecRevision: (
+      orgId: string,
+      specId: string,
+      body: CreateSpecRevisionRequest,
+    ): Promise<SpecRevisionDto> =>
+      typed(SpecRevisionDtoSchema, 'POST', `${org(orgId)}/specs/${part(specId)}/revisions`, {
+        body,
+        idempotent: true,
+      }),
+    archiveSpec: (orgId: string, specId: string): Promise<SpecDto> =>
+      typed(SpecDtoSchema, 'POST', `${org(orgId)}/specs/${part(specId)}/archive`),
+    validateSpec: (orgId: string, body: ValidateSpecRequest): Promise<SpecValidationResultDto> =>
+      typed(SpecValidationResultDtoSchema, 'POST', `${org(orgId)}/spec-validations`, { body }),
+    createEnvironment: (orgId: string, body: CreateEnvironmentRequest): Promise<EnvironmentDto> =>
+      typed(EnvironmentDtoSchema, 'POST', `${org(orgId)}/environments`, { body, idempotent: true }),
+    listEnvironments: (
+      orgId: string,
+      query: EnvironmentListQuery = {},
+    ): Promise<{ items: EnvironmentDto[]; nextCursor: string | null }> =>
+      typed(pageSchema(EnvironmentDtoSchema), 'GET', `${org(orgId)}/environments`, {
+        query: {
+          ...pageQuery(query),
+          projectId: query.projectId,
+          status: query.status,
+          targetId: query.targetId,
+          q: query.q,
+          includeDeleted: query.includeDeleted === undefined ? undefined : String(query.includeDeleted),
+          sort: query.sort,
+        },
+      }),
+    getEnvironment: (orgId: string, envId: string): Promise<EnvironmentDto> =>
+      typed(EnvironmentDtoSchema, 'GET', `${org(orgId)}/environments/${part(envId)}`),
+    listEnvironmentResources: (orgId: string, envId: string): Promise<ResourceDto[]> =>
+      typed(z.array(ResourceDtoSchema), 'GET', `${org(orgId)}/environments/${part(envId)}/resources`),
+    listEnvironmentEvents: (
+      orgId: string,
+      envId: string,
+      query: { afterSeq?: number | undefined; limit?: number | undefined } = {},
+    ): Promise<EnvironmentEventsDto> =>
+      typed(EnvironmentEventsDtoSchema, 'GET', `${org(orgId)}/environments/${part(envId)}/events`, {
+        query: {
+          afterSeq: query.afterSeq === undefined ? undefined : String(query.afterSeq),
+          limit: query.limit === undefined ? undefined : String(query.limit),
+        },
+      }),
+    createPlan: (
+      orgId: string,
+      envId: string,
+      body: Omit<CreatePlanRequest, 'prepare'> & { prepare?: boolean } = {},
+    ): Promise<PlanDto> =>
+      typed(PlanDtoSchema, 'POST', `${org(orgId)}/environments/${part(envId)}/plans`, {
+        body,
+        idempotent: true,
+      }),
+    listPlans: (
+      orgId: string,
+      envId: string,
+      query: PageParams = {},
+    ): Promise<{ items: PlanSummaryDto[]; nextCursor: string | null }> =>
+      typed(pageSchema(PlanSummaryDtoSchema), 'GET', `${org(orgId)}/environments/${part(envId)}/plans`, {
+        query: pageQuery(query),
+      }),
+    getPlan: (orgId: string, planId: string): Promise<PlanDto> =>
+      typed(PlanDtoSchema, 'GET', `${org(orgId)}/plans/${part(planId)}`),
+    preparePlan: (orgId: string, planId: string): Promise<PreparePlanResponse> =>
+      typed(PreparePlanResponseSchema, 'POST', `${org(orgId)}/plans/${part(planId)}/prepare`, {
+        idempotent: true,
+      }),
+    cancelPlan: (orgId: string, planId: string): Promise<PlanDto> =>
+      typed(PlanDtoSchema, 'POST', `${org(orgId)}/plans/${part(planId)}/cancel`),
 
     /** URL that starts GitHub sign-in. The browser navigates to it; the API answers with a redirect. */
     githubLoginUrl(returnTo: string): string {

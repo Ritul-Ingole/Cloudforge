@@ -3,6 +3,7 @@ export type {
   ApiClient,
   ApiClientOptions,
   AuditQuery,
+  EnvironmentListQuery,
   PageParams,
   ProjectListQuery,
   RequestOptions,

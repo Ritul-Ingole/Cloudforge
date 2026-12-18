@@ -183,3 +183,63 @@ export {
 export type { ComponentOverridesDoc } from './component-overrides.js';
 export { PricingCatalogSchema, PricingRateSchema } from './pricing.js';
 export type { PricingCatalog, PricingRate } from './pricing.js';
+export {
+  CreateSpecRequestSchema,
+  CreateSpecResponseSchema,
+  CreateSpecRevisionRequestSchema,
+  ListSpecRevisionsQuerySchema,
+  ListSpecsQuerySchema,
+  SpecDtoSchema,
+  SpecRevisionDtoSchema,
+  SpecValidationResultDtoSchema,
+  ValidateSpecRequestSchema,
+} from './dto/specs.js';
+export type {
+  CreateSpecRequest,
+  CreateSpecResponse,
+  CreateSpecRevisionRequest,
+  ListSpecRevisionsQuery,
+  ListSpecsQuery,
+  SpecDto,
+  SpecRevisionDto,
+  SpecValidationResultDto,
+  ValidateSpecRequest,
+} from './dto/specs.js';
+export {
+  CreateEnvironmentRequestSchema,
+  EnvironmentDtoSchema,
+  EnvironmentEventsDtoSchema,
+  EnvironmentRefSchema,
+  ListEnvironmentEventsQuerySchema,
+  ListEnvironmentsQuerySchema,
+  ResourceDtoSchema,
+} from './dto/environments.js';
+export type {
+  CreateEnvironmentRequest,
+  EnvironmentDto,
+  EnvironmentEventsDto,
+  ListEnvironmentEventsQuery,
+  ListEnvironmentsQuery,
+  ResourceDto,
+} from './dto/environments.js';
+export {
+  ApprovalDtoSchema,
+  CreatePlanRequestSchema,
+  ExecutionPlanDtoSchema,
+  ListPlansQuerySchema,
+  OperationDtoSchema,
+  PlanDocumentDtoSchema,
+  PlanDtoSchema,
+  PlanSummaryDtoSchema,
+  PreparePlanResponseSchema,
+} from './dto/plans.js';
+export type {
+  ApprovalDto,
+  CreatePlanRequest,
+  ExecutionPlanDto,
+  ListPlansQuery,
+  OperationDto,
+  PlanDto,
+  PlanSummaryDto,
+  PreparePlanResponse,
+} from './dto/plans.js';

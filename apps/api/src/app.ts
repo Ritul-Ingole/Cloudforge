@@ -1,5 +1,8 @@
 import {
   createApiKeyService,
+  createEnvironmentService,
+  createPlanService,
+  createSpecService,
   createGithubInstallationService,
   createGithubWebhookService,
   createProjectService,
@@ -35,6 +38,7 @@ import { apiKeyRoutes } from './modules/api-keys/routes.js';
 import { auditRoutes } from './modules/audit/routes.js';
 import { devLoginRoutes } from './modules/auth/dev-login.js';
 import { githubRoutes } from './modules/auth/github-routes.js';
+import { environmentRoutes } from './modules/environments/routes.js';
 import { fixtureRoutes } from './modules/fixtures/routes.js';
 import { githubRoutes as githubInstallRoutes } from './modules/github/routes.js';
 import { projectRoutes } from './modules/projects/routes.js';
@@ -44,10 +48,12 @@ import { invitationRoutes } from './modules/invitations/routes.js';
 import { memberRoutes } from './modules/members/routes.js';
 import { metaRoutes } from './modules/meta/routes.js';
 import { orgRoutes } from './modules/orgs/routes.js';
+import { planRoutes } from './modules/plans/routes.js';
 import { policyRoutes } from './modules/policy/routes.js';
 import { secretRoutes } from './modules/secrets/routes.js';
 import { targetRoutes } from './modules/targets/routes.js';
 import { sessionRoutes } from './modules/session/routes.js';
+import { specRoutes } from './modules/specs/routes.js';
 
 const CORS_ALLOWED_HEADERS = [
   'Content-Type',
@@ -138,6 +144,9 @@ export function buildApp(
     fixturesEnabled: deps.config.fixtures.enabled,
   });
   const projects = createProjectService(deps);
+  const specs = createSpecService({ ...deps, tools: deps.analysisTools });
+  const environments = createEnvironmentService(deps);
+  const plans = createPlanService({ ...deps, provider: deps.repoProvider });
   const githubWebhooks = createGithubWebhookService({ ...deps, intents: deps.environmentIntents });
 
   const router = express.Router();
@@ -153,6 +162,9 @@ export function buildApp(
       ...fixtureRoutes(repositories, authorizer),
       ...repositoryRoutes(repositories, authorizer),
       ...projectRoutes(projects, authorizer),
+      ...specRoutes(specs, authorizer),
+      ...environmentRoutes(environments, authorizer),
+      ...planRoutes(plans, authorizer),
       ...sessionRoutes(deps, sessions),
       ...orgRoutes(orgs),
       ...memberRoutes(members, authorizer),

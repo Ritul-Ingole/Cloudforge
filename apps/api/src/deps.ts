@@ -1,5 +1,10 @@
 import { noopEnvironmentIntents } from '@cloudforge/application';
-import type { EnvironmentIntents, RepoProviderPort, ServiceDeps } from '@cloudforge/application';
+import type {
+  AnalysisToolsPort,
+  EnvironmentIntents,
+  RepoProviderPort,
+  ServiceDeps,
+} from '@cloudforge/application';
 import type { ApiConfig } from '@cloudforge/config';
 import { AppError, createLogger, newId, systemClock } from '@cloudforge/core';
 import { createDb } from '@cloudforge/db';
@@ -7,6 +12,7 @@ import { GithubError, createGithubClient } from '@cloudforge/repo-intel';
 import type { GitHubClient } from '@cloudforge/repo-intel';
 import path from 'node:path';
 import pkg from '../package.json' with { type: 'json' };
+import { createAnalysisTools } from './adapters/analysis-tools.js';
 import { createRepoProvider } from './adapters/repo-provider.js';
 import { createGithubOAuth } from './modules/auth/github-oauth.js';
 import type { GithubOAuthPort } from './modules/auth/github-oauth.js';
@@ -53,6 +59,8 @@ export type ApiDeps = ServiceDeps & {
   environmentIntents: EnvironmentIntents;
   /** Fixture and GitHub repository access (CF-031). */
   repoProvider: RepoProviderPort;
+  /** Overrides and draft specs from analyses (CF-042). */
+  analysisTools: AnalysisToolsPort;
 };
 
 /**
@@ -88,6 +96,7 @@ export function createDeps(config: Readonly<ApiConfig>): ApiDeps {
     readiness: { queue: () => Promise.resolve('skipped') },
     githubOAuth: config.github.enabled ? createGithubSignIn(config.github, githubClient ?? undefined) : null,
     environmentIntents: noopEnvironmentIntents(logger),
+    analysisTools: createAnalysisTools(),
     repoProvider: createRepoProvider({
       db,
       fixturesDir: path.resolve(config.fixtures.dir),

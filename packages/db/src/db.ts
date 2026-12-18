@@ -14,6 +14,12 @@ import { invitationsRepository } from './repositories/tenant/invitations.js';
 import { membershipsRepository } from './repositories/tenant/memberships.js';
 import { orgPoliciesRepository } from './repositories/tenant/org-policies.js';
 import { secretsRepository } from './repositories/tenant/secrets.js';
+import { analysesRepository } from './repositories/tenant/analyses.js';
+import { componentOverridesRepository } from './repositories/tenant/component-overrides.js';
+import { domainEventsRepository } from './repositories/tenant/domain-events.js';
+import { resourcesRepository } from './repositories/tenant/resources.js';
+import { specRevisionsRepository } from './repositories/tenant/spec-revisions.js';
+import { specsRepository } from './repositories/tenant/specs.js';
 import { approvalsRepository } from './repositories/tenant/approvals.js';
 import { operationsRepository } from './repositories/tenant/operations.js';
 import { plansRepository } from './repositories/tenant/plans.js';
@@ -69,6 +75,12 @@ function tenantRepositories(c: Client, organizationId: string): TenantRepositori
     plans: plansRepository(c, organizationId),
     approvals: approvalsRepository(c, organizationId),
     operations: operationsRepository(c, organizationId),
+    specs: specsRepository(c, organizationId),
+    specRevisions: specRevisionsRepository(c, organizationId),
+    analyses: analysesRepository(c, organizationId),
+    componentOverrides: componentOverridesRepository(c, organizationId),
+    resources: resourcesRepository(c, organizationId),
+    domainEvents: domainEventsRepository(c, organizationId),
     githubInstallations: githubInstallationsTenantRepository(c, organizationId),
     projects: projectsRepository(c, organizationId),
   };

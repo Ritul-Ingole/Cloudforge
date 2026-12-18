@@ -64,3 +64,17 @@ export type {
   TransitionService,
 } from './services/transitions.js';
 export { onOperationTerminal } from './services/intents.js';
+export type { AnalysisToolsPort } from './ports/analysis-tools.js';
+export { assembleCompileInput, buildCompileInput, specDigestOf } from './services/compile-context.js';
+export type { CompileParts } from './services/compile-context.js';
+export {
+  costStatusOf,
+  createEnvironmentService,
+  decimalText,
+  principalRef,
+} from './services/environments.js';
+export type { EnvironmentService, EnvironmentView } from './services/environments.js';
+export { createPlanService, infeasibleCode, rejectionOf } from './services/plans.js';
+export type { OperationView, PlanService, PlanView } from './services/plans.js';
+export { createSpecService } from './services/specs.js';
+export type { SpecRevisionView, SpecService } from './services/specs.js';

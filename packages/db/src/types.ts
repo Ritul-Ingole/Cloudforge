@@ -16,6 +16,12 @@ import type { OrgPoliciesRepository } from './repositories/tenant/org-policies.j
 import type { SecretsRepository } from './repositories/tenant/secrets.js';
 import type { GithubInstallationsTenantRepository } from './repositories/tenant/github-installations.js';
 import type { ProjectsRepository } from './repositories/tenant/projects.js';
+import type { AnalysesRepository } from './repositories/tenant/analyses.js';
+import type { ComponentOverridesRepository } from './repositories/tenant/component-overrides.js';
+import type { DomainEventsRepository } from './repositories/tenant/domain-events.js';
+import type { ResourcesRepository } from './repositories/tenant/resources.js';
+import type { SpecRevisionsRepository } from './repositories/tenant/spec-revisions.js';
+import type { SpecsRepository } from './repositories/tenant/specs.js';
 import type { ApprovalsRepository } from './repositories/tenant/approvals.js';
 import type { OperationsRepository } from './repositories/tenant/operations.js';
 import type { PlansRepository } from './repositories/tenant/plans.js';
@@ -36,7 +42,14 @@ export type Client = Prisma.TransactionClient;
 
 export type {
   ApiKey as ApiKeyRow,
+  Analysis as AnalysisRow,
   Approval as ApprovalRow,
+  ComponentOverrides as ComponentOverridesRow,
+  DomainEvent as DomainEventRow,
+  EnvironmentSpecRecord as SpecRow,
+  ExecutionPlan as ExecutionPlanRow,
+  Resource as ResourceRow,
+  SpecRevision as SpecRevisionRow,
   AuditEvent as AuditEventRow,
   DeploymentTarget as TargetRow,
   Environment as EnvironmentRow,
@@ -84,6 +97,12 @@ export type TenantRepositories = {
   plans: PlansRepository;
   approvals: ApprovalsRepository;
   operations: OperationsRepository;
+  specs: SpecsRepository;
+  specRevisions: SpecRevisionsRepository;
+  analyses: AnalysesRepository;
+  componentOverrides: ComponentOverridesRepository;
+  resources: ResourcesRepository;
+  domainEvents: DomainEventsRepository;
   githubInstallations: GithubInstallationsTenantRepository;
   projects: ProjectsRepository;
 };

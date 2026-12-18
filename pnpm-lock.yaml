@@ -196,6 +196,9 @@ importers:
 
   packages/application:
     dependencies:
+      '@cloudforge/compiler':
+        specifier: workspace:*
+        version: link:../compiler
       '@cloudforge/contracts':
         specifier: workspace:*
         version: link:../contracts
