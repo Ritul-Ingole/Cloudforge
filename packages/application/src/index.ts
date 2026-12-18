@@ -44,3 +44,23 @@ export type { RepositoryService } from './services/repositories.js';
 export { createProjectService, slugFromName } from './services/projects.js';
 export type { ProjectService } from './services/projects.js';
 export type { CandidateRepo, RefInfo, RepoProviderPort } from './ports/repo-provider.js';
+export { STATUS_LABELS } from './domain/labels.js';
+export {
+  APPROVAL_TRANSITIONS,
+  ENVIRONMENT_TRANSITIONS,
+  OPERATION_MAX_ATTEMPTS,
+  OPERATION_TRANSITIONS,
+  PLAN_TRANSITIONS,
+  assertTransition,
+} from './domain/state-machines.js';
+export { createTransitionService } from './services/transitions.js';
+export type {
+  EnvironmentPatch,
+  EventSpec,
+  NewOperation,
+  OperationFailure,
+  PlanPatch,
+  Trace,
+  TransitionService,
+} from './services/transitions.js';
+export { onOperationTerminal } from './services/intents.js';

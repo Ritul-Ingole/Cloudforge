@@ -16,6 +16,9 @@ import type { OrgPoliciesRepository } from './repositories/tenant/org-policies.j
 import type { SecretsRepository } from './repositories/tenant/secrets.js';
 import type { GithubInstallationsTenantRepository } from './repositories/tenant/github-installations.js';
 import type { ProjectsRepository } from './repositories/tenant/projects.js';
+import type { ApprovalsRepository } from './repositories/tenant/approvals.js';
+import type { OperationsRepository } from './repositories/tenant/operations.js';
+import type { PlansRepository } from './repositories/tenant/plans.js';
 import type { EnvironmentsRepository } from './repositories/tenant/environments.js';
 import type { RepositoriesRepository } from './repositories/tenant/repositories.js';
 import type { TargetsRepository } from './repositories/tenant/targets.js';
@@ -33,15 +36,19 @@ export type Client = Prisma.TransactionClient;
 
 export type {
   ApiKey as ApiKeyRow,
+  Approval as ApprovalRow,
   AuditEvent as AuditEventRow,
   DeploymentTarget as TargetRow,
+  Environment as EnvironmentRow,
   EventCursor as EventCursorRow,
   GithubInstallation as GithubInstallationRow,
   IdempotencyRecord as IdempotencyRecordRow,
   InboundWebhookDelivery as InboundWebhookDeliveryRow,
   Invitation as InvitationRow,
   Membership as MembershipRow,
+  Operation as OperationRow,
   OrgPolicy as OrgPolicyRow,
+  Plan as PlanRow,
   Project as ProjectRow,
   Repository as RepositoryRow,
   Organization as OrganizationRow,
@@ -74,6 +81,9 @@ export type TenantRepositories = {
   secrets: SecretsRepository;
   repositories: RepositoriesRepository;
   environments: EnvironmentsRepository;
+  plans: PlansRepository;
+  approvals: ApprovalsRepository;
+  operations: OperationsRepository;
   githubInstallations: GithubInstallationsTenantRepository;
   projects: ProjectsRepository;
 };

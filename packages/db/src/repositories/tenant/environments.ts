@@ -1,5 +1,6 @@
 // Created by CF-030 for webhook handling; CF-031 and CF-041 extend this file, they must not recreate it.
-import type { Client } from '../../types.js';
+import type { Prisma } from '../../generated/prisma/client.js';
+import type { Client, EnvironmentRow } from '../../types.js';
 
 /** What webhook handling needs to know about an environment. */
 export type EnvironmentCommitRef = {
@@ -7,6 +8,19 @@ export type EnvironmentCommitRef = {
   latestCommitSha: string | null;
   currentCommitSha: string | null;
 };
+
+/** Conditions a status or mutex update can require, besides the organization and id. */
+export type EnvironmentCondition = {
+  version?: number;
+  activeOperationId?: string | null;
+  openPlanId?: string | null;
+};
+
+/** Columns the transition service may change. Status, mutex columns and `version` are set by `updateIf` callers. */
+export type EnvironmentUpdate = Omit<
+  Prisma.EnvironmentUncheckedUpdateManyInput,
+  'id' | 'organizationId' | 'version'
+>;
 
 const COMMIT_REF = { id: true, latestCommitSha: true, currentCommitSha: true } as const;
 
@@ -45,6 +59,35 @@ export function environmentsRepository(c: Client, organizationId: string) {
         data: { latestCommitSha: commitSha },
       });
       return result.count === 1;
+    },
+    get(id: string): Promise<EnvironmentRow | null> {
+      return c.environment.findUnique({ where: { organizationId_id: { organizationId, id } } });
+    },
+    /** Locks the row until the transaction ends and returns it. Null when it is not in this organization. */
+    async lock(id: string): Promise<EnvironmentRow | null> {
+      const locked = await c.$queryRaw<{ id: string }[]>`
+        SELECT id::text AS id FROM environments
+        WHERE organization_id = ${organizationId}::uuid AND id = ${id}::uuid
+        FOR UPDATE`;
+      if (locked.length === 0) return null;
+      return c.environment.findUnique({ where: { organizationId_id: { organizationId, id } } });
+    },
+    /**
+     * One conditional UPDATE that also increments `version`. Returns the affected row count (0 when a
+     * condition no longer holds).
+     */
+    async updateIf(id: string, when: EnvironmentCondition, data: EnvironmentUpdate): Promise<number> {
+      const result = await c.environment.updateMany({
+        where: { organizationId, id, ...when },
+        data: { ...data, version: { increment: 1 } },
+      });
+      return result.count;
+    },
+    /** Resources that still exist or may exist (`present` or `unknown`). */
+    countLiveResources(environmentId: string): Promise<number> {
+      return c.resource.count({
+        where: { organizationId, environmentId, status: { in: ['present', 'unknown'] } },
+      });
     },
   };
 }

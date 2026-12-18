@@ -14,8 +14,10 @@ export { OrgPolicySettingsSchema } from './json-schemas.js';
 export type { OrgPolicySettings } from './json-schemas.js';
 export type {
   ApiKeyRow,
+  ApprovalRow,
   AuditEventRow,
   DbClient,
+  EnvironmentRow,
   EventCursorRow,
   GithubInstallationRow,
   IdempotencyRecordRow,
@@ -23,7 +25,9 @@ export type {
   InboundWebhookDeliveryRow,
   InvitationRow,
   MembershipRow,
+  OperationRow,
   OrgPolicyRow,
+  PlanRow,
   OrganizationRow,
   ProjectRow,
   RepositoryRow,
