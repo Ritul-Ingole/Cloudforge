@@ -17,8 +17,8 @@ const stepsOf = (jobText: string): string[] => jobText.split(/^ {6}- /m).slice(1
 const HASH_FILES_CONDITION = "if: hashFiles('Instructions/tools/docs-check/check-docs.mjs') != ''";
 
 describe('ci.yml', () => {
-  it('runs on pull requests and pushes to main', () => {
-    expect(ci).toMatch(/^on:\n {2}pull_request:\n {2}push:\n {4}branches: \[main\]$/m);
+  it('runs on pull requests and pushes to main (and dev)', () => {
+    expect(ci).toMatch(/^on:\n {2}pull_request:\n {2}push:\n {4}branches: \[main(, dev)?\]$/m);
   });
 
   it('grants read-only repository permissions at the top level', () => {

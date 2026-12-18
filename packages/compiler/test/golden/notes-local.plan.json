@@ -1,0 +1,724 @@
+{
+  "planDigest": "59dca5bb39dc62747c8f522bbb762b0137df9dc537ce260503278c611e65ed90",
+  "document": {
+    "documentVersion": 1,
+    "compilerVersion": "1.0.0",
+    "catalogVersion": "2026.12.1",
+    "policyVersion": "1.0.0+org.1",
+    "pricingVersion": "local.2026-12-09",
+    "inputs": {
+      "organizationId": "0193f6a2-0000-7000-8000-000000000001",
+      "environmentId": "0193f6a2-0000-7000-8000-0000000000e1",
+      "environmentName": "notes-preview",
+      "action": "create",
+      "specDigest": "c234c2e06ae577bdd7e720a25c5e55dfe3f9272525a9f7fbe7bd9e11ed3c49b2",
+      "commitSha": "4f2c9e1a7b3d5f60718293a4b5c6d7e8f9012345",
+      "targetId": "0193f6a2-0000-7000-8000-0000000000f2",
+      "targetKind": "local_docker",
+      "targetConfigVersion": 1,
+      "region": null,
+      "ttlHours": 4,
+      "requestedProfile": "minimal-cost"
+    },
+    "status": "feasible",
+    "graph": {
+      "nodes": [
+        {
+          "id": "api",
+          "label": "api",
+          "type": "container-service",
+          "expose": "internal",
+          "size": "xs",
+          "port": 8080
+        },
+        {
+          "id": "db",
+          "label": "db",
+          "type": "postgres",
+          "expose": "internal",
+          "size": "xs",
+          "port": 5432
+        },
+        {
+          "id": "web",
+          "label": "web",
+          "type": "container-service",
+          "expose": "public",
+          "size": "xs",
+          "port": 3000
+        }
+      ],
+      "edges": [
+        {
+          "from": "api",
+          "to": "db",
+          "kinds": ["dependsOn", "reference"],
+          "vias": ["DATABASE_URL"]
+        },
+        {
+          "from": "web",
+          "to": "api",
+          "kinds": ["dependsOn", "reference"],
+          "vias": ["API_URL"]
+        }
+      ]
+    },
+    "order": ["db", "api", "web"],
+    "selected": {
+      "profile": "minimal-cost",
+      "feasible": true,
+      "infeasibleReasons": [],
+      "resolvedSizes": {
+        "api": "xs",
+        "db": "xs",
+        "web": "xs"
+      },
+      "aws": null,
+      "ir": {
+        "target": {
+          "kind": "local_docker",
+          "name": "local",
+          "region": null
+        },
+        "naming": {
+          "prefix": "cf-notes-preview-2f1db5",
+          "envShort": "2f1db5"
+        },
+        "labels": {
+          "cloudforge.catalog": "2026.12.1",
+          "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+          "cloudforge.managed": "true",
+          "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+        },
+        "moduleInstances": [
+          {
+            "instance": "api",
+            "moduleId": "ld-container-service",
+            "moduleVersion": "1.0.0",
+            "component": "api",
+            "inputs": {
+              "name": "cf-notes-preview-2f1db5-api",
+              "image_id": {
+                "$buildRef": "api"
+              },
+              "network_name": {
+                "$moduleOutput": "env.network_name"
+              },
+              "alias": "api",
+              "port": 8080,
+              "publish": false,
+              "cpu_shares": 256,
+              "memory_mb": 512,
+              "environment": {},
+              "secret_environment": [
+                {
+                  "name": "DATABASE_URL",
+                  "secretKey": "env:conn-api-DATABASE_URL"
+                }
+              ],
+              "health_path": "/healthz",
+              "health_interval_s": 5,
+              "health_timeout_s": 3,
+              "health_start_period_s": 20,
+              "labels": {
+                "cloudforge.catalog": "2026.12.1",
+                "cloudforge.component": "api",
+                "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+                "cloudforge.managed": "true",
+                "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+              }
+            },
+            "dependsOn": ["db"]
+          },
+          {
+            "instance": "db",
+            "moduleId": "ld-postgres",
+            "moduleVersion": "1.0.0",
+            "component": "db",
+            "inputs": {
+              "name": "cf-notes-preview-2f1db5-db",
+              "image_id": {
+                "$postgresImage": "db"
+              },
+              "network_name": {
+                "$moduleOutput": "env.network_name"
+              },
+              "alias": "db",
+              "cpu_shares": 256,
+              "memory_mb": 512,
+              "database": "notes",
+              "user": "notes",
+              "password": {
+                "$secretKey": "env:pg-db-password"
+              },
+              "labels": {
+                "cloudforge.catalog": "2026.12.1",
+                "cloudforge.component": "db",
+                "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+                "cloudforge.managed": "true",
+                "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+              }
+            },
+            "dependsOn": []
+          },
+          {
+            "instance": "env",
+            "moduleId": "ld-network",
+            "moduleVersion": "1.0.0",
+            "component": null,
+            "inputs": {
+              "name": "cf-notes-preview-2f1db5",
+              "labels": {
+                "cloudforge.catalog": "2026.12.1",
+                "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+                "cloudforge.managed": "true",
+                "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+              }
+            }
+          },
+          {
+            "instance": "web",
+            "moduleId": "ld-container-service",
+            "moduleVersion": "1.0.0",
+            "component": "web",
+            "inputs": {
+              "name": "cf-notes-preview-2f1db5-web",
+              "image_id": {
+                "$buildRef": "web"
+              },
+              "network_name": {
+                "$moduleOutput": "env.network_name"
+              },
+              "alias": "web",
+              "port": 3000,
+              "publish": true,
+              "cpu_shares": 256,
+              "memory_mb": 512,
+              "environment": {
+                "API_URL": "http://api:8080"
+              },
+              "secret_environment": [],
+              "health_path": "/",
+              "health_interval_s": 5,
+              "health_timeout_s": 3,
+              "health_start_period_s": 20,
+              "labels": {
+                "cloudforge.catalog": "2026.12.1",
+                "cloudforge.component": "web",
+                "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+                "cloudforge.managed": "true",
+                "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+              }
+            },
+            "dependsOn": ["api"]
+          }
+        ],
+        "resources": [
+          {
+            "address": "module.api.docker_container.this",
+            "type": "docker_container",
+            "moduleInstance": "api",
+            "moduleId": "ld-container-service",
+            "moduleVersion": "1.0.0",
+            "component": "api",
+            "expectedAction": "create",
+            "replaceAllowed": true
+          },
+          {
+            "address": "module.db.docker_container.this",
+            "type": "docker_container",
+            "moduleInstance": "db",
+            "moduleId": "ld-postgres",
+            "moduleVersion": "1.0.0",
+            "component": "db",
+            "expectedAction": "create",
+            "replaceAllowed": true
+          },
+          {
+            "address": "module.env.docker_network.this",
+            "type": "docker_network",
+            "moduleInstance": "env",
+            "moduleId": "ld-network",
+            "moduleVersion": "1.0.0",
+            "component": null,
+            "expectedAction": "create",
+            "replaceAllowed": false
+          },
+          {
+            "address": "module.web.docker_container.this",
+            "type": "docker_container",
+            "moduleInstance": "web",
+            "moduleId": "ld-container-service",
+            "moduleVersion": "1.0.0",
+            "component": "web",
+            "expectedAction": "create",
+            "replaceAllowed": true
+          }
+        ],
+        "secretsToMaterialize": [
+          {
+            "secretKey": "env:pg-db-password",
+            "kind": "generated",
+            "name": "pg-db-password"
+          }
+        ]
+      },
+      "cost": {
+        "status": "exact",
+        "hourlyUsd": "0",
+        "totalUsd": "0",
+        "oneTimeUsd": "0",
+        "lineItems": [],
+        "assumptions": ["Local targets incur no cloud charges."],
+        "pricingVersion": "local.2026-12-09"
+      },
+      "policy": [
+        {
+          "ruleId": "P-COST-HOURLY-MAX",
+          "severity": "deny",
+          "outcome": "pass",
+          "message": "Passed."
+        },
+        {
+          "ruleId": "P-COST-KNOWN",
+          "severity": "warn",
+          "outcome": "pass",
+          "message": "Passed."
+        },
+        {
+          "ruleId": "P-COST-PROVISIONAL",
+          "severity": "warn",
+          "outcome": "pass",
+          "message": "Not applicable: target is not aws."
+        },
+        {
+          "ruleId": "P-COST-TOTAL-MAX",
+          "severity": "deny",
+          "outcome": "pass",
+          "message": "Passed."
+        },
+        {
+          "ruleId": "P-DB-NOT-PUBLIC",
+          "severity": "deny",
+          "outcome": "pass",
+          "message": "Passed."
+        },
+        {
+          "ruleId": "P-IMAGE-ALLOWLIST",
+          "severity": "deny",
+          "outcome": "pass",
+          "message": "Passed."
+        },
+        {
+          "ruleId": "P-PUBLIC-EXPOSURE",
+          "severity": "warn",
+          "outcome": "warn",
+          "message": "Public endpoints: web.",
+          "path": "/spec/components/2/expose"
+        },
+        {
+          "ruleId": "P-PUBLIC-INGRESS",
+          "severity": "deny",
+          "outcome": "pass",
+          "message": "Not applicable: target is not aws."
+        },
+        {
+          "ruleId": "P-REGION-ALLOWED",
+          "severity": "deny",
+          "outcome": "pass",
+          "message": "Not applicable: target is not aws."
+        },
+        {
+          "ruleId": "P-SECRET-LITERAL",
+          "severity": "warn",
+          "outcome": "pass",
+          "message": "Passed."
+        },
+        {
+          "ruleId": "P-SIZE-MAX",
+          "severity": "deny",
+          "outcome": "pass",
+          "message": "Passed."
+        },
+        {
+          "ruleId": "P-SPOT-INTERRUPTION",
+          "severity": "warn",
+          "outcome": "pass",
+          "message": "Not applicable: target is not aws."
+        },
+        {
+          "ruleId": "P-TARGET-KIND-ALLOWED",
+          "severity": "deny",
+          "outcome": "pass",
+          "message": "Passed."
+        },
+        {
+          "ruleId": "P-TRUSTED-BUILD",
+          "severity": "deny",
+          "outcome": "pass",
+          "message": "Passed."
+        },
+        {
+          "ruleId": "P-TTL-MAX",
+          "severity": "deny",
+          "outcome": "pass",
+          "message": "Passed."
+        }
+      ],
+      "scores": {
+        "costPerHourUsd": "0",
+        "estimatedReadySeconds": 39,
+        "isolation": 100,
+        "parity": null
+      }
+    },
+    "alternatives": [
+      {
+        "profile": "balanced",
+        "feasible": true,
+        "infeasibleReasons": [],
+        "resolvedSizes": {
+          "api": "s",
+          "db": "s",
+          "web": "s"
+        },
+        "aws": null,
+        "ir": {
+          "target": {
+            "kind": "local_docker",
+            "name": "local",
+            "region": null
+          },
+          "naming": {
+            "prefix": "cf-notes-preview-2f1db5",
+            "envShort": "2f1db5"
+          },
+          "labels": {
+            "cloudforge.catalog": "2026.12.1",
+            "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+            "cloudforge.managed": "true",
+            "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+          },
+          "moduleInstances": [
+            {
+              "instance": "api",
+              "moduleId": "ld-container-service",
+              "moduleVersion": "1.0.0",
+              "component": "api",
+              "inputs": {
+                "name": "cf-notes-preview-2f1db5-api",
+                "image_id": {
+                  "$buildRef": "api"
+                },
+                "network_name": {
+                  "$moduleOutput": "env.network_name"
+                },
+                "alias": "api",
+                "port": 8080,
+                "publish": false,
+                "cpu_shares": 512,
+                "memory_mb": 1024,
+                "environment": {},
+                "secret_environment": [
+                  {
+                    "name": "DATABASE_URL",
+                    "secretKey": "env:conn-api-DATABASE_URL"
+                  }
+                ],
+                "health_path": "/healthz",
+                "health_interval_s": 5,
+                "health_timeout_s": 3,
+                "health_start_period_s": 20,
+                "labels": {
+                  "cloudforge.catalog": "2026.12.1",
+                  "cloudforge.component": "api",
+                  "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+                  "cloudforge.managed": "true",
+                  "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+                }
+              },
+              "dependsOn": ["db"]
+            },
+            {
+              "instance": "db",
+              "moduleId": "ld-postgres",
+              "moduleVersion": "1.0.0",
+              "component": "db",
+              "inputs": {
+                "name": "cf-notes-preview-2f1db5-db",
+                "image_id": {
+                  "$postgresImage": "db"
+                },
+                "network_name": {
+                  "$moduleOutput": "env.network_name"
+                },
+                "alias": "db",
+                "cpu_shares": 512,
+                "memory_mb": 1024,
+                "database": "notes",
+                "user": "notes",
+                "password": {
+                  "$secretKey": "env:pg-db-password"
+                },
+                "labels": {
+                  "cloudforge.catalog": "2026.12.1",
+                  "cloudforge.component": "db",
+                  "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+                  "cloudforge.managed": "true",
+                  "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+                }
+              },
+              "dependsOn": []
+            },
+            {
+              "instance": "env",
+              "moduleId": "ld-network",
+              "moduleVersion": "1.0.0",
+              "component": null,
+              "inputs": {
+                "name": "cf-notes-preview-2f1db5",
+                "labels": {
+                  "cloudforge.catalog": "2026.12.1",
+                  "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+                  "cloudforge.managed": "true",
+                  "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+                }
+              }
+            },
+            {
+              "instance": "web",
+              "moduleId": "ld-container-service",
+              "moduleVersion": "1.0.0",
+              "component": "web",
+              "inputs": {
+                "name": "cf-notes-preview-2f1db5-web",
+                "image_id": {
+                  "$buildRef": "web"
+                },
+                "network_name": {
+                  "$moduleOutput": "env.network_name"
+                },
+                "alias": "web",
+                "port": 3000,
+                "publish": true,
+                "cpu_shares": 512,
+                "memory_mb": 1024,
+                "environment": {
+                  "API_URL": "http://api:8080"
+                },
+                "secret_environment": [],
+                "health_path": "/",
+                "health_interval_s": 5,
+                "health_timeout_s": 3,
+                "health_start_period_s": 20,
+                "labels": {
+                  "cloudforge.catalog": "2026.12.1",
+                  "cloudforge.component": "web",
+                  "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+                  "cloudforge.managed": "true",
+                  "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+                }
+              },
+              "dependsOn": ["api"]
+            }
+          ],
+          "resources": [
+            {
+              "address": "module.api.docker_container.this",
+              "type": "docker_container",
+              "moduleInstance": "api",
+              "moduleId": "ld-container-service",
+              "moduleVersion": "1.0.0",
+              "component": "api",
+              "expectedAction": "create",
+              "replaceAllowed": true
+            },
+            {
+              "address": "module.db.docker_container.this",
+              "type": "docker_container",
+              "moduleInstance": "db",
+              "moduleId": "ld-postgres",
+              "moduleVersion": "1.0.0",
+              "component": "db",
+              "expectedAction": "create",
+              "replaceAllowed": true
+            },
+            {
+              "address": "module.env.docker_network.this",
+              "type": "docker_network",
+              "moduleInstance": "env",
+              "moduleId": "ld-network",
+              "moduleVersion": "1.0.0",
+              "component": null,
+              "expectedAction": "create",
+              "replaceAllowed": false
+            },
+            {
+              "address": "module.web.docker_container.this",
+              "type": "docker_container",
+              "moduleInstance": "web",
+              "moduleId": "ld-container-service",
+              "moduleVersion": "1.0.0",
+              "component": "web",
+              "expectedAction": "create",
+              "replaceAllowed": true
+            }
+          ],
+          "secretsToMaterialize": [
+            {
+              "secretKey": "env:pg-db-password",
+              "kind": "generated",
+              "name": "pg-db-password"
+            }
+          ]
+        },
+        "cost": {
+          "status": "exact",
+          "hourlyUsd": "0",
+          "totalUsd": "0",
+          "oneTimeUsd": "0",
+          "lineItems": [],
+          "assumptions": ["Local targets incur no cloud charges."],
+          "pricingVersion": "local.2026-12-09"
+        },
+        "policy": [
+          {
+            "ruleId": "P-COST-HOURLY-MAX",
+            "severity": "deny",
+            "outcome": "pass",
+            "message": "Passed."
+          },
+          {
+            "ruleId": "P-COST-KNOWN",
+            "severity": "warn",
+            "outcome": "pass",
+            "message": "Passed."
+          },
+          {
+            "ruleId": "P-COST-PROVISIONAL",
+            "severity": "warn",
+            "outcome": "pass",
+            "message": "Not applicable: target is not aws."
+          },
+          {
+            "ruleId": "P-COST-TOTAL-MAX",
+            "severity": "deny",
+            "outcome": "pass",
+            "message": "Passed."
+          },
+          {
+            "ruleId": "P-DB-NOT-PUBLIC",
+            "severity": "deny",
+            "outcome": "pass",
+            "message": "Passed."
+          },
+          {
+            "ruleId": "P-IMAGE-ALLOWLIST",
+            "severity": "deny",
+            "outcome": "pass",
+            "message": "Passed."
+          },
+          {
+            "ruleId": "P-PUBLIC-EXPOSURE",
+            "severity": "warn",
+            "outcome": "warn",
+            "message": "Public endpoints: web.",
+            "path": "/spec/components/2/expose"
+          },
+          {
+            "ruleId": "P-PUBLIC-INGRESS",
+            "severity": "deny",
+            "outcome": "pass",
+            "message": "Not applicable: target is not aws."
+          },
+          {
+            "ruleId": "P-REGION-ALLOWED",
+            "severity": "deny",
+            "outcome": "pass",
+            "message": "Not applicable: target is not aws."
+          },
+          {
+            "ruleId": "P-SECRET-LITERAL",
+            "severity": "warn",
+            "outcome": "pass",
+            "message": "Passed."
+          },
+          {
+            "ruleId": "P-SIZE-MAX",
+            "severity": "deny",
+            "outcome": "pass",
+            "message": "Passed."
+          },
+          {
+            "ruleId": "P-SPOT-INTERRUPTION",
+            "severity": "warn",
+            "outcome": "pass",
+            "message": "Not applicable: target is not aws."
+          },
+          {
+            "ruleId": "P-TARGET-KIND-ALLOWED",
+            "severity": "deny",
+            "outcome": "pass",
+            "message": "Passed."
+          },
+          {
+            "ruleId": "P-TRUSTED-BUILD",
+            "severity": "deny",
+            "outcome": "pass",
+            "message": "Passed."
+          },
+          {
+            "ruleId": "P-TTL-MAX",
+            "severity": "deny",
+            "outcome": "pass",
+            "message": "Passed."
+          }
+        ],
+        "scores": {
+          "costPerHourUsd": "0",
+          "estimatedReadySeconds": 32,
+          "isolation": 100,
+          "parity": null
+        }
+      }
+    ],
+    "issues": [],
+    "explanations": [
+      {
+        "subject": "api",
+        "code": "size.auto",
+        "text": "api: size auto → xs (profile minimal-cost)."
+      },
+      {
+        "subject": "db",
+        "code": "isolation.db",
+        "text": "db is reachable only inside the environment (not published)."
+      },
+      {
+        "subject": "db",
+        "code": "size.auto",
+        "text": "db: size auto → xs (profile minimal-cost)."
+      },
+      {
+        "subject": "environment",
+        "code": "cost.local",
+        "text": "Local targets incur no cloud charges."
+      },
+      {
+        "subject": "environment",
+        "code": "isolation.network",
+        "text": "All components run on network cf-notes-preview-2f1db5; only web publishes a port, on 127.0.0.1."
+      },
+      {
+        "subject": "environment",
+        "code": "order",
+        "text": "Deploy order: db → api → web (dependencies first)."
+      },
+      {
+        "subject": "web",
+        "code": "size.auto",
+        "text": "web: size auto → xs (profile minimal-cost)."
+      }
+    ]
+  }
+}

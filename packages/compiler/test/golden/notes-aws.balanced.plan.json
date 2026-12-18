@@ -1,0 +1,906 @@
+{
+  "planDigest": null,
+  "document": {
+    "documentVersion": 1,
+    "compilerVersion": "1.0.0",
+    "catalogVersion": "2026.12.1",
+    "policyVersion": "1.0.0+org.1",
+    "pricingVersion": "aws-ap-south-1.2026-12-09",
+    "inputs": {
+      "organizationId": "0193f6a2-0000-7000-8000-000000000001",
+      "environmentId": "0193f6a2-0000-7000-8000-0000000000e1",
+      "environmentName": "notes-preview",
+      "action": "create",
+      "specDigest": "a5636ff12783fcea6bf5652effbacca00ab109d651b9724171cc2a4287f593d3",
+      "commitSha": "4f2c9e1a7b3d5f60718293a4b5c6d7e8f9012345",
+      "targetId": "0193f6a2-0000-7000-8000-0000000000f3",
+      "targetKind": "aws",
+      "targetConfigVersion": 1,
+      "region": "ap-south-1",
+      "ttlHours": 2,
+      "requestedProfile": "balanced"
+    },
+    "status": "infeasible",
+    "graph": {
+      "nodes": [
+        {
+          "id": "api",
+          "label": "api",
+          "type": "container-service",
+          "expose": "internal",
+          "size": "s",
+          "port": 8080
+        },
+        {
+          "id": "db",
+          "label": "db",
+          "type": "postgres",
+          "expose": "internal",
+          "size": "s",
+          "port": 5432
+        },
+        {
+          "id": "web",
+          "label": "web",
+          "type": "container-service",
+          "expose": "public",
+          "size": "s",
+          "port": 3000
+        }
+      ],
+      "edges": [
+        {
+          "from": "api",
+          "to": "db",
+          "kinds": ["dependsOn", "reference"],
+          "vias": ["DATABASE_URL"]
+        },
+        {
+          "from": "web",
+          "to": "api",
+          "kinds": ["dependsOn", "reference"],
+          "vias": ["API_URL"]
+        }
+      ]
+    },
+    "order": ["db", "api", "web"],
+    "selected": {
+      "profile": "balanced",
+      "feasible": false,
+      "infeasibleReasons": ["P-COST-HOURLY-MAX"],
+      "resolvedSizes": {
+        "api": "s",
+        "db": "s",
+        "web": "s"
+      },
+      "aws": {
+        "capacityProvider": "FARGATE",
+        "taskCpu": 2048,
+        "taskMemory": 4096
+      },
+      "ir": {
+        "target": {
+          "kind": "aws",
+          "name": "aws-sandbox",
+          "region": "ap-south-1"
+        },
+        "naming": {
+          "prefix": "cf-notes-preview-2f1db5",
+          "envShort": "2f1db5"
+        },
+        "labels": {
+          "cloudforge.catalog": "2026.12.1",
+          "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+          "cloudforge.managed": "true",
+          "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+        },
+        "moduleInstances": [
+          {
+            "instance": "env",
+            "moduleId": "aws-env-base",
+            "moduleVersion": "1.0.0",
+            "component": null,
+            "inputs": {
+              "name_prefix": "cf-notes-preview-2f1db5",
+              "vpc_id": "vpc-0123456789abcdef0",
+              "public_ports": {
+                "web": 3000
+              },
+              "ingress_cidrs": ["203.0.113.4/32"],
+              "allow_public_internet": false,
+              "log_retention_days": 3,
+              "tags": {
+                "cloudforge.catalog": "2026.12.1",
+                "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+                "cloudforge.managed": "true",
+                "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+              }
+            }
+          },
+          {
+            "instance": "task",
+            "moduleId": "aws-ecs-env-task",
+            "moduleVersion": "1.0.0",
+            "component": null,
+            "inputs": {
+              "name_prefix": "cf-notes-preview-2f1db5",
+              "cluster_arn": "arn:aws:ecs:ap-south-1:111111111111:cluster/cf",
+              "subnet_ids": ["subnet-01234567", "subnet-89abcdef"],
+              "security_group_id": {
+                "$moduleOutput": "env.security_group_id"
+              },
+              "execution_role_arn": "arn:aws:iam::111111111111:role/cf-execution",
+              "task_cpu": 2048,
+              "task_memory": 4096,
+              "capacity_provider": "FARGATE",
+              "region": "ap-south-1",
+              "log_group_name": {
+                "$moduleOutput": "env.log_group_name"
+              },
+              "tags": {
+                "cloudforge.catalog": "2026.12.1",
+                "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+                "cloudforge.managed": "true",
+                "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+              },
+              "containers": [
+                {
+                  "name": "db",
+                  "image": {
+                    "$postgresImage": "db"
+                  },
+                  "cpu": 512,
+                  "memory": 1024,
+                  "port": 5432,
+                  "environment": {
+                    "POSTGRES_DB": "notes",
+                    "POSTGRES_USER": "notes"
+                  },
+                  "secrets": [
+                    {
+                      "name": "POSTGRES_PASSWORD",
+                      "secretKey": "env:pg-db-password"
+                    }
+                  ],
+                  "health": {
+                    "kind": "postgres",
+                    "path": "",
+                    "interval": 5,
+                    "timeout": 3,
+                    "start_period": 20
+                  },
+                  "depends_on": []
+                },
+                {
+                  "name": "api",
+                  "image": {
+                    "$buildRef": "api"
+                  },
+                  "cpu": 512,
+                  "memory": 1024,
+                  "port": 8080,
+                  "environment": {},
+                  "secrets": [
+                    {
+                      "name": "DATABASE_URL",
+                      "secretKey": "env:conn-api-DATABASE_URL"
+                    }
+                  ],
+                  "health": {
+                    "kind": "http",
+                    "path": "/healthz",
+                    "interval": 5,
+                    "timeout": 3,
+                    "start_period": 20
+                  },
+                  "depends_on": ["db"]
+                },
+                {
+                  "name": "web",
+                  "image": {
+                    "$buildRef": "web"
+                  },
+                  "cpu": 512,
+                  "memory": 1024,
+                  "port": 3000,
+                  "environment": {
+                    "API_URL": "http://localhost:8080"
+                  },
+                  "secrets": [],
+                  "health": {
+                    "kind": "http",
+                    "path": "/",
+                    "interval": 5,
+                    "timeout": 3,
+                    "start_period": 20
+                  },
+                  "depends_on": ["api"]
+                }
+              ]
+            }
+          }
+        ],
+        "resources": [
+          {
+            "address": "module.env.aws_cloudwatch_log_group.this",
+            "type": "aws_cloudwatch_log_group",
+            "moduleInstance": "env",
+            "moduleId": "aws-env-base",
+            "moduleVersion": "1.0.0",
+            "component": null,
+            "expectedAction": "create",
+            "replaceAllowed": false
+          },
+          {
+            "address": "module.env.aws_security_group.this",
+            "type": "aws_security_group",
+            "moduleInstance": "env",
+            "moduleId": "aws-env-base",
+            "moduleVersion": "1.0.0",
+            "component": null,
+            "expectedAction": "create",
+            "replaceAllowed": false
+          },
+          {
+            "address": "module.env.aws_vpc_security_group_egress_rule.all",
+            "type": "aws_vpc_security_group_egress_rule",
+            "moduleInstance": "env",
+            "moduleId": "aws-env-base",
+            "moduleVersion": "1.0.0",
+            "component": null,
+            "expectedAction": "create",
+            "replaceAllowed": false
+          },
+          {
+            "address": "module.env.aws_vpc_security_group_ingress_rule.public",
+            "type": "aws_vpc_security_group_ingress_rule",
+            "moduleInstance": "env",
+            "moduleId": "aws-env-base",
+            "moduleVersion": "1.0.0",
+            "component": null,
+            "expectedAction": "create",
+            "replaceAllowed": false,
+            "forEachKeys": ["web|203.0.113.4/32"]
+          },
+          {
+            "address": "module.task.aws_ecs_service.this",
+            "type": "aws_ecs_service",
+            "moduleInstance": "task",
+            "moduleId": "aws-ecs-env-task",
+            "moduleVersion": "1.0.0",
+            "component": null,
+            "expectedAction": "create",
+            "replaceAllowed": false
+          },
+          {
+            "address": "module.task.aws_ecs_task_definition.this",
+            "type": "aws_ecs_task_definition",
+            "moduleInstance": "task",
+            "moduleId": "aws-ecs-env-task",
+            "moduleVersion": "1.0.0",
+            "component": null,
+            "expectedAction": "create",
+            "replaceAllowed": true
+          }
+        ],
+        "secretsToMaterialize": [
+          {
+            "secretKey": "env:pg-db-password",
+            "kind": "generated",
+            "name": "pg-db-password"
+          }
+        ]
+      },
+      "cost": {
+        "status": "provisional",
+        "hourlyUsd": "0.132566",
+        "totalUsd": "0.3371",
+        "oneTimeUsd": "0.072",
+        "lineItems": [
+          {
+            "resource": "fargate",
+            "dimension": "vcpu",
+            "quantity": "2",
+            "unit": "vCPU-hour",
+            "rateUsd": "0.048576",
+            "hourlyUsd": "0.097152",
+            "verified": false
+          },
+          {
+            "resource": "fargate",
+            "dimension": "memory",
+            "quantity": "4",
+            "unit": "GB-hour",
+            "rateUsd": "0.005335",
+            "hourlyUsd": "0.02134",
+            "verified": false
+          },
+          {
+            "resource": "public_ipv4",
+            "dimension": "address",
+            "quantity": "1",
+            "unit": "hour",
+            "rateUsd": "0.005",
+            "hourlyUsd": "0.005",
+            "verified": true
+          },
+          {
+            "resource": "cloudwatch_logs",
+            "dimension": "ingestion",
+            "quantity": "0.015",
+            "unit": "GB-hour",
+            "rateUsd": "0.6",
+            "hourlyUsd": "0.009",
+            "verified": false
+          },
+          {
+            "resource": "ecr",
+            "dimension": "storage",
+            "quantity": "0.45",
+            "unit": "GB-hour",
+            "rateUsd": "0.000164",
+            "hourlyUsd": "0.000074",
+            "verified": false
+          },
+          {
+            "resource": "codebuild",
+            "dimension": "build",
+            "quantity": "12",
+            "unit": "minute",
+            "rateUsd": "0.006",
+            "hourlyUsd": "0",
+            "verified": false
+          }
+        ],
+        "assumptions": [
+          "Task size 2 vCPU and 4 GB on FARGATE.",
+          "Containers: 3. Built images: 3.",
+          "Assumption logs_gb_per_container_hour = 0.005.",
+          "Assumption image_gb = 0.15.",
+          "Assumption build_minutes_per_image = 4.",
+          "Assumption hours_per_month = 730.",
+          "Estimates are not bills. Rates marked unverified are provisional."
+        ],
+        "pricingVersion": "aws-ap-south-1.2026-12-09"
+      },
+      "policy": [
+        {
+          "ruleId": "P-COST-HOURLY-MAX",
+          "severity": "deny",
+          "outcome": "deny",
+          "message": "Estimated $0.132566/h exceeds the limit $0.1/h."
+        },
+        {
+          "ruleId": "P-COST-KNOWN",
+          "severity": "deny",
+          "outcome": "pass",
+          "message": "Passed."
+        },
+        {
+          "ruleId": "P-COST-PROVISIONAL",
+          "severity": "warn",
+          "outcome": "warn",
+          "message": "Some rates are provisional (not verified for ap-south-1)."
+        },
+        {
+          "ruleId": "P-COST-TOTAL-MAX",
+          "severity": "deny",
+          "outcome": "pass",
+          "message": "Passed."
+        },
+        {
+          "ruleId": "P-DB-NOT-PUBLIC",
+          "severity": "deny",
+          "outcome": "pass",
+          "message": "Passed."
+        },
+        {
+          "ruleId": "P-IMAGE-ALLOWLIST",
+          "severity": "deny",
+          "outcome": "pass",
+          "message": "Passed."
+        },
+        {
+          "ruleId": "P-PUBLIC-EXPOSURE",
+          "severity": "warn",
+          "outcome": "warn",
+          "message": "Public endpoints: web.",
+          "path": "/spec/components/2/expose"
+        },
+        {
+          "ruleId": "P-PUBLIC-INGRESS",
+          "severity": "deny",
+          "outcome": "pass",
+          "message": "Passed."
+        },
+        {
+          "ruleId": "P-REGION-ALLOWED",
+          "severity": "deny",
+          "outcome": "pass",
+          "message": "Passed."
+        },
+        {
+          "ruleId": "P-SECRET-LITERAL",
+          "severity": "warn",
+          "outcome": "pass",
+          "message": "Passed."
+        },
+        {
+          "ruleId": "P-SIZE-MAX",
+          "severity": "deny",
+          "outcome": "pass",
+          "message": "Passed."
+        },
+        {
+          "ruleId": "P-SPOT-INTERRUPTION",
+          "severity": "warn",
+          "outcome": "pass",
+          "message": "Passed."
+        },
+        {
+          "ruleId": "P-TARGET-KIND-ALLOWED",
+          "severity": "deny",
+          "outcome": "pass",
+          "message": "Passed."
+        },
+        {
+          "ruleId": "P-TRUSTED-BUILD",
+          "severity": "deny",
+          "outcome": "pass",
+          "message": "Passed."
+        },
+        {
+          "ruleId": "P-TTL-MAX",
+          "severity": "deny",
+          "outcome": "pass",
+          "message": "Passed."
+        }
+      ],
+      "scores": {
+        "costPerHourUsd": "0.132566",
+        "estimatedReadySeconds": 80,
+        "isolation": 100,
+        "parity": null
+      }
+    },
+    "alternatives": [
+      {
+        "profile": "minimal-cost",
+        "feasible": true,
+        "infeasibleReasons": [],
+        "resolvedSizes": {
+          "api": "xs",
+          "db": "xs",
+          "web": "xs"
+        },
+        "aws": {
+          "capacityProvider": "FARGATE_SPOT",
+          "taskCpu": 1024,
+          "taskMemory": 2048
+        },
+        "ir": {
+          "target": {
+            "kind": "aws",
+            "name": "aws-sandbox",
+            "region": "ap-south-1"
+          },
+          "naming": {
+            "prefix": "cf-notes-preview-2f1db5",
+            "envShort": "2f1db5"
+          },
+          "labels": {
+            "cloudforge.catalog": "2026.12.1",
+            "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+            "cloudforge.managed": "true",
+            "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+          },
+          "moduleInstances": [
+            {
+              "instance": "env",
+              "moduleId": "aws-env-base",
+              "moduleVersion": "1.0.0",
+              "component": null,
+              "inputs": {
+                "name_prefix": "cf-notes-preview-2f1db5",
+                "vpc_id": "vpc-0123456789abcdef0",
+                "public_ports": {
+                  "web": 3000
+                },
+                "ingress_cidrs": ["203.0.113.4/32"],
+                "allow_public_internet": false,
+                "log_retention_days": 3,
+                "tags": {
+                  "cloudforge.catalog": "2026.12.1",
+                  "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+                  "cloudforge.managed": "true",
+                  "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+                }
+              }
+            },
+            {
+              "instance": "task",
+              "moduleId": "aws-ecs-env-task",
+              "moduleVersion": "1.0.0",
+              "component": null,
+              "inputs": {
+                "name_prefix": "cf-notes-preview-2f1db5",
+                "cluster_arn": "arn:aws:ecs:ap-south-1:111111111111:cluster/cf",
+                "subnet_ids": ["subnet-01234567", "subnet-89abcdef"],
+                "security_group_id": {
+                  "$moduleOutput": "env.security_group_id"
+                },
+                "execution_role_arn": "arn:aws:iam::111111111111:role/cf-execution",
+                "task_cpu": 1024,
+                "task_memory": 2048,
+                "capacity_provider": "FARGATE_SPOT",
+                "region": "ap-south-1",
+                "log_group_name": {
+                  "$moduleOutput": "env.log_group_name"
+                },
+                "tags": {
+                  "cloudforge.catalog": "2026.12.1",
+                  "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+                  "cloudforge.managed": "true",
+                  "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+                },
+                "containers": [
+                  {
+                    "name": "db",
+                    "image": {
+                      "$postgresImage": "db"
+                    },
+                    "cpu": 256,
+                    "memory": 512,
+                    "port": 5432,
+                    "environment": {
+                      "POSTGRES_DB": "notes",
+                      "POSTGRES_USER": "notes"
+                    },
+                    "secrets": [
+                      {
+                        "name": "POSTGRES_PASSWORD",
+                        "secretKey": "env:pg-db-password"
+                      }
+                    ],
+                    "health": {
+                      "kind": "postgres",
+                      "path": "",
+                      "interval": 5,
+                      "timeout": 3,
+                      "start_period": 20
+                    },
+                    "depends_on": []
+                  },
+                  {
+                    "name": "api",
+                    "image": {
+                      "$buildRef": "api"
+                    },
+                    "cpu": 256,
+                    "memory": 512,
+                    "port": 8080,
+                    "environment": {},
+                    "secrets": [
+                      {
+                        "name": "DATABASE_URL",
+                        "secretKey": "env:conn-api-DATABASE_URL"
+                      }
+                    ],
+                    "health": {
+                      "kind": "http",
+                      "path": "/healthz",
+                      "interval": 5,
+                      "timeout": 3,
+                      "start_period": 20
+                    },
+                    "depends_on": ["db"]
+                  },
+                  {
+                    "name": "web",
+                    "image": {
+                      "$buildRef": "web"
+                    },
+                    "cpu": 256,
+                    "memory": 512,
+                    "port": 3000,
+                    "environment": {
+                      "API_URL": "http://localhost:8080"
+                    },
+                    "secrets": [],
+                    "health": {
+                      "kind": "http",
+                      "path": "/",
+                      "interval": 5,
+                      "timeout": 3,
+                      "start_period": 20
+                    },
+                    "depends_on": ["api"]
+                  }
+                ]
+              }
+            }
+          ],
+          "resources": [
+            {
+              "address": "module.env.aws_cloudwatch_log_group.this",
+              "type": "aws_cloudwatch_log_group",
+              "moduleInstance": "env",
+              "moduleId": "aws-env-base",
+              "moduleVersion": "1.0.0",
+              "component": null,
+              "expectedAction": "create",
+              "replaceAllowed": false
+            },
+            {
+              "address": "module.env.aws_security_group.this",
+              "type": "aws_security_group",
+              "moduleInstance": "env",
+              "moduleId": "aws-env-base",
+              "moduleVersion": "1.0.0",
+              "component": null,
+              "expectedAction": "create",
+              "replaceAllowed": false
+            },
+            {
+              "address": "module.env.aws_vpc_security_group_egress_rule.all",
+              "type": "aws_vpc_security_group_egress_rule",
+              "moduleInstance": "env",
+              "moduleId": "aws-env-base",
+              "moduleVersion": "1.0.0",
+              "component": null,
+              "expectedAction": "create",
+              "replaceAllowed": false
+            },
+            {
+              "address": "module.env.aws_vpc_security_group_ingress_rule.public",
+              "type": "aws_vpc_security_group_ingress_rule",
+              "moduleInstance": "env",
+              "moduleId": "aws-env-base",
+              "moduleVersion": "1.0.0",
+              "component": null,
+              "expectedAction": "create",
+              "replaceAllowed": false,
+              "forEachKeys": ["web|203.0.113.4/32"]
+            },
+            {
+              "address": "module.task.aws_ecs_service.this",
+              "type": "aws_ecs_service",
+              "moduleInstance": "task",
+              "moduleId": "aws-ecs-env-task",
+              "moduleVersion": "1.0.0",
+              "component": null,
+              "expectedAction": "create",
+              "replaceAllowed": false
+            },
+            {
+              "address": "module.task.aws_ecs_task_definition.this",
+              "type": "aws_ecs_task_definition",
+              "moduleInstance": "task",
+              "moduleId": "aws-ecs-env-task",
+              "moduleVersion": "1.0.0",
+              "component": null,
+              "expectedAction": "create",
+              "replaceAllowed": true
+            }
+          ],
+          "secretsToMaterialize": [
+            {
+              "secretKey": "env:pg-db-password",
+              "kind": "generated",
+              "name": "pg-db-password"
+            }
+          ]
+        },
+        "cost": {
+          "status": "provisional",
+          "hourlyUsd": "0.043698",
+          "totalUsd": "0.1594",
+          "oneTimeUsd": "0.072",
+          "lineItems": [
+            {
+              "resource": "fargate",
+              "dimension": "vcpu",
+              "quantity": "1",
+              "unit": "vCPU-hour",
+              "rateUsd": "0.024288",
+              "hourlyUsd": "0.024288",
+              "verified": false
+            },
+            {
+              "resource": "fargate",
+              "dimension": "memory",
+              "quantity": "2",
+              "unit": "GB-hour",
+              "rateUsd": "0.002668",
+              "hourlyUsd": "0.005336",
+              "verified": false
+            },
+            {
+              "resource": "public_ipv4",
+              "dimension": "address",
+              "quantity": "1",
+              "unit": "hour",
+              "rateUsd": "0.005",
+              "hourlyUsd": "0.005",
+              "verified": true
+            },
+            {
+              "resource": "cloudwatch_logs",
+              "dimension": "ingestion",
+              "quantity": "0.015",
+              "unit": "GB-hour",
+              "rateUsd": "0.6",
+              "hourlyUsd": "0.009",
+              "verified": false
+            },
+            {
+              "resource": "ecr",
+              "dimension": "storage",
+              "quantity": "0.45",
+              "unit": "GB-hour",
+              "rateUsd": "0.000164",
+              "hourlyUsd": "0.000074",
+              "verified": false
+            },
+            {
+              "resource": "codebuild",
+              "dimension": "build",
+              "quantity": "12",
+              "unit": "minute",
+              "rateUsd": "0.006",
+              "hourlyUsd": "0",
+              "verified": false
+            }
+          ],
+          "assumptions": [
+            "Task size 1 vCPU and 2 GB on FARGATE_SPOT.",
+            "Containers: 3. Built images: 3.",
+            "Assumption logs_gb_per_container_hour = 0.005.",
+            "Assumption image_gb = 0.15.",
+            "Assumption build_minutes_per_image = 4.",
+            "Assumption hours_per_month = 730.",
+            "Estimates are not bills. Rates marked unverified are provisional."
+          ],
+          "pricingVersion": "aws-ap-south-1.2026-12-09"
+        },
+        "policy": [
+          {
+            "ruleId": "P-COST-HOURLY-MAX",
+            "severity": "deny",
+            "outcome": "pass",
+            "message": "Passed."
+          },
+          {
+            "ruleId": "P-COST-KNOWN",
+            "severity": "deny",
+            "outcome": "pass",
+            "message": "Passed."
+          },
+          {
+            "ruleId": "P-COST-PROVISIONAL",
+            "severity": "warn",
+            "outcome": "warn",
+            "message": "Some rates are provisional (not verified for ap-south-1)."
+          },
+          {
+            "ruleId": "P-COST-TOTAL-MAX",
+            "severity": "deny",
+            "outcome": "pass",
+            "message": "Passed."
+          },
+          {
+            "ruleId": "P-DB-NOT-PUBLIC",
+            "severity": "deny",
+            "outcome": "pass",
+            "message": "Passed."
+          },
+          {
+            "ruleId": "P-IMAGE-ALLOWLIST",
+            "severity": "deny",
+            "outcome": "pass",
+            "message": "Passed."
+          },
+          {
+            "ruleId": "P-PUBLIC-EXPOSURE",
+            "severity": "warn",
+            "outcome": "warn",
+            "message": "Public endpoints: web.",
+            "path": "/spec/components/2/expose"
+          },
+          {
+            "ruleId": "P-PUBLIC-INGRESS",
+            "severity": "deny",
+            "outcome": "pass",
+            "message": "Passed."
+          },
+          {
+            "ruleId": "P-REGION-ALLOWED",
+            "severity": "deny",
+            "outcome": "pass",
+            "message": "Passed."
+          },
+          {
+            "ruleId": "P-SECRET-LITERAL",
+            "severity": "warn",
+            "outcome": "pass",
+            "message": "Passed."
+          },
+          {
+            "ruleId": "P-SIZE-MAX",
+            "severity": "deny",
+            "outcome": "pass",
+            "message": "Passed."
+          },
+          {
+            "ruleId": "P-SPOT-INTERRUPTION",
+            "severity": "warn",
+            "outcome": "warn",
+            "message": "Fargate Spot tasks can be interrupted."
+          },
+          {
+            "ruleId": "P-TARGET-KIND-ALLOWED",
+            "severity": "deny",
+            "outcome": "pass",
+            "message": "Passed."
+          },
+          {
+            "ruleId": "P-TRUSTED-BUILD",
+            "severity": "deny",
+            "outcome": "pass",
+            "message": "Passed."
+          },
+          {
+            "ruleId": "P-TTL-MAX",
+            "severity": "deny",
+            "outcome": "pass",
+            "message": "Passed."
+          }
+        ],
+        "scores": {
+          "costPerHourUsd": "0.043698",
+          "estimatedReadySeconds": 100,
+          "isolation": 100,
+          "parity": null
+        }
+      }
+    ],
+    "issues": [],
+    "explanations": [
+      {
+        "subject": "api",
+        "code": "size.auto",
+        "text": "api: size auto → s (profile balanced)."
+      },
+      {
+        "subject": "db",
+        "code": "isolation.db",
+        "text": "db is reachable only inside the environment (not published)."
+      },
+      {
+        "subject": "db",
+        "code": "size.auto",
+        "text": "db: size auto → s (profile balanced)."
+      },
+      {
+        "subject": "environment",
+        "code": "cost.provisional",
+        "text": "Some AWS rates are provisional (not verified for ap-south-1)."
+      },
+      {
+        "subject": "environment",
+        "code": "isolation.network",
+        "text": "All components run in one Fargate task of environment cf-notes-preview-2f1db5; public ports accept only the CIDRs allowed by the target."
+      },
+      {
+        "subject": "environment",
+        "code": "order",
+        "text": "Deploy order: db → api → web (dependencies first)."
+      },
+      {
+        "subject": "web",
+        "code": "size.auto",
+        "text": "web: size auto → s (profile balanced)."
+      }
+    ]
+  }
+}
