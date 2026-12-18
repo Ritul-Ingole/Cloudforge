@@ -181,3 +181,5 @@ export {
   MAX_OVERRIDE_ENV_ENTRIES,
 } from './component-overrides.js';
 export type { ComponentOverridesDoc } from './component-overrides.js';
+export { PricingCatalogSchema, PricingRateSchema } from './pricing.js';
+export type { PricingCatalog, PricingRate } from './pricing.js';

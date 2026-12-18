@@ -1,0 +1,10 @@
+{
+  "version": "local.2026-12-09",
+  "currency": "USD",
+  "targetKind": "local",
+  "region": null,
+  "retrievedAt": "2026-12-09",
+  "source": "Local targets have no cloud charges.",
+  "rates": {},
+  "assumptions": {}
+}

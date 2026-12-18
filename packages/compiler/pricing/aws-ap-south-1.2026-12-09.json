@@ -1,0 +1,40 @@
+{
+  "version": "aws-ap-south-1.2026-12-09",
+  "currency": "USD",
+  "targetKind": "aws",
+  "region": "ap-south-1",
+  "retrievedAt": "2026-12-09",
+  "source": "See per-rate basis. Refresh: docs/operations/COST_MODEL.md §6",
+  "rates": {
+    "fargate.vcpu_hour": {
+      "usd": "0.048576",
+      "verified": false,
+      "basis": "us-east-1 Linux/x86 0.04048 ×1.20 contingency (ap-south-1 not verified)"
+    },
+    "fargate.gb_hour": { "usd": "0.005335", "verified": false, "basis": "us-east-1 0.004445 ×1.20" },
+    "fargate_spot.vcpu_hour": {
+      "usd": "0.024288",
+      "verified": false,
+      "basis": "assumes 50% Spot discount on the provisional on-demand rate"
+    },
+    "fargate_spot.gb_hour": { "usd": "0.002668", "verified": false, "basis": "assumes 50% Spot discount" },
+    "public_ipv4.hour": {
+      "usd": "0.005",
+      "verified": true,
+      "basis": "AWS public IPv4 charge, all regions, effective 2024-02-01"
+    },
+    "cloudwatch_logs.ingest_gb": { "usd": "0.60", "verified": false, "basis": "us-east-1 0.50 ×1.20" },
+    "ecr.storage_gb_month": { "usd": "0.12", "verified": false, "basis": "us-east-1 0.10 ×1.20" },
+    "codebuild.small_minute": {
+      "usd": "0.006",
+      "verified": false,
+      "basis": "us-east-1 general1.small 0.005 ×1.20; free tier (100 min/month) not deducted"
+    }
+  },
+  "assumptions": {
+    "logs_gb_per_container_hour": "0.005",
+    "image_gb": "0.15",
+    "build_minutes_per_image": "4",
+    "hours_per_month": "730"
+  }
+}

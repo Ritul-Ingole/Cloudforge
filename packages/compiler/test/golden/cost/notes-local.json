@@ -1,0 +1,9 @@
+{
+  "status": "exact",
+  "hourlyUsd": "0",
+  "totalUsd": "0",
+  "oneTimeUsd": "0",
+  "lineItems": [],
+  "assumptions": ["Local targets incur no cloud charges."],
+  "pricingVersion": "local.2026-12-09"
+}

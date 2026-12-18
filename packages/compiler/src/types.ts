@@ -1,12 +1,6 @@
-import type { OrgPolicySettings, TargetConfig, TargetKind } from '@cloudforge/contracts';
+import type { OrgPolicySettings, PricingCatalog, TargetConfig, TargetKind } from '@cloudforge/contracts';
 import type { NormalizedSpec } from '@cloudforge/spec';
 import type { ModuleCatalog } from './catalog/types.js';
-
-/**
- * Placeholder for the pricing catalog. Replaced by the PricingCatalog type from
- * @cloudforge/contracts in CF-037.
- */
-export type PricingCatalog = { readonly version: string };
 
 /**
  * Everything `compile()` needs. Parsing and normalization of the spec happen before compilation.

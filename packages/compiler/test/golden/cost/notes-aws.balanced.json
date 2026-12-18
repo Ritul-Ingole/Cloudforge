@@ -1,0 +1,72 @@
+{
+  "status": "provisional",
+  "hourlyUsd": "0.132566",
+  "totalUsd": "0.3371",
+  "oneTimeUsd": "0.072",
+  "lineItems": [
+    {
+      "resource": "fargate",
+      "dimension": "vcpu",
+      "quantity": "2",
+      "unit": "vCPU-hour",
+      "rateUsd": "0.048576",
+      "hourlyUsd": "0.097152",
+      "verified": false
+    },
+    {
+      "resource": "fargate",
+      "dimension": "memory",
+      "quantity": "4",
+      "unit": "GB-hour",
+      "rateUsd": "0.005335",
+      "hourlyUsd": "0.02134",
+      "verified": false
+    },
+    {
+      "resource": "public_ipv4",
+      "dimension": "address",
+      "quantity": "1",
+      "unit": "hour",
+      "rateUsd": "0.005",
+      "hourlyUsd": "0.005",
+      "verified": true
+    },
+    {
+      "resource": "cloudwatch_logs",
+      "dimension": "ingestion",
+      "quantity": "0.015",
+      "unit": "GB-hour",
+      "rateUsd": "0.6",
+      "hourlyUsd": "0.009",
+      "verified": false
+    },
+    {
+      "resource": "ecr",
+      "dimension": "storage",
+      "quantity": "0.45",
+      "unit": "GB-hour",
+      "rateUsd": "0.000164",
+      "hourlyUsd": "0.000074",
+      "verified": false
+    },
+    {
+      "resource": "codebuild",
+      "dimension": "build",
+      "quantity": "12",
+      "unit": "minute",
+      "rateUsd": "0.006",
+      "hourlyUsd": "0",
+      "verified": false
+    }
+  ],
+  "assumptions": [
+    "Task size 2 vCPU and 4 GB on FARGATE.",
+    "Containers: 3. Built images: 3.",
+    "Assumption logs_gb_per_container_hour = 0.005.",
+    "Assumption image_gb = 0.15.",
+    "Assumption build_minutes_per_image = 4.",
+    "Assumption hours_per_month = 730.",
+    "Estimates are not bills. Rates marked unverified are provisional."
+  ],
+  "pricingVersion": "aws-ap-south-1.2026-12-09"
+}
