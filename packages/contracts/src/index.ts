@@ -1,3 +1,10 @@
+export {
+  CHANGE_ACTIONS,
+  ConformanceReportSchema,
+  ExecutionChangeSummarySchema,
+  NormalizedChangeSchema,
+} from './execution.js';
+export type { ConformanceReport, ExecutionChangeSummary, NormalizedChange } from './execution.js';
 export { ERROR_CODES, ERROR_CODE_LIST, FAILURE_CODES, ErrorEnvelopeSchema } from './errors.js';
 export type { ErrorCode, ErrorEnvelope, FailureClassOrNull, FailureCode } from './errors.js';
 export {

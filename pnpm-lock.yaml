@@ -331,6 +331,22 @@ importers:
         specifier: 7.10.1
         version: 7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
 
+  packages/provisioner:
+    dependencies:
+      '@cloudforge/compiler':
+        specifier: workspace:*
+        version: link:../compiler
+      '@cloudforge/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@cloudforge/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@cloudforge/spec':
+        specifier: workspace:*
+        version: link:../spec
+
   packages/queue:
     dependencies:
       '@aws-sdk/client-sqs':
