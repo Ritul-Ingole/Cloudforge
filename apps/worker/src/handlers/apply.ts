@@ -3,7 +3,7 @@ import type { ApplyVerification } from '@cloudforge/application';
 import type { Candidate, PlanDocument } from '@cloudforge/compiler';
 import { ExecutionChangeSummarySchema, TargetConfigSchema } from '@cloudforge/contracts';
 import type { Endpoint, FailureCode } from '@cloudforge/contracts';
-import { AppError, sanitizeText } from '@cloudforge/core';
+import { sanitizeText } from '@cloudforge/core';
 import { fencedUpdateOperation } from '@cloudforge/db';
 import type { TxDb } from '@cloudforge/db';
 import { AdapterError, AdapterProcessCrash } from '@cloudforge/provisioner';
@@ -16,6 +16,7 @@ import type {
 import type { HandlerContext, HandlerOutcome, OperationHandler } from '../consumer/context.js';
 import { phaseRank } from '../consumer/outcome.js';
 import { applyLimitOf, targetSemaphore } from '../consumer/target-semaphore.js';
+import { finalizeApplied, observedInputs } from './finalize.js';
 
 /** What an apply stores as its operation result. */
 export type ApplyResult = { environmentId: string; endpoints: Endpoint[]; resourceCount: number };
@@ -187,20 +188,9 @@ export const applyHandler: OperationHandler = async (ctx) => {
     (observed: { resources: ObservedResource[] } | null) =>
     async (tx: TxDb): Promise<void> => {
       if (observed === null) return;
-      const componentOf = new Map(candidate.ir.resources.map((r) => [r.address, r.component]));
-      await tx.forOrg(orgId).resources.syncObserved(
-        environmentId,
-        observed.resources
-          .filter((r) => r.present && r.address !== null)
-          .map((r) => ({
-            address: r.address ?? '',
-            resourceType: r.type,
-            component: componentOf.get(r.address ?? '') ?? null,
-            providerId: r.providerId,
-            attributes: r.attributes,
-          })),
-        ctx.clock.now(),
-      );
+      await tx
+        .forOrg(orgId)
+        .resources.syncObserved(environmentId, observedInputs(candidate, observed), ctx.clock.now());
     };
 
   if (!provisioned) {
@@ -340,31 +330,17 @@ export const applyHandler: OperationHandler = async (ctx) => {
     endpoints: final.endpoints,
     resourceCount: final.resources.filter((r) => r.present).length,
   };
-  const store = storeResources(final);
-
   /** The `finalize` transaction. It throws, and the whole outcome rolls back, when the entities moved on. */
-  const finalize = async (tx: TxDb): Promise<void> => {
-    const org = tx.forOrg(orgId);
-    // Lock order: environment, then plan.
-    const env = await org.environments.lock(environmentId);
-    const locked = await org.plans.lock(planId);
-    if (env === null || locked?.status !== 'applying') {
-      throw new AppError('INTERNAL', 'The plan is no longer applying; nothing was finalized.');
-    }
-    await store(tx);
-    await transitions.plan(tx, { organizationId: orgId, planId, to: 'applied', trace });
-    await transitions.environment(tx, {
+  const finalize = (tx: TxDb): Promise<void> =>
+    finalizeApplied(tx, transitions, {
       organizationId: orgId,
       environmentId,
-      to: 'ready',
-      patch: {
-        lastAppliedPlanId: planId,
-        currentCommitSha: locked.commitSha,
-        endpoints: final.endpoints,
-        consecutiveHealthFailures: 0,
-      },
-      event: { operationId: op.id, ...trace },
+      planId,
+      operationId: op.id,
+      trace,
+      resources: observedInputs(candidate, final),
+      endpoints: final.endpoints,
+      observedAt: ctx.clock.now(),
     });
-  };
   return { kind: 'succeeded', result: { ...result }, commit: finalize };
 };

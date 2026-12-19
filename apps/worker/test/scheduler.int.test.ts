@@ -161,7 +161,7 @@ describe('job runner', () => {
     expect(new Set(SCHEDULED_JOBS.map((j) => j.name)).size).toBe(SCHEDULED_JOBS.length);
   });
 
-  it('the registry holds the nine jobs registered so far with the documented intervals', () => {
+  it('the registry holds the eleven jobs registered so far with the documented intervals', () => {
     expect(SCHEDULED_JOBS.map((j) => [j.name, j.intervalMs])).toEqual([
       ['retry-dispatch', 15_000],
       ['lease-reaper', 30_000],
@@ -172,6 +172,8 @@ describe('job runner', () => {
       ['outbox-lag', 30_000],
       ['retention', 3_600_000],
       ['ttl-expiry', 60_000],
+      ['periodic-reconcile', 300_000],
+      ['orphan-scan', 600_000],
     ]);
   });
 

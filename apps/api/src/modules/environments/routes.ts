@@ -1,4 +1,8 @@
-import type { EnvironmentIntentService, EnvironmentService } from '@cloudforge/application';
+import type {
+  EnvironmentIntentService,
+  EnvironmentService,
+  ReconcileRequestService,
+} from '@cloudforge/application';
 import {
   CreateEnvironmentRequestSchema,
   ListEnvironmentEventsQuerySchema,
@@ -10,6 +14,7 @@ import type { Authorizer } from '../../middleware/authorize.js';
 import { deleteEnvironment } from './delete.js';
 import { ExtendEnvironmentRequestSchema, extendEnvironment } from './extend.js';
 import { ForceDestroyRequestSchema, forceDestroyEnvironment } from './force-destroy.js';
+import { reconcileEnvironment } from './reconcile.js';
 import {
   createEnvironment,
   getEnvironment,
@@ -22,6 +27,7 @@ import {
 export function environmentRoutes(
   environments: EnvironmentService,
   intents: EnvironmentIntentService,
+  reconciles: ReconcileRequestService,
   authz: Authorizer,
 ): RouteDef<unknown, unknown>[] {
   return [
@@ -78,6 +84,13 @@ export function environmentRoutes(
       permission: 'environments.extend',
       body: ExtendEnvironmentRequestSchema,
       handler: extendEnvironment(environments, intents, authz),
+    }),
+    route({
+      method: 'post',
+      path: '/v1/orgs/:orgId/environments/:envId/reconcile',
+      permission: 'operations.reconcile',
+      idempotent: true,
+      handler: reconcileEnvironment(reconciles, authz),
     }),
   ] as RouteDef<unknown, unknown>[];
 }

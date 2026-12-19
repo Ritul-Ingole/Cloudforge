@@ -3,33 +3,32 @@ import { phaseRank, UNSAFE_PHASES } from '../src/consumer/outcome.js';
 import { analyzeHandler } from '../src/handlers/analyze.js';
 import { applyHandler } from '../src/handlers/apply.js';
 import { destroyHandler } from '../src/handlers/destroy.js';
-import { noopHandler } from '../src/handlers/noop.js';
 import { prepareHandler } from '../src/handlers/prepare.js';
+import { reconcileHandler } from '../src/handlers/reconcile.js';
 import { createRegistry } from '../src/handlers/registry.js';
 
 describe('handler registry', () => {
-  it('registers the noop handler for the types without a real handler only when NODE_ENV is exactly "test"', () => {
-    const test = createRegistry('test');
-    expect(Object.keys(test).sort()).toEqual(['analyze', 'apply', 'destroy', 'prepare', 'reconcile']);
-    expect(test.apply).toBe(applyHandler);
-    expect(test.destroy).toBe(destroyHandler);
-    expect(test.reconcile).toBe(noopHandler);
+  it('registers a real handler for every type, and the same set in every NODE_ENV', () => {
+    const real = {
+      analyze: analyzeHandler,
+      apply: applyHandler,
+      destroy: destroyHandler,
+      prepare: prepareHandler,
+      reconcile: reconcileHandler,
+    };
+    expect(createRegistry('test')).toEqual(real);
     for (const env of ['development', 'production', 'Test', 'testing', '']) {
-      expect(createRegistry(env)).toEqual({
-        analyze: analyzeHandler,
-        apply: applyHandler,
-        destroy: destroyHandler,
-        prepare: prepareHandler,
-      });
+      expect(createRegistry(env)).toEqual(real);
     }
   });
 
-  it('always registers the real analyze, apply, destroy and prepare handlers', () => {
+  it('always registers the real analyze, apply, destroy, prepare and reconcile handlers', () => {
     for (const env of ['test', 'production']) {
       expect(createRegistry(env).analyze).toBe(analyzeHandler);
       expect(createRegistry(env).apply).toBe(applyHandler);
       expect(createRegistry(env).destroy).toBe(destroyHandler);
       expect(createRegistry(env).prepare).toBe(prepareHandler);
+      expect(createRegistry(env).reconcile).toBe(reconcileHandler);
     }
   });
 });

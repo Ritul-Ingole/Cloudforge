@@ -4,6 +4,7 @@ import {
   createApprovalService,
   createComponentOverridesService,
   createEnvironmentService,
+  createReconcileRequestService,
   createOperationService,
   createPlanService,
   createSpecService,
@@ -168,6 +169,7 @@ export function buildApp(
     approvalTtlMinutes: deps.config.lifecycle.approvalTtlMinutes,
   });
   const operations = createOperationService(deps);
+  const reconciles = createReconcileRequestService(deps);
   const githubWebhooks = createGithubWebhookService({ ...deps, intents: deps.environmentIntents });
 
   const router = express.Router();
@@ -185,7 +187,7 @@ export function buildApp(
       ...projectRoutes(projects, authorizer),
       ...specRoutes(specs, authorizer),
       ...analysisRoutes(analyses, componentOverrides, authorizer),
-      ...environmentRoutes(environments, deps.environmentIntentService, authorizer),
+      ...environmentRoutes(environments, deps.environmentIntentService, reconciles, authorizer),
       ...planRoutes(plans, approvals, authorizer),
       ...approvalRoutes(approvals, authorizer),
       ...operationRoutes(operations, authorizer),

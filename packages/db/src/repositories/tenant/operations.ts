@@ -86,6 +86,14 @@ export function operationsRepository(c: Client, organizationId: string) {
         take: page.take,
       });
     },
+    /** How many operations of `type` the environment has with `status` (every query carries the organization). */
+    countByEnvironment(
+      environmentId: string,
+      type: OperationRow['type'],
+      status: OperationRow['status'],
+    ): Promise<number> {
+      return c.operation.count({ where: { organizationId, environmentId, type, status } });
+    },
     /** Sets the new status only while the operation still has status `from`. Returns the affected row count. */
     async updateStatus(
       id: string,

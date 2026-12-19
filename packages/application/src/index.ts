@@ -31,6 +31,22 @@ export { createSecretService } from './services/secrets.js';
 export type { SecretMeta, SecretService } from './services/secrets.js';
 export { createGithubWebhookService } from './services/github-webhooks.js';
 export type { GithubWebhookResult, GithubWebhookService } from './services/github-webhooks.js';
+export {
+  DEGRADED_AFTER_FAILURES,
+  MAX_RE_DESTROYS,
+  classifyObservation,
+  decideReconcile,
+  hasEnvironmentEdge,
+} from './domain/reconcile-decision.js';
+export type {
+  ObservedRef,
+  Observation,
+  ReconcileDecision,
+  ReconcileDecisionInput,
+  ReconcileReason,
+} from './domain/reconcile-decision.js';
+export { createReconcileRequestService } from './services/reconcile-requests.js';
+export type { ReconcileRequestService } from './services/reconcile-requests.js';
 export { createEnvironmentIntentService } from './services/environment-intents.js';
 export type {
   EnvironmentIntentService,

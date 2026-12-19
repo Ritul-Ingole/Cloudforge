@@ -118,6 +118,28 @@ async function endApplyingEntities(tx: TxDb, svc: TransitionService, op: Operati
 }
 
 /**
+ * A `reconcile` operation that failed for good (its attempts ran out) leaves an environment that an unknown
+ * outcome or a destroy left in `provisioning`, `updating` or `deleting` in `needs_intervention`, with the failure
+ * code as reason. In every other status the environment is left as it is, because the state table has no edge
+ * to `needs_intervention` there (owner decision, pack gap).
+ */
+async function endReconcile(tx: TxDb, svc: TransitionService, op: OperationRow): Promise<void> {
+  if (op.type !== 'reconcile' || op.status !== 'failed' || op.environmentId === null) return;
+  const org = tx.forOrg(op.organizationId);
+  const env = await org.environments.lock(op.environmentId);
+  if (env === null) return;
+  if (env.status !== 'provisioning' && env.status !== 'updating' && env.status !== 'deleting') return;
+  const code = op.failureCode ?? 'INTERNAL_WORKER_ERROR';
+  await svc.environment(tx, {
+    organizationId: op.organizationId,
+    environmentId: env.id,
+    to: 'needs_intervention',
+    patch: { needsInterventionReason: code },
+    event: { operationId: op.id, reason: code, correlationId: op.correlationId, causationId: op.id },
+  });
+}
+
+/**
  * Takes the environment mutex for a `destroy` operation. An environment that is not yet `deleting` moves there
  * first (`pending`, `ready`, `degraded`, `failed` and, for a forced destroy, `needs_intervention` allow it), and
  * the stale `needs_intervention` reason is cleared. Returns the new operation's id.
@@ -172,10 +194,49 @@ export async function onOperationTerminal(tx: TxDb, svc: TransitionService, op: 
   await failOpenAnalysis(tx, op);
   await endPreparingPlan(tx, svc, op);
   await endApplyingEntities(tx, svc, op);
+  await endReconcile(tx, svc, op);
   if (op.environmentId === null) return;
   const org = tx.forOrg(op.organizationId);
   const env = await org.environments.get(op.environmentId);
   if (env === null) return;
+
+  // An apply or destroy with an unknown outcome is resolved by reconcile first, whatever else is pending: the
+  // environment is still `provisioning`, `updating` or `deleting`, and only the observation tells what is true.
+  // A delete intent is served after the reconcile ends (STATE_MACHINES section 6, extended to destroy by CF-054).
+  if (op.status === 'outcome_unknown' && (op.type === 'apply' || op.type === 'destroy')) {
+    if (env.activeOperationId === null) {
+      await svc.claimEnvironmentMutex(tx, {
+        organizationId: env.organizationId,
+        environmentId: env.id,
+        operation: {
+          type: 'reconcile',
+          requestedBy: SYSTEM_INTENT,
+          reason: op.type === 'apply' ? 'outcome_unknown_apply' : 'outcome_unknown_destroy',
+          planId: op.type === 'apply' ? op.planId : null,
+          correlationId: op.correlationId,
+          causationId: op.id,
+        },
+      });
+    }
+    return;
+  }
+
+  // A reconcile that found a destroy unfinished (and fewer than two re-destroys so far) asks for a new destroy.
+  if (
+    op.type === 'reconcile' &&
+    op.status === 'succeeded' &&
+    (op.result as { newOperation?: unknown } | null)?.newOperation === 'destroy' &&
+    env.status === 'deleting' &&
+    env.activeOperationId === null
+  ) {
+    await claimDestroy(tx, svc, env, {
+      requestedBy: env.deleteRequestedBy ?? SYSTEM_INTENT,
+      reason: env.deleteReason,
+      correlationId: op.correlationId,
+      causationId: op.id,
+    });
+    return;
+  }
 
   if (env.deleteRequestedAt !== null && env.status !== 'deleting' && env.status !== 'deleted') {
     if (env.status === 'needs_intervention') return;
@@ -210,18 +271,5 @@ export async function onOperationTerminal(tx: TxDb, svc: TransitionService, op: 
       });
     }
     return;
-  }
-
-  if (op.type === 'apply' && op.status === 'outcome_unknown' && env.activeOperationId === null) {
-    await svc.claimEnvironmentMutex(tx, {
-      organizationId: env.organizationId,
-      environmentId: env.id,
-      operation: {
-        type: 'reconcile',
-        requestedBy: SYSTEM_INTENT,
-        correlationId: op.correlationId,
-        causationId: op.id,
-      },
-    });
   }
 }

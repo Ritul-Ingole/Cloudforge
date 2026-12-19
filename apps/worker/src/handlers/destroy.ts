@@ -1,18 +1,16 @@
 import type { PlanDocument } from '@cloudforge/compiler';
 import { TargetConfigSchema } from '@cloudforge/contracts';
 import type { ExecutionChangeSummary, FailureCode } from '@cloudforge/contracts';
-import { AppError, sanitizeText } from '@cloudforge/core';
+import { sanitizeText } from '@cloudforge/core';
 import type { TxDb } from '@cloudforge/db';
 import { AdapterError, AdapterProcessCrash } from '@cloudforge/provisioner';
 import type { AdapterContext, ProvisionerAdapter, ProvisionerTarget } from '@cloudforge/provisioner';
 import type { HandlerOutcome, OperationHandler } from '../consumer/context.js';
 import { phaseRank } from '../consumer/outcome.js';
+import { finalizeDestroyed } from './finalize.js';
 
 /** What a destroy stores as its operation result. */
 export type DestroyResult = { environmentId: string; deletedResources: number };
-
-/** Plan statuses that a finished destroy supersedes (STATE_MACHINES section 2, `open_plan_id`). */
-const OPEN_PLAN_STATUSES = ['compiled', 'preparing', 'awaiting_approval', 'approved'];
 
 /**
  * The changes that break `X-DESTROY-OWNERSHIP` (POLICY_AND_COST section 4, TERRAFORM_EXECUTION section 11): a
@@ -178,35 +176,13 @@ export const destroyHandler: OperationHandler = async (ctx) => {
   const result: DestroyResult = { environmentId, deletedResources: planned.summary.changes.length };
 
   /** The `finalize` transaction: resources absent, env-scoped secrets removed, open plan superseded, env deleted. */
-  const finalize = async (tx: TxDb): Promise<void> => {
-    const org = tx.forOrg(orgId);
-    // Lock order: environment, then plan.
-    const row = await org.environments.lock(environmentId);
-    if (row === null || row.status !== 'deleting') {
-      throw new AppError('INTERNAL', 'The environment is no longer being deleted; nothing was finalized.');
-    }
-    await org.resources.markAllAbsent(environmentId, ctx.clock.now());
-    for (const name of await org.secrets.listNames(environmentId)) {
-      await org.secrets.delete(environmentId, name);
-    }
-    if (row.openPlanId !== null) {
-      const plan = await org.plans.lock(row.openPlanId);
-      if (plan !== null && OPEN_PLAN_STATUSES.includes(plan.status)) {
-        await transitions.plan(tx, {
-          organizationId: orgId,
-          planId: plan.id,
-          to: 'superseded',
-          reason: 'delete_requested',
-          trace,
-        });
-      }
-    }
-    await transitions.environment(tx, {
+  const finalize = (tx: TxDb): Promise<void> =>
+    finalizeDestroyed(tx, transitions, {
       organizationId: orgId,
       environmentId,
-      to: 'deleted',
-      event: { operationId: op.id, reason: 'destroyed', ...trace },
+      operationId: op.id,
+      trace,
+      observedAt: ctx.clock.now(),
     });
-  };
   return { kind: 'succeeded', result: { ...result }, commit: finalize };
 };
