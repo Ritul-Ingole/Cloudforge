@@ -243,3 +243,5 @@ export type {
   PlanSummaryDto,
   PreparePlanResponse,
 } from './dto/plans.js';
+export { ListOperationsQuerySchema, RetryOperationResponseSchema } from './dto/operations.js';
+export type { ListOperationsQuery, RetryOperationResponse } from './dto/operations.js';

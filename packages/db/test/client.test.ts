@@ -136,11 +136,14 @@ describe('package entry', () => {
       'NIL_ORG_ID',
       'OUTBOX_TOPIC_OPERATIONS',
       'OrgPolicySettingsSchema',
+      'REAP_GRACE_SECONDS',
       'SLOW_RETRY_AFTER_ATTEMPTS',
       'SLOW_RETRY_SECONDS',
       'acquireOperationLease',
       'appendAudit',
+      'claimExpiredLeases',
       'claimOutboxBatch',
+      'claimStuckQueuedOperations',
       'createDb',
       'createLogWriter',
       'createPgListener',
@@ -156,6 +159,10 @@ describe('package entry', () => {
       'markPublished',
       'outboxLagSeconds',
       'recordDomainEvent',
+      'repairStaleOperationMutexes',
+      'repairStalePlanMutexes',
+      'revokeLease',
+      'touchOperation',
     ]);
     expect(db).not.toHaveProperty('PrismaClient');
     expect(db).not.toHaveProperty('Prisma');

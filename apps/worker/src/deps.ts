@@ -50,6 +50,8 @@ export type WorkerDeps = {
   concurrency: number;
   timing: WorkerTiming;
   metrics: WorkerMetrics;
+  /** Random source for backoff jitter; tests pass a fixed one. */
+  random: () => number;
 };
 
 /** `${hostname}:${pid}:${random6}` as in QUEUE_AND_WORKER section 1. */
@@ -83,5 +85,6 @@ export function createDeps(config: Readonly<WorkerConfig>): WorkerDeps {
     concurrency: config.worker.concurrency,
     timing: DEFAULT_TIMING,
     metrics: { poison: 0 },
+    random: Math.random,
   };
 }

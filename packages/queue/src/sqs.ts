@@ -18,12 +18,17 @@ function unavailable(action: string, cause: unknown): QueueError {
   return new QueueError('QUEUE_UNAVAILABLE', `Queue ${action} failed.`, { cause });
 }
 
-/** SQS adapter. It works against ElasticMQ (endpoint set) and AWS SQS (endpoint unset). */
-export function createSqsQueue(cfg: SqsQueueConfig): QueuePort {
-  const client = new SQSClient({
+/** SQS client for ElasticMQ (endpoint set, static local credentials) or AWS SQS (endpoint unset). */
+export function createSqsClient(cfg: { endpoint?: string; region: string }): SQSClient {
+  return new SQSClient({
     region: cfg.region,
     ...(cfg.endpoint ? { endpoint: cfg.endpoint, credentials: LOCAL_CREDENTIALS } : {}),
   });
+}
+
+/** SQS adapter. It works against ElasticMQ (endpoint set) and AWS SQS (endpoint unset). */
+export function createSqsQueue(cfg: SqsQueueConfig): QueuePort {
+  const client = createSqsClient(cfg);
 
   async function call<T>(action: string, run: () => Promise<T>): Promise<T> {
     try {

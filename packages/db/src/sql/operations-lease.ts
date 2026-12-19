@@ -106,3 +106,43 @@ export async function databaseNow(tx: TxDb): Promise<Date> {
   if (row === undefined) throw new Error('The database returned no time.');
   return row.now;
 }
+
+/** An operation whose lease expired. */
+export type ExpiredLease = { id: string; organizationId: string };
+
+/** The reaper waits this long after `lease_expires_at` before it takes an operation. */
+export const REAP_GRACE_SECONDS = 30;
+
+/**
+ * Locks up to `limit` operations that are running (or cancel_requested) and whose lease expired more
+ * than 30 s before `now`, with `FOR UPDATE SKIP LOCKED`. `now` comes from the caller's clock.
+ *
+ * @see docs/specs/QUEUE_AND_WORKER.md#8-reaper-and-consistency-checks
+ */
+export async function claimExpiredLeases(tx: TxDb, now: Date, limit = 20): Promise<ExpiredLease[]> {
+  const rows = await clientOf(tx).$queryRaw<{ id: string; organization_id: string }[]>`
+    SELECT id::text AS id, organization_id::text AS organization_id
+      FROM operations
+     WHERE status IN ('running', 'cancel_requested')
+       AND lease_expires_at < ${now}::timestamptz - make_interval(secs => ${REAP_GRACE_SECONDS})
+     ORDER BY lease_expires_at
+     LIMIT ${limit}
+       FOR UPDATE SKIP LOCKED`;
+  return rows.map((r) => ({ id: r.id, organizationId: r.organization_id }));
+}
+
+/**
+ * Takes the lease away: increments the fencing token, so a zombie worker's fenced writes find no
+ * row, and clears the lease fields. Call it on a row locked by `claimExpiredLeases`.
+ */
+export async function revokeLease(tx: TxDb, key: { id: string; organizationId: string }): Promise<void> {
+  const result = await clientOf(tx).operation.updateMany({
+    where: {
+      id: key.id,
+      organizationId: key.organizationId,
+      status: { in: ['running', 'cancel_requested'] },
+    },
+    data: { fencingToken: { increment: 1 }, leaseOwner: null, leaseExpiresAt: null },
+  });
+  if (result.count !== 1) throw new LeaseLostError();
+}

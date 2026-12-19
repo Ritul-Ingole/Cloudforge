@@ -53,6 +53,9 @@ export {
   PLAN_TRANSITIONS,
   assertTransition,
 } from './domain/state-machines.js';
+export { backoffSeconds, classifyFailure } from './domain/failures.js';
+export { createOperationService } from './services/operations.js';
+export type { OperationService } from './services/operations.js';
 export { createTransitionService } from './services/transitions.js';
 export type {
   EnvironmentPatch,

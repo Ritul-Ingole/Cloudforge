@@ -30,9 +30,12 @@
     "infra:down": "node scripts/infra.mjs down",
     "infra:reset": "node scripts/infra.mjs reset",
     "infra:status": "node scripts/infra.mjs status",
+    "queue:dlq": "tsx --env-file-if-exists=.env scripts/queue-dlq.ts",
     "catalog:digests": "pnpm --filter @cloudforge/compiler catalog:digests"
   },
   "devDependencies": {
+    "@cloudforge/config": "workspace:*",
+    "@cloudforge/queue": "workspace:*",
     "@eslint/js": "10.0.1",
     "@next/eslint-plugin-next": "16.5.1",
     "@types/node": "24.19.4",

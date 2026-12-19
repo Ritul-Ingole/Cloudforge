@@ -1,6 +1,7 @@
 import {
   createApiKeyService,
   createEnvironmentService,
+  createOperationService,
   createPlanService,
   createSpecService,
   createGithubInstallationService,
@@ -48,6 +49,7 @@ import { invitationRoutes } from './modules/invitations/routes.js';
 import { memberRoutes } from './modules/members/routes.js';
 import { metaRoutes } from './modules/meta/routes.js';
 import { orgRoutes } from './modules/orgs/routes.js';
+import { operationRoutes } from './modules/operations/routes.js';
 import { planRoutes } from './modules/plans/routes.js';
 import { policyRoutes } from './modules/policy/routes.js';
 import { secretRoutes } from './modules/secrets/routes.js';
@@ -147,6 +149,7 @@ export function buildApp(
   const specs = createSpecService({ ...deps, tools: deps.analysisTools });
   const environments = createEnvironmentService(deps);
   const plans = createPlanService({ ...deps, provider: deps.repoProvider });
+  const operations = createOperationService(deps);
   const githubWebhooks = createGithubWebhookService({ ...deps, intents: deps.environmentIntents });
 
   const router = express.Router();
@@ -165,6 +168,7 @@ export function buildApp(
       ...specRoutes(specs, authorizer),
       ...environmentRoutes(environments, authorizer),
       ...planRoutes(plans, authorizer),
+      ...operationRoutes(operations, authorizer),
       ...sessionRoutes(deps, sessions),
       ...orgRoutes(orgs),
       ...memberRoutes(members, authorizer),

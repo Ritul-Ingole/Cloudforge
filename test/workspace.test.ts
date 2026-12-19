@@ -34,7 +34,12 @@ describe('workspace invariants', () => {
     const all = { ...pkg.dependencies, ...pkg.devDependencies };
     expect(Object.keys(all).length).toBeGreaterThan(0);
     for (const [name, version] of Object.entries(all)) {
-      expect(version, `${name} must be pinned to an exact version`).toMatch(/^\d+\.\d+\.\d+$/);
+      // Root scripts import workspace packages by name (MODULES section 5.5), linked as workspace:*.
+      if (name.startsWith('@cloudforge/')) {
+        expect(version, `${name} must be linked as workspace:*`).toBe('workspace:*');
+      } else {
+        expect(version, `${name} must be pinned to an exact version`).toMatch(/^\d+\.\d+\.\d+$/);
+      }
     }
   });
 

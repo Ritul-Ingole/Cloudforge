@@ -348,13 +348,79 @@ describe('outcome mapping (QUEUE_AND_WORKER section 6)', () => {
     expect((await h.attempts(s.operationId))[0]?.outcome).toBe('failed_permanent');
   });
 
-  it('INTERNAL_WORKER_ERROR is capped at 2 attempts even when max_attempts is higher', async () => {
-    const s = await h.seedOperation({ type: 'prepare', maxAttempts: 5, attemptCount: 1 });
+  it('INTERNAL_WORKER_ERROR gets 2 retries: attempt 2 waits, attempt 3 fails (max_attempts is higher)', async () => {
+    const retried = await h.seedOperation({ type: 'prepare', maxAttempts: 5, attemptCount: 1 });
     await runToCompletion(
-      s,
+      retried,
       registryFor(returns({ kind: 'failed', code: 'INTERNAL_WORKER_ERROR', message: 'oops' })),
     );
-    expect((await h.operation(s.operationId)).status).toBe('failed');
+    expect((await h.operation(retried.operationId)).status).toBe('retry_wait');
+    const last = await h.seedOperation({ type: 'prepare', maxAttempts: 5, attemptCount: 2 });
+    await runToCompletion(
+      last,
+      registryFor(returns({ kind: 'failed', code: 'INTERNAL_WORKER_ERROR', message: 'oops' })),
+    );
+    expect((await h.operation(last.operationId)).status).toBe('failed');
+  });
+
+  it('BUILD_TIMEOUT gets one retry: attempt 1 waits, attempt 2 fails', async () => {
+    const first = await h.seedOperation({ type: 'prepare', maxAttempts: 3 });
+    await runToCompletion(
+      first,
+      registryFor(returns({ kind: 'failed', code: 'BUILD_TIMEOUT', message: 'slow' })),
+    );
+    expect((await h.operation(first.operationId)).status).toBe('retry_wait');
+    const second = await h.seedOperation({ type: 'prepare', maxAttempts: 3, attemptCount: 1 });
+    await runToCompletion(
+      second,
+      registryFor(returns({ kind: 'failed', code: 'BUILD_TIMEOUT', message: 'slow' })),
+    );
+    expect((await h.operation(second.operationId)).status).toBe('failed');
+  });
+
+  it('an apply that fails retryably in or after provision is not retried; before provision it is', async () => {
+    const late = await h.seedOperation({ type: 'apply' });
+    await runToCompletion(
+      late,
+      registryFor(async (ctx) => {
+        await ctx.setPhase('provision');
+        return { kind: 'failed', code: 'PROVIDER_THROTTLED', message: 'throttled' };
+      }),
+    );
+    expect((await h.operation(late.operationId)).status).toBe('failed');
+    const early = await h.seedOperation({ type: 'apply' });
+    await runToCompletion(
+      early,
+      registryFor(async (ctx) => {
+        await ctx.setPhase('verify_approval');
+        return { kind: 'failed', code: 'PROVIDER_THROTTLED', message: 'throttled' };
+      }),
+    );
+    expect((await h.operation(early.operationId)).status).toBe('retry_wait');
+  });
+
+  it('the retry delay is the backoff for the attempt with the injected jitter', async () => {
+    const delaySeconds = async (attempts: number, random: number): Promise<number> => {
+      h.deps.random = () => random;
+      const s = await h.seedOperation({ type: 'prepare', maxAttempts: 5, attemptCount: attempts });
+      await runToCompletion(
+        s,
+        registryFor(returns({ kind: 'failed', code: 'SOURCE_FETCH_FAILED', message: 'net' })),
+      );
+      const op = await h.operation(s.operationId);
+      return Math.round(((op.nextAttemptAt?.getTime() ?? 0) - Date.now()) / 1000);
+    };
+    try {
+      // attempt 1 -> 10 s, attempt 2 -> 30 s; random 0 halves it. Rounding of the clock reads adds up to 1 s.
+      expect(await delaySeconds(0, 1)).toBeGreaterThanOrEqual(9);
+      expect(await delaySeconds(0, 1)).toBeLessThanOrEqual(10);
+      expect(await delaySeconds(0, 0)).toBeLessThanOrEqual(5);
+      expect(await delaySeconds(0, 0)).toBeGreaterThanOrEqual(4);
+      expect(await delaySeconds(1, 1)).toBeGreaterThanOrEqual(29);
+      expect(await delaySeconds(1, 1)).toBeLessThanOrEqual(30);
+    } finally {
+      h.deps.random = () => 1;
+    }
   });
 
   it('failed with an uncertain code becomes outcome_unknown', async () => {

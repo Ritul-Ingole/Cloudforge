@@ -36,6 +36,7 @@ export async function createHarness(timing: Partial<WorkerTiming> = {}) {
     concurrency: 2,
     timing: { ...DEFAULT_TIMING, ...FAST_TIMING, ...timing },
     metrics: { poison: 0 },
+    random: () => 1, // the longest jitter: a retry waits the full delay
   };
 
   async function seedOperation(

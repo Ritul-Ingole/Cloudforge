@@ -8,14 +8,25 @@ export type {
 } from './repositories/tenant/environments.js';
 export type { TxDb } from './tx.js';
 export {
+  claimStuckQueuedOperations,
+  repairStaleOperationMutexes,
+  repairStalePlanMutexes,
+  touchOperation,
+} from './sql/consistency.js';
+export type { MutexRepair, StuckOperation } from './sql/consistency.js';
+export type { OperationFilter } from './repositories/tenant/operations.js';
+export {
   acquireOperationLease,
+  claimExpiredLeases,
+  revokeLease,
+  REAP_GRACE_SECONDS,
   databaseNow,
   extendLease,
   fencedUpdateOperation,
   LEASE_SECONDS,
   LeaseLostError,
 } from './sql/operations-lease.js';
-export type { FencedKey, OperationFencedPatch } from './sql/operations-lease.js';
+export type { ExpiredLease, FencedKey, OperationFencedPatch } from './sql/operations-lease.js';
 export {
   claimOutboxBatch,
   markFailed,

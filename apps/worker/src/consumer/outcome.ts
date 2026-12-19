@@ -1,4 +1,4 @@
-import { FAILURE_CODES } from '@cloudforge/contracts';
+import { backoffSeconds, classifyFailure } from '@cloudforge/application';
 import type { FailureClass, OperationStatus, OperationType } from '@cloudforge/contracts';
 import { sanitizeText } from '@cloudforge/core';
 import { databaseNow, enqueueOutbox, fencedUpdateOperation } from '@cloudforge/db';
@@ -26,12 +26,6 @@ export const OPERATION_PHASES: Readonly<Record<OperationType, readonly string[]>
 export function phaseRank(type: OperationType, phase: string): number {
   return OPERATION_PHASES[type].indexOf(phase);
 }
-
-/** A retryable failure with attempts left waits this long. CF-046 replaces this with backoffSeconds(). */
-export const RETRY_DELAY_SECONDS = 10;
-
-/** `INTERNAL_WORKER_ERROR` retries at most once (ERRORS section 3: max 2 attempts). */
-const INTERNAL_ERROR_MAX_ATTEMPTS = 2;
 
 type AttemptOutcome =
   'succeeded' | 'failed_retryable' | 'failed_permanent' | 'cancelled' | 'interrupted' | 'outcome_unknown';
@@ -90,7 +84,8 @@ export async function recordOutcome(deps: WorkerDeps, input: OutcomeInput): Prom
           await finish('cancelled', outcome.code);
           return;
         }
-        const failureClass = input.failureClass ?? classOf(outcome.code);
+        const classified = classifyFailure(outcome.code, row.phase, row.type);
+        const failureClass = input.failureClass ?? classified.class;
         const failure = {
           code: outcome.code,
           class: failureClass,
@@ -101,14 +96,11 @@ export async function recordOutcome(deps: WorkerDeps, input: OutcomeInput): Prom
           await finish('outcome_unknown', outcome.code);
           return;
         }
-        const maxAttempts =
-          outcome.code === 'INTERNAL_WORKER_ERROR'
-            ? Math.min(INTERNAL_ERROR_MAX_ATTEMPTS, row.maxAttempts)
-            : row.maxAttempts;
-        if (failureClass === 'retryable' && row.attemptCount < maxAttempts) {
+        // The attempt that just ended is `row.attemptCount`; retry only while it is below the cap.
+        const cap = Math.min(classified.maxAttempts, row.maxAttempts);
+        if (failureClass === 'retryable' && row.attemptCount < cap) {
           const next = await databaseNow(tx);
-          // CF-046 replaces this with backoffSeconds().
-          next.setSeconds(next.getSeconds() + RETRY_DELAY_SECONDS);
+          next.setTime(next.getTime() + backoffSeconds(row.attemptCount, deps.random) * 1000);
           await move('retry_wait', { failure, nextAttemptAt: next });
           await finish('failed_retryable', outcome.code);
           return;
@@ -152,9 +144,4 @@ export async function recordOutcome(deps: WorkerDeps, input: OutcomeInput): Prom
         return;
     }
   });
-}
-
-/** Failure class of a code. A code without a class (null) is treated as non-retryable. */
-export function classOf(code: keyof typeof FAILURE_CODES): FailureClass {
-  return FAILURE_CODES[code].class ?? 'non_retryable';
 }
