@@ -2,8 +2,12 @@ import { createFakeClock, createLogger, newId } from '@cloudforge/core';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { createAnalysisRunService, createTransitionService } from '@cloudforge/application';
-import { createDb } from '@cloudforge/db';
+import {
+  createAnalysisRunService,
+  createSecretMaterializer,
+  createTransitionService,
+} from '@cloudforge/application';
+import { createDb, createSecretBox } from '@cloudforge/db';
 import type { Db, OperationRow } from '@cloudforge/db';
 import { createProvisionerRegistry } from '@cloudforge/provisioner';
 import { createMemoryQueue } from '@cloudforge/queue';
@@ -12,6 +16,9 @@ import type { TestDatabase } from '@cloudforge/test-utils';
 import { createRepoSourceFactory } from '../src/adapters/repo-provider.js';
 import { DEFAULT_TIMING } from '../src/deps.js';
 import type { WorkerDeps, WorkerTiming } from '../src/deps.js';
+
+/** The key the test materializer seals generated secrets with. */
+export const TEST_SECRET_BOX = createSecretBox(Buffer.alloc(32, 7), 1);
 
 /** Timers short enough that no test waits long. */
 export const FAST_TIMING: WorkerTiming = {
@@ -50,6 +57,8 @@ export async function createHarness(
     services: {
       transitions: createTransitionService({ db, clock, logger, ids }),
       analyses: createAnalysisRunService({ db, clock }),
+      secrets: createSecretMaterializer({ db, box: TEST_SECRET_BOX, keyVersion: 1 }),
+      withTransaction: (fn) => db.withTransaction(fn),
     },
     // Fixtures only; tests that need GitHub replace `deps.sources`.
     sources: createRepoSourceFactory({

@@ -64,6 +64,54 @@ async function endPreparingPlan(tx: TxDb, svc: TransitionService, op: OperationR
 }
 
 /**
+ * A terminal `apply` operation ends the entities it was working on, while the plan is still `applying`: a
+ * failed or cancelled operation fails the plan (reason: the failure code, or `CANCELLED`) and moves an
+ * environment in `provisioning` or `updating` to `failed` (`environment.failed` carries the failure code).
+ * `outcome_unknown` changes nothing, because reconcile decides. A plan in any other status is left alone,
+ * which makes the call idempotent. A cancelled apply of an environment with a delete intent also supersedes
+ * its still `approved` plan, which invalidates the approval (STATE_MACHINES section 7).
+ *
+ * Owner decision: this fills a gap in the pack, which lets the handler finish these entities only on success.
+ */
+async function endApplyingEntities(tx: TxDb, svc: TransitionService, op: OperationRow): Promise<void> {
+  if (op.type !== 'apply' || op.planId === null || op.environmentId === null) return;
+  if (op.status !== 'failed' && op.status !== 'cancelled') return;
+  const org = tx.forOrg(op.organizationId);
+  const trace = { correlationId: op.correlationId, causationId: op.id };
+  // Lock order: environment, then plan.
+  const env = await org.environments.lock(op.environmentId);
+  const plan = await org.plans.lock(op.planId);
+  if (env === null || plan === null) return;
+  const code = op.status === 'failed' ? (op.failureCode ?? 'INTERNAL_WORKER_ERROR') : 'CANCELLED';
+  if (plan.status === 'approved' && op.status === 'cancelled' && env.deleteRequestedAt !== null) {
+    await svc.plan(tx, {
+      organizationId: op.organizationId,
+      planId: plan.id,
+      to: 'superseded',
+      reason: 'delete_requested',
+      trace,
+    });
+    return;
+  }
+  if (plan.status !== 'applying') return;
+  await svc.plan(tx, {
+    organizationId: op.organizationId,
+    planId: plan.id,
+    to: 'failed',
+    reason: code,
+    trace,
+  });
+  if (env.status === 'provisioning' || env.status === 'updating') {
+    await svc.environment(tx, {
+      organizationId: op.organizationId,
+      environmentId: env.id,
+      to: 'failed',
+      event: { operationId: op.id, failureCode: code, ...trace },
+    });
+  }
+}
+
+/**
  * Runs inside the transaction that ends an operation and starts whatever work is waiting. A pending
  * delete intent wins over everything else.
  *
@@ -77,6 +125,7 @@ async function endPreparingPlan(tx: TxDb, svc: TransitionService, op: OperationR
 export async function onOperationTerminal(tx: TxDb, svc: TransitionService, op: OperationRow): Promise<void> {
   await failOpenAnalysis(tx, op);
   await endPreparingPlan(tx, svc, op);
+  await endApplyingEntities(tx, svc, op);
   if (op.environmentId === null) return;
   const org = tx.forOrg(op.organizationId);
   const env = await org.environments.get(op.environmentId);

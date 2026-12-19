@@ -1,12 +1,17 @@
-import type { PlanService } from '@cloudforge/application';
+import type { ApprovalService, PlanService } from '@cloudforge/application';
 import { CreatePlanRequestSchema, ListPlansQuerySchema } from '@cloudforge/contracts';
 import { route } from '../../http/route.js';
 import type { RouteDef } from '../../http/route.js';
 import type { Authorizer } from '../../middleware/authorize.js';
+import { ApplyPlanRequestSchema, applyPlan } from './apply.js';
 import { cancelPlan, createPlan, getPlan, listPlans, preparePlan } from './handlers.js';
 
 /** @see docs/specs/API.md#9-plans-and-approvals */
-export function planRoutes(plans: PlanService, authz: Authorizer): RouteDef<unknown, unknown>[] {
+export function planRoutes(
+  plans: PlanService,
+  approvals: ApprovalService,
+  authz: Authorizer,
+): RouteDef<unknown, unknown>[] {
   return [
     route({
       method: 'post',
@@ -35,6 +40,14 @@ export function planRoutes(plans: PlanService, authz: Authorizer): RouteDef<unkn
       permission: 'plans.create',
       idempotent: true,
       handler: preparePlan(plans, authz),
+    }),
+    route({
+      method: 'post',
+      path: '/v1/orgs/:orgId/plans/:planId/apply',
+      permission: 'plans.create',
+      idempotent: true,
+      body: ApplyPlanRequestSchema,
+      handler: applyPlan(approvals, authz),
     }),
     route({
       method: 'post',

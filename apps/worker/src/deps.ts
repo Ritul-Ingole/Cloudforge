@@ -1,17 +1,21 @@
 import { randomBytes } from 'node:crypto';
 import { hostname } from 'node:os';
 import path from 'node:path';
-import { createAnalysisRunService, createTransitionService } from '@cloudforge/application';
-import type { AnalysisRunService, TransitionService } from '@cloudforge/application';
+import {
+  createAnalysisRunService,
+  createSecretMaterializer,
+  createTransitionService,
+} from '@cloudforge/application';
+import type { AnalysisRunService, SecretMaterializer, TransitionService } from '@cloudforge/application';
 import type { WorkerConfig } from '@cloudforge/config';
 import type { TargetKind } from '@cloudforge/contracts';
 import { createLogger, newId, systemClock } from '@cloudforge/core';
 import type { Clock, Logger } from '@cloudforge/core';
-import { createDb } from '@cloudforge/db';
+import { createDb, createSecretBox } from '@cloudforge/db';
 import { createProvisionerRegistry } from '@cloudforge/provisioner';
 import type { ProvisionerAdapter } from '@cloudforge/provisioner';
 import { createGithubClient } from '@cloudforge/repo-intel';
-import type { Db } from '@cloudforge/db';
+import type { Db, TxDb } from '@cloudforge/db';
 import { createSqsQueue } from '@cloudforge/queue';
 import type { QueuePort } from '@cloudforge/queue';
 import pkg from '../package.json' with { type: 'json' };
@@ -19,10 +23,16 @@ import { createRepoSourceFactory } from './adapters/repo-provider.js';
 import type { RepoSourceFactory } from './adapters/repo-provider.js';
 
 /**
- * Application services handlers may call: the transition service and the analysis-run service (CF-048).
- * The others arrive with the tasks that need them.
+ * Application services handlers may call: the transition service, the analysis-run service (CF-048), the
+ * secret materializer and a transaction runner (CF-052). The others arrive with the tasks that need them.
  */
-export type ApplicationServices = { transitions: TransitionService; analyses: AnalysisRunService };
+export type ApplicationServices = {
+  transitions: TransitionService;
+  analyses: AnalysisRunService;
+  secrets: SecretMaterializer;
+  /** Runs `fn` in one database transaction (the apply handler's `verify_approval` step needs one). */
+  withTransaction<T>(fn: (tx: TxDb) => Promise<T>): Promise<T>;
+};
 
 /** Timers of the consumer. Tests pass small values; nothing else reads the wall clock. */
 export type WorkerTiming = {
@@ -114,6 +124,12 @@ export function createDeps(config: Readonly<WorkerConfig>): WorkerDeps {
     services: {
       transitions: createTransitionService({ db, clock: systemClock, logger, ids }),
       analyses: createAnalysisRunService({ db, clock: systemClock }),
+      secrets: createSecretMaterializer({
+        db,
+        box: createSecretBox(config.secrets.encryptionKey, config.secrets.encryptionKeyVersion),
+        keyVersion: config.secrets.encryptionKeyVersion,
+      }),
+      withTransaction: (fn) => db.withTransaction(fn),
     },
     sources: createRepoSourceFactory({
       db,

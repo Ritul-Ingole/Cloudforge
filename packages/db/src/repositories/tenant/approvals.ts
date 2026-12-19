@@ -53,6 +53,20 @@ export function approvalsRepository(c: Client, organizationId: string) {
       });
       return result.count;
     },
+    /**
+     * The approvals an apply operation may use: active ones of the plan, and those already consumed by
+     * this operation. Oldest first, then by id.
+     */
+    findForApply(planId: string, operationId: string): Promise<ApprovalRow[]> {
+      return c.approval.findMany({
+        where: {
+          organizationId,
+          planId,
+          OR: [{ status: 'active' }, { status: 'consumed', consumedByOperationId: operationId }],
+        },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      });
+    },
     /** Active approvals of a plan, ordered by id. */
     listActiveByPlan(planId: string): Promise<ApprovalRow[]> {
       return c.approval.findMany({

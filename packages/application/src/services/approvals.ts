@@ -37,6 +37,18 @@ export type ApprovalService = {
     approvalId: string,
     opts?: { requestId?: string | null },
   ): Promise<ApprovalView>;
+  /**
+   * Queues the apply operation of an `approved` plan for one of its active approvals (`applyPlan`). The
+   * worker checks the approval again when it starts.
+   */
+  apply(
+    orgId: string,
+    actor: Actor,
+    subject: AuthzSubject,
+    planId: string,
+    approvalId: string,
+    opts?: { requestId?: string | null },
+  ): Promise<OperationView>;
   /** Marks every active approval of the plan `invalidated` with `reason`. Returns how many changed. */
   invalidateForPlan(tx: TxDb, orgId: string, planId: string, reason: string): Promise<number>;
 };
@@ -367,6 +379,70 @@ export function createApprovalService(deps: ServiceDeps & { approvalTtlMinutes: 
       const row = await db.forOrg(orgId).approvals.get(approvalId);
       if (row === null) throw notFound('Approval');
       return approvalView(orgId, row);
+    },
+
+    async apply(orgId, actor, subject, planId, approvalId, opts) {
+      assertCan(subject, 'plans.create');
+      const who = idOf(actor);
+      const requestId = opts?.requestId ?? null;
+      const operationId = await db.withTransaction(async (tx) => {
+        const org = tx.forOrg(orgId);
+        const now = clock.now();
+        const peek = await org.plans.get(planId);
+        if (peek === null) throw notFound('Plan');
+        const env = await org.environments.lock(peek.environmentId);
+        if (env === null) throw notFound('Environment');
+        const plan = await org.plans.lock(planId);
+        if (plan === null) throw notFound('Plan');
+        const approval = await org.approvals.get(approvalId);
+        if (approval === null || approval.planId !== plan.id) throw notFound('Approval');
+        if (approval.status === 'expired' || (approval.status === 'active' && approval.expiresAt <= now)) {
+          throw new AppError('APPROVAL_EXPIRED', 'The approval has expired.');
+        }
+        if (approval.status === 'revoked' || approval.status === 'invalidated') {
+          throw new AppError('APPROVAL_INVALIDATED', `The approval is ${approval.status}.`);
+        }
+        if (approval.status !== 'active' || plan.status !== 'approved') throw notReady();
+        if (
+          ['deleting', 'deleted', 'needs_intervention'].includes(env.status) ||
+          env.deleteRequestedAt !== null
+        ) {
+          throw new AppError(
+            'ENVIRONMENT_STATE_INVALID',
+            'The environment cannot be applied in its current state.',
+          );
+        }
+        // Throws ENVIRONMENT_BUSY before it writes anything when the mutex is held.
+        const claim = await transitions.claimEnvironmentMutex(tx, {
+          organizationId: orgId,
+          environmentId: env.id,
+          operation: {
+            type: 'apply',
+            planId: plan.id,
+            requestedBy: `${who.kind}:${who.id}`,
+            correlationId: requestId ?? newId(),
+          },
+        });
+        await appendAudit(tx, {
+          organizationId: orgId,
+          actor: auditActor(actor),
+          action: 'plan.apply_requested',
+          target: { kind: 'plan', id: plan.id },
+          outcome: 'success',
+          requestId,
+          metadata: { approvalId, environmentId: env.id, operationId: claim.operationId },
+        });
+        return claim.operationId;
+      });
+      const op = await db.forOrg(orgId).operations.get(operationId);
+      if (op === null) throw notFound('Operation');
+      return {
+        row: op,
+        requestedBy: await principalRef(db, orgId, {
+          userId: who.kind === 'user' ? who.id : null,
+          apiKeyId: who.kind === 'api_key' ? who.id : null,
+        }),
+      };
     },
 
     invalidateForPlan: (tx, orgId, planId, reason) =>

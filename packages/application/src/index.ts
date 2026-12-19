@@ -95,3 +95,12 @@ export {
   settlePlanAfterApproval,
 } from './services/approvals.js';
 export type { ApprovalService, ApprovalView } from './services/approvals.js';
+export {
+  APPROVAL_EXPIRED_REASON,
+  beginApply,
+  rejectApply,
+  verifyApprovalAtExecution,
+} from './services/apply-verification.js';
+export type { ApplyVerification } from './services/apply-verification.js';
+export { createSecretMaterializer } from './services/secret-materializer.js';
+export type { SecretMaterializer } from './services/secret-materializer.js';
