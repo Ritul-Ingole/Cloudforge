@@ -1,0 +1,124 @@
+import { createFakeClock, createLogger, newId } from '@cloudforge/core';
+import { createTransitionService } from '@cloudforge/application';
+import { createDb } from '@cloudforge/db';
+import type { OperationRow } from '@cloudforge/db';
+import { createMemoryQueue } from '@cloudforge/queue';
+import { createTestDatabase, seedEnvironment, seedGithubOrg, waitFor } from '@cloudforge/test-utils';
+import { DEFAULT_TIMING } from '../src/deps.js';
+import type { WorkerDeps, WorkerTiming } from '../src/deps.js';
+
+/** Timers short enough that no test waits long. */
+export const FAST_TIMING: WorkerTiming = {
+  heartbeatMs: 40,
+  idleDelayMs: 10,
+  receiveWaitSeconds: 0,
+  forcedSettleMs: 300,
+};
+
+export type Harness = Awaited<ReturnType<typeof createHarness>>;
+
+export async function createHarness(timing: Partial<WorkerTiming> = {}) {
+  const td = await createTestDatabase();
+  const db = createDb({ url: td.url, poolSize: 8 });
+  // The fake clock starts at the real time, because the database clock decides leases.
+  const clock = createFakeClock(new Date());
+  const logger = createLogger({ service: 'script', level: 'silent' });
+  const ids = { newId };
+  let queue = createMemoryQueue();
+  const deps: WorkerDeps = {
+    db,
+    clock,
+    logger,
+    ids,
+    workerId: 'test-worker:1:aaaaaa',
+    queue,
+    services: { transitions: createTransitionService({ db, clock, logger, ids }) },
+    concurrency: 2,
+    timing: { ...DEFAULT_TIMING, ...FAST_TIMING, ...timing },
+    metrics: { poison: 0 },
+  };
+
+  async function seedOperation(
+    o: {
+      type?: OperationRow['type'];
+      status?: OperationRow['status'];
+      maxAttempts?: number;
+      attemptCount?: number;
+      nextAttemptAt?: Date;
+    } = {},
+  ) {
+    const org = await seedGithubOrg(td.db);
+    const env = await seedEnvironment(td.db, org, { refType: 'branch', refName: 'main', status: 'pending' });
+    const operationId = newId();
+    const correlationId = newId();
+    await td.db.operation.create({
+      data: {
+        id: operationId,
+        organizationId: org.organizationId,
+        type: o.type ?? 'apply',
+        status: o.status ?? 'queued',
+        environmentId: env.id,
+        projectId: org.projectId,
+        requestedBy: 'system:test',
+        maxAttempts: o.maxAttempts ?? 3,
+        attemptCount: o.attemptCount ?? 0,
+        nextAttemptAt: o.nextAttemptAt ?? null,
+        correlationId,
+      },
+    });
+    await td.db.environment.update({ where: { id: env.id }, data: { activeOperationId: operationId } });
+    return { organizationId: org.organizationId, environmentId: env.id, operationId, correlationId };
+  }
+
+  const messageBody = (s: { organizationId: string; operationId: string; correlationId: string }): string =>
+    JSON.stringify({
+      messageType: 'operation.execute',
+      schemaVersion: 1,
+      operationId: s.operationId,
+      organizationId: s.organizationId,
+      correlationId: s.correlationId,
+    });
+
+  const harness = {
+    td,
+    db,
+    clock,
+    queue,
+    deps,
+    /** A new empty queue for the next test. */
+    resetQueue() {
+      queue = createMemoryQueue();
+      deps.queue = queue;
+      harness.queue = queue;
+      return queue;
+    },
+    seedOperation,
+    messageBody,
+    operation: (id: string) => td.db.operation.findUniqueOrThrow({ where: { id } }),
+    attempts: (operationId: string) =>
+      td.db.operationAttempt.findMany({ where: { operationId }, orderBy: { attemptNumber: 'asc' } }),
+    events: (operationId: string, type: string) =>
+      td.db.domainEvent.findMany({ where: { subjectId: operationId, type } }),
+    outbox: (operationId: string) =>
+      td.db.outboxMessage.findMany({ where: { payload: { path: ['operationId'], equals: operationId } } }),
+    environment: (id: string) => td.db.environment.findUniqueOrThrow({ where: { id } }),
+    async close() {
+      await db.close();
+      await td.drop();
+    },
+  };
+  return harness;
+}
+
+/** Waits until `read` returns true (bounded; no fixed sleeps). */
+export function until(read: () => Promise<boolean>, timeoutMs = 5000): Promise<true> {
+  return waitFor(async () => ((await read()) ? (true as const) : undefined), { timeoutMs, intervalMs: 20 });
+}
+
+/** True when the memory queue holds nothing: every message was deleted. */
+export function drained(queue: {
+  inspect(): { visible: number; inFlight: number; delayed: number };
+}): boolean {
+  const s = queue.inspect();
+  return s.visible === 0 && s.inFlight === 0 && s.delayed === 0;
+}

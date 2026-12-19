@@ -23,6 +23,8 @@ import type { ResourcesRepository } from './repositories/tenant/resources.js';
 import type { SpecRevisionsRepository } from './repositories/tenant/spec-revisions.js';
 import type { SpecsRepository } from './repositories/tenant/specs.js';
 import type { ApprovalsRepository } from './repositories/tenant/approvals.js';
+import type { OperationAttemptsRepository } from './repositories/tenant/operation-attempts.js';
+import type { OperationLogsRepository } from './repositories/tenant/operation-logs.js';
 import type { OperationsRepository } from './repositories/tenant/operations.js';
 import type { PlansRepository } from './repositories/tenant/plans.js';
 import type { EnvironmentsRepository } from './repositories/tenant/environments.js';
@@ -60,6 +62,8 @@ export type {
   Invitation as InvitationRow,
   Membership as MembershipRow,
   Operation as OperationRow,
+  OperationAttempt as OperationAttemptRow,
+  OperationLogLine as OperationLogLineRow,
   OrgPolicy as OrgPolicyRow,
   Plan as PlanRow,
   Project as ProjectRow,
@@ -97,6 +101,8 @@ export type TenantRepositories = {
   plans: PlansRepository;
   approvals: ApprovalsRepository;
   operations: OperationsRepository;
+  operationAttempts: OperationAttemptsRepository;
+  operationLogs: OperationLogsRepository;
   specs: SpecsRepository;
   specRevisions: SpecRevisionsRepository;
   analyses: AnalysesRepository;

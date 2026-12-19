@@ -188,6 +188,34 @@ importers:
         specifier: 31.0.1
         version: 31.0.1(@noble/hashes@1.8.2)
 
+  apps/worker:
+    dependencies:
+      '@cloudforge/application':
+        specifier: workspace:*
+        version: link:../../packages/application
+      '@cloudforge/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@cloudforge/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@cloudforge/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@cloudforge/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@cloudforge/queue':
+        specifier: workspace:*
+        version: link:../../packages/queue
+    devDependencies:
+      '@cloudforge/test-utils':
+        specifier: workspace:*
+        version: link:../../packages/test-utils
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
+
   packages/api-client:
     dependencies:
       '@cloudforge/contracts':

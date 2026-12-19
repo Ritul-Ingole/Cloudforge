@@ -21,6 +21,8 @@ import { resourcesRepository } from './repositories/tenant/resources.js';
 import { specRevisionsRepository } from './repositories/tenant/spec-revisions.js';
 import { specsRepository } from './repositories/tenant/specs.js';
 import { approvalsRepository } from './repositories/tenant/approvals.js';
+import { operationAttemptsRepository } from './repositories/tenant/operation-attempts.js';
+import { operationLogsRepository } from './repositories/tenant/operation-logs.js';
 import { operationsRepository } from './repositories/tenant/operations.js';
 import { plansRepository } from './repositories/tenant/plans.js';
 import { environmentsRepository } from './repositories/tenant/environments.js';
@@ -75,6 +77,8 @@ function tenantRepositories(c: Client, organizationId: string): TenantRepositori
     plans: plansRepository(c, organizationId),
     approvals: approvalsRepository(c, organizationId),
     operations: operationsRepository(c, organizationId),
+    operationAttempts: operationAttemptsRepository(c, organizationId),
+    operationLogs: operationLogsRepository(c, organizationId),
     specs: specsRepository(c, organizationId),
     specRevisions: specRevisionsRepository(c, organizationId),
     analyses: analysesRepository(c, organizationId),

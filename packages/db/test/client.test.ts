@@ -131,15 +131,22 @@ describe('createPrismaClient', () => {
 describe('package entry', () => {
   it('exports exactly the documented API and never the raw Prisma client', () => {
     expect(Object.keys(db).sort()).toEqual([
+      'LEASE_SECONDS',
+      'LeaseLostError',
       'NIL_ORG_ID',
       'OUTBOX_TOPIC_OPERATIONS',
       'OrgPolicySettingsSchema',
+      'acquireOperationLease',
       'appendAudit',
       'createDb',
+      'createLogWriter',
       'createPrismaClient',
       'createSecretBox',
+      'databaseNow',
       'disconnect',
       'enqueueOutbox',
+      'extendLease',
+      'fencedUpdateOperation',
       'lockOwnerMemberships',
       'recordDomainEvent',
     ]);

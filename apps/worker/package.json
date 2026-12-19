@@ -1,0 +1,23 @@
+{
+  "name": "@cloudforge/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "node scripts/build.mjs",
+    "test": "vitest run --root ../.. --project unit apps/worker"
+  },
+  "dependencies": {
+    "@cloudforge/application": "workspace:*",
+    "@cloudforge/config": "workspace:*",
+    "@cloudforge/contracts": "workspace:*",
+    "@cloudforge/core": "workspace:*",
+    "@cloudforge/db": "workspace:*",
+    "@cloudforge/queue": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudforge/test-utils": "workspace:*",
+    "esbuild": "0.28.2"
+  }
+}

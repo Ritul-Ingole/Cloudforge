@@ -1,0 +1,49 @@
+import { ConfigError, loadConfig } from '@cloudforge/config';
+import { createConsumer } from './consumer/loop.js';
+import { createDeps } from './deps.js';
+import { createRegistry } from './handlers/registry.js';
+
+function start(): void {
+  let config;
+  try {
+    config = loadConfig('worker');
+  } catch (err) {
+    // The config error lists variable names only, never values.
+    process.stderr.write(`${err instanceof ConfigError ? err.message : 'Invalid worker configuration'}\n`);
+    process.exit(1);
+  }
+
+  const deps = createDeps(config);
+  const { logger } = deps;
+  logger.info({ workerId: deps.workerId, roles: config.worker.roles }, 'worker starting');
+
+  let consumer: ReturnType<typeof createConsumer> | undefined;
+  for (const role of config.worker.roles) {
+    if (role === 'consumer') {
+      consumer = createConsumer(deps, createRegistry(config.nodeEnv));
+      consumer.start();
+    } else {
+      logger.info({ role }, 'role not available yet');
+    }
+  }
+
+  let stopping = false;
+  const shutdown = (signal: NodeJS.Signals): void => {
+    if (stopping) return;
+    stopping = true;
+    logger.info({ signal }, 'worker shutting down');
+    void (async () => {
+      const result = (await consumer?.stop({ graceSeconds: config.worker.shutdownGraceSeconds })) ?? 'clean';
+      await deps.db.close();
+      logger.info({ signal, result }, 'worker shutdown complete');
+      process.exit(result === 'clean' ? 0 : 1);
+    })().catch((err: unknown) => {
+      logger.error({ err }, 'worker shutdown failed');
+      process.exit(1);
+    });
+  };
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
+}
+
+start();

@@ -1,0 +1,87 @@
+import { randomBytes } from 'node:crypto';
+import { hostname } from 'node:os';
+import { createTransitionService } from '@cloudforge/application';
+import type { TransitionService } from '@cloudforge/application';
+import type { WorkerConfig } from '@cloudforge/config';
+import { createLogger, newId, systemClock } from '@cloudforge/core';
+import type { Clock, Logger } from '@cloudforge/core';
+import { createDb } from '@cloudforge/db';
+import type { Db } from '@cloudforge/db';
+import { createSqsQueue } from '@cloudforge/queue';
+import type { QueuePort } from '@cloudforge/queue';
+import pkg from '../package.json' with { type: 'json' };
+
+/**
+ * Application services handlers may call. Only the transition service exists so far; the others
+ * arrive with the tasks that need them.
+ */
+export type ApplicationServices = { transitions: TransitionService };
+
+/** Timers of the consumer. Tests pass small values; nothing else reads the wall clock. */
+export type WorkerTiming = {
+  /** Heartbeat interval. */
+  heartbeatMs: number;
+  /** Pause after a receive that returned nothing, so an empty queue never spins. */
+  idleDelayMs: number;
+  /** Long-poll wait passed to `receive`. */
+  receiveWaitSeconds: number;
+  /** How long a forced stop waits for handlers to settle after their signal was aborted. */
+  forcedSettleMs: number;
+};
+
+export const DEFAULT_TIMING: WorkerTiming = {
+  heartbeatMs: 20_000,
+  idleDelayMs: 500,
+  receiveWaitSeconds: 20,
+  forcedSettleMs: 5000,
+};
+
+/** In-memory counters until the metrics package arrives (CF-077). */
+export type WorkerMetrics = { poison: number };
+
+export type WorkerDeps = {
+  db: Db;
+  clock: Clock;
+  logger: Logger;
+  ids: { newId(): string };
+  workerId: string;
+  queue: QueuePort;
+  services: ApplicationServices;
+  concurrency: number;
+  timing: WorkerTiming;
+  metrics: WorkerMetrics;
+};
+
+/** `${hostname}:${pid}:${random6}` as in QUEUE_AND_WORKER section 1. */
+export function newWorkerId(): string {
+  return `${hostname()}:${String(process.pid)}:${randomBytes(3).toString('hex')}`;
+}
+
+/** Builds the real dependencies from validated worker config. */
+export function createDeps(config: Readonly<WorkerConfig>): WorkerDeps {
+  const logger = createLogger({
+    service: 'worker',
+    level: config.logLevel,
+    version: pkg.version,
+    env: config.nodeEnv,
+  });
+  const db = createDb({ url: config.database.url, poolSize: config.database.poolSize });
+  const ids = { newId };
+  return {
+    db,
+    clock: systemClock,
+    logger,
+    ids,
+    workerId: newWorkerId(),
+    queue: createSqsQueue({
+      ...(config.queue.endpoint ? { endpoint: config.queue.endpoint } : {}),
+      region: config.queue.region,
+      queueUrl: config.queue.operationsUrl,
+      dlqUrl: config.queue.dlqUrl,
+    }),
+    services: { transitions: createTransitionService({ db, clock: systemClock, logger, ids }) },
+    concurrency: config.worker.concurrency,
+    timing: DEFAULT_TIMING,
+    metrics: { poison: 0 },
+  };
+}

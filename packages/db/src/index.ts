@@ -7,6 +7,17 @@ export type {
   EnvironmentWithRefs,
 } from './repositories/tenant/environments.js';
 export type { TxDb } from './tx.js';
+export {
+  acquireOperationLease,
+  databaseNow,
+  extendLease,
+  fencedUpdateOperation,
+  LEASE_SECONDS,
+  LeaseLostError,
+} from './sql/operations-lease.js';
+export type { FencedKey, OperationFencedPatch } from './sql/operations-lease.js';
+export { createLogWriter } from './repositories/tenant/operation-logs.js';
+export type { LogWriterOptions } from './repositories/tenant/operation-logs.js';
 export { createPrismaClient, disconnect } from './client.js';
 export { NIL_ORG_ID } from './constants.js';
 export { lockOwnerMemberships } from './locks.js';
@@ -36,6 +47,8 @@ export type {
   InboundWebhookDeliveryRow,
   InvitationRow,
   MembershipRow,
+  OperationAttemptRow,
+  OperationLogLineRow,
   OperationRow,
   OrgPolicyRow,
   PlanRow,
