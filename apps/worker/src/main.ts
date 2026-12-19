@@ -2,6 +2,7 @@ import { ConfigError, loadConfig } from '@cloudforge/config';
 import { createConsumer } from './consumer/loop.js';
 import { createDeps } from './deps.js';
 import { createRegistry } from './handlers/registry.js';
+import { createRelay } from './relay/relay.js';
 
 function start(): void {
   let config;
@@ -18,10 +19,14 @@ function start(): void {
   logger.info({ workerId: deps.workerId, roles: config.worker.roles }, 'worker starting');
 
   let consumer: ReturnType<typeof createConsumer> | undefined;
+  let relay: ReturnType<typeof createRelay> | undefined;
   for (const role of config.worker.roles) {
     if (role === 'consumer') {
       consumer = createConsumer(deps, createRegistry(config.nodeEnv));
       consumer.start();
+    } else if (role === 'relay') {
+      relay = createRelay({ db: deps.db, queue: deps.queue, clock: deps.clock, logger });
+      relay.start();
     } else {
       logger.info({ role }, 'role not available yet');
     }
@@ -33,6 +38,7 @@ function start(): void {
     stopping = true;
     logger.info({ signal }, 'worker shutting down');
     void (async () => {
+      await relay?.stop(); // before the consumer: no new messages while handlers wind down
       const result = (await consumer?.stop({ graceSeconds: config.worker.shutdownGraceSeconds })) ?? 'clean';
       await deps.db.close();
       logger.info({ signal, result }, 'worker shutdown complete');

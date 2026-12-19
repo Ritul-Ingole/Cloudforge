@@ -16,6 +16,17 @@ export {
   LeaseLostError,
 } from './sql/operations-lease.js';
 export type { FencedKey, OperationFencedPatch } from './sql/operations-lease.js';
+export {
+  claimOutboxBatch,
+  markFailed,
+  markPublished,
+  outboxLagSeconds,
+  SLOW_RETRY_AFTER_ATTEMPTS,
+  SLOW_RETRY_SECONDS,
+} from './sql/outbox.js';
+export type { OutboxRow } from './sql/outbox.js';
+export { createPgListener } from './notifications/pg-listener.js';
+export type { PgListenerOptions } from './notifications/pg-listener.js';
 export { createLogWriter } from './repositories/tenant/operation-logs.js';
 export type { LogWriterOptions } from './repositories/tenant/operation-logs.js';
 export { createPrismaClient, disconnect } from './client.js';
