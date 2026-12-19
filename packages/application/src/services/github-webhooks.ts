@@ -168,7 +168,7 @@ export function createGithubWebhookService(
                 organizationId: org,
                 environmentId: env.id,
                 reason: 'pr_closed',
-                actor: { type: 'github', id: null },
+                actor: { type: 'system', id: 'github-webhook' },
               },
               tx,
             );

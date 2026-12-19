@@ -6,10 +6,11 @@ import { outboxLagJob } from './jobs/outbox-lag.js';
 import { planExpiryJob } from './jobs/plan-expiry.js';
 import { retentionJob } from './jobs/retention.js';
 import { retryDispatchJob } from './jobs/retry-dispatch.js';
+import { ttlExpiryJob } from './jobs/ttl-expiry.js';
 import type { ScheduledJob } from './runner.js';
 
 /**
- * Every scheduled job. Later tasks append: `ttl-expiry` (CF-053), `periodic-reconcile` and `orphan-scan` (CF-054).
+ * Every scheduled job. Later tasks append: `periodic-reconcile` and `orphan-scan` (CF-054).
  */
 export const SCHEDULED_JOBS: ScheduledJob[] = [
   retryDispatchJob,
@@ -20,4 +21,5 @@ export const SCHEDULED_JOBS: ScheduledJob[] = [
   dlqMonitorJob,
   outboxLagJob,
   retentionJob,
+  ttlExpiryJob,
 ];

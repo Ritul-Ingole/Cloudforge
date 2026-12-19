@@ -1,5 +1,4 @@
 import { createHash } from 'node:crypto';
-import { noopEnvironmentIntents } from '@cloudforge/application';
 import type { EnvironmentIntents } from '@cloudforge/application';
 import {
   ZERO_SHA,
@@ -436,19 +435,19 @@ describe('pull_request events', () => {
         organizationId: org.organizationId,
         environmentId,
         reason: 'pr_closed',
-        actor: { type: 'github', id: null },
+        actor: { type: 'system', id: 'github-webhook' },
       })),
     );
     for (const [, tx] of spy.calls) expect(typeof (tx as { forOrg: unknown }).forOrg).toBe('function');
   });
 
-  it('closed with the real no-op logs only the fixed text and ids', async () => {
+  it('T-LIFE-13: a closed pull request deletes its never-applied preview environment', async () => {
     const e = await seedEnvironment(h.td.db, org, {
       refType: 'pull_request',
       refName: 'pr-7',
       pullRequestNumber: 7,
+      status: 'pending',
     });
-    h.logLines.length = 0;
     const closed = {
       ...pullRequestPayload('closed', {
         installationId: installationId(),
@@ -458,19 +457,12 @@ describe('pull_request events', () => {
       }),
       marker: MARKER,
     };
-    const app = buildApp({ ...h.deps, environmentIntents: noopEnvironmentIntents(h.deps.logger) });
-    expect((await send(closed, { app })).status).toBe(202);
-    const lines = h.logLines.filter((l) => l.includes('intent deferred: requires CF-053'));
-    expect(lines).toHaveLength(1);
-    const logged = JSON.parse(lines[0] ?? '{}') as Record<string, unknown>;
-    expect(logged).toMatchObject({
-      organizationId: org.organizationId,
-      environmentId: e.id,
-      reason: 'pr_closed',
-      msg: 'intent deferred: requires CF-053',
-    });
-    expect(lines[0]).not.toContain(MARKER);
-    expect((await env(e.id)).deleteRequestedAt).toBeNull();
+    expect((await send(closed, { app: buildApp(h.deps) })).status).toBe(202);
+    const row = await env(e.id);
+    expect(row.status).toBe('deleted');
+    expect(row.deleteRequestedAt).not.toBeNull();
+    expect(row.deleteReason).toBe('pr_closed');
+    expect(row.deletedAt).not.toBeNull();
   });
 
   it('is ignored for other actions, unknown repositories, unknown and deleted installations', async () => {

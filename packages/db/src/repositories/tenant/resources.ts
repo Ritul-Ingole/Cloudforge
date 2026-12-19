@@ -17,6 +17,14 @@ export function resourcesRepository(c: Client, organizationId: string) {
     listByEnvironment(environmentId: string): Promise<ResourceRow[]> {
       return c.resource.findMany({ where: { organizationId, environmentId }, orderBy: { address: 'asc' } });
     },
+    /** Sets every resource of the environment that is not `absent` to `absent`. Returns the row count. */
+    async markAllAbsent(environmentId: string, observedAt: Date): Promise<number> {
+      const result = await c.resource.updateMany({
+        where: { organizationId, environmentId, status: { not: 'absent' } },
+        data: { status: 'absent', lastObservedAt: observedAt },
+      });
+      return result.count;
+    },
     /**
      * Stores what the last observation found: each given resource is upserted by `(environmentId, address)`
      * with status `present`, and every other resource of the environment that is still `present` becomes

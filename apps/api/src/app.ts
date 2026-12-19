@@ -185,7 +185,7 @@ export function buildApp(
       ...projectRoutes(projects, authorizer),
       ...specRoutes(specs, authorizer),
       ...analysisRoutes(analyses, componentOverrides, authorizer),
-      ...environmentRoutes(environments, authorizer),
+      ...environmentRoutes(environments, deps.environmentIntentService, authorizer),
       ...planRoutes(plans, approvals, authorizer),
       ...approvalRoutes(approvals, authorizer),
       ...operationRoutes(operations, authorizer),

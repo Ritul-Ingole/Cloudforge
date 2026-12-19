@@ -527,7 +527,7 @@ describe('apply: a delete intent', () => {
     expect(await plan(second.planId)).toMatchObject({ status: 'superseded' });
     expect((await approvalOf(second.planId)).status).toBe('invalidated');
     const e = await env(first.envId);
-    expect(e.status).toBe('ready');
+    expect(e.status).toBe('deleting');
     const destroy = await db.operation.findFirstOrThrow({
       where: { environmentId: first.envId, type: 'destroy' },
     });

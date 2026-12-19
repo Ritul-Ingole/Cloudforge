@@ -31,7 +31,13 @@ export { createSecretService } from './services/secrets.js';
 export type { SecretMeta, SecretService } from './services/secrets.js';
 export { createGithubWebhookService } from './services/github-webhooks.js';
 export type { GithubWebhookResult, GithubWebhookService } from './services/github-webhooks.js';
-export { noopEnvironmentIntents } from './ports/environment-intents.js';
+export { createEnvironmentIntentService } from './services/environment-intents.js';
+export type {
+  EnvironmentIntentService,
+  IntentActor,
+  RequestDeleteInput,
+  RequestDeleteResult,
+} from './services/environment-intents.js';
 export type { EnvironmentIntents } from './ports/environment-intents.js';
 export { createGithubInstallationService } from './services/github-installations.js';
 export type {

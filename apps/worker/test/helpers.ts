@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   createAnalysisRunService,
+  createEnvironmentIntentService,
   createSecretMaterializer,
   createTransitionService,
 } from '@cloudforge/application';
@@ -56,6 +57,7 @@ export async function createHarness(
     queue,
     services: {
       transitions: createTransitionService({ db, clock, logger, ids }),
+      environmentIntents: createEnvironmentIntentService({ db, clock, logger, ids }),
       analyses: createAnalysisRunService({ db, clock }),
       secrets: createSecretMaterializer({ db, box: TEST_SECRET_BOX, keyVersion: 1 }),
       withTransaction: (fn) => db.withTransaction(fn),

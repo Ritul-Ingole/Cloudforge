@@ -15,6 +15,8 @@ export type { AdvisoryLock } from './sql/advisory-lock.js';
 export { listDueApprovals } from './sql/approval-expiry.js';
 export type { DueApproval } from './sql/approval-expiry.js';
 export { listPlansOpenForApproval, listPlansWithExpiredExecution } from './sql/plan-expiry.js';
+export { listDueEnvironments } from './sql/ttl-expiry.js';
+export type { DueEnvironment } from './sql/ttl-expiry.js';
 export type { PlanRef } from './sql/plan-expiry.js';
 export { claimDueRetries } from './sql/retry-dispatch.js';
 export type { DueRetry } from './sql/retry-dispatch.js';

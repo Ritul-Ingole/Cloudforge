@@ -3,10 +3,16 @@ import { hostname } from 'node:os';
 import path from 'node:path';
 import {
   createAnalysisRunService,
+  createEnvironmentIntentService,
   createSecretMaterializer,
   createTransitionService,
 } from '@cloudforge/application';
-import type { AnalysisRunService, SecretMaterializer, TransitionService } from '@cloudforge/application';
+import type {
+  AnalysisRunService,
+  EnvironmentIntentService,
+  SecretMaterializer,
+  TransitionService,
+} from '@cloudforge/application';
 import type { WorkerConfig } from '@cloudforge/config';
 import type { TargetKind } from '@cloudforge/contracts';
 import { createLogger, newId, systemClock } from '@cloudforge/core';
@@ -30,6 +36,8 @@ export type ApplicationServices = {
   transitions: TransitionService;
   analyses: AnalysisRunService;
   secrets: SecretMaterializer;
+  /** Deletion intents; the `ttl-expiry` job raises them (CF-053). */
+  environmentIntents: EnvironmentIntentService;
   /** Runs `fn` in one database transaction (the apply handler's `verify_approval` step needs one). */
   withTransaction<T>(fn: (tx: TxDb) => Promise<T>): Promise<T>;
 };
@@ -123,6 +131,7 @@ export function createDeps(config: Readonly<WorkerConfig>): WorkerDeps {
     }),
     services: {
       transitions: createTransitionService({ db, clock: systemClock, logger, ids }),
+      environmentIntents: createEnvironmentIntentService({ db, clock: systemClock, logger, ids }),
       analyses: createAnalysisRunService({ db, clock: systemClock }),
       secrets: createSecretMaterializer({
         db,

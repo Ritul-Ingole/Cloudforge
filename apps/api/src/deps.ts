@@ -1,7 +1,8 @@
-import { noopEnvironmentIntents } from '@cloudforge/application';
+import { createEnvironmentIntentService } from '@cloudforge/application';
 import type {
   AnalysisToolsPort,
   EnvironmentIntents,
+  EnvironmentIntentService,
   RepoProviderPort,
   ServiceDeps,
 } from '@cloudforge/application';
@@ -57,7 +58,10 @@ export type ApiDeps = ServiceDeps & {
   /** GitHub sign-in port; null when `GITHUB_APP_ENABLED=false`. */
   githubOAuth: GithubOAuthPort | null;
   /** Deletion intents raised by webhooks. A recorded no-op until CF-053. */
+  /** The narrow port the PR-close webhook uses. */
   environmentIntents: EnvironmentIntents;
+  /** The full intent service behind the delete, force-destroy and extend routes (CF-053). */
+  environmentIntentService: EnvironmentIntentService;
   /** Fixture and GitHub repository access (CF-031). */
   repoProvider: RepoProviderPort;
   /** Overrides and draft specs from analyses (CF-042). */
@@ -107,6 +111,7 @@ export function createDeps(config: Readonly<ApiConfig>): ApiDeps {
         privateKeyPem: config.github.privateKeyPem,
       })
     : null;
+  const intents = createEnvironmentIntentService({ db, clock: systemClock, logger, ids: { newId } });
   return {
     db,
     clock: systemClock,
@@ -115,7 +120,8 @@ export function createDeps(config: Readonly<ApiConfig>): ApiDeps {
     config,
     readiness: { queue: queueReadiness(config.queue) },
     githubOAuth: config.github.enabled ? createGithubSignIn(config.github, githubClient ?? undefined) : null,
-    environmentIntents: noopEnvironmentIntents(logger),
+    environmentIntents: intents,
+    environmentIntentService: intents,
     analysisTools: createAnalysisTools(),
     repoProvider: createRepoProvider({
       db,

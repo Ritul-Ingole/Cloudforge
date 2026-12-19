@@ -162,6 +162,7 @@ describe('package entry', () => {
       'fencedUpdateOperation',
       'lastRetentionRun',
       'listDueApprovals',
+      'listDueEnvironments',
       'listPlansOpenForApproval',
       'listPlansWithExpiredExecution',
       'lockOwnerMemberships',

@@ -674,7 +674,7 @@ describe('onOperationTerminal', () => {
       deleteReason: 'manual',
     });
     await end(s, opId, 'failed');
-    expect((await envRow(envId)).status).toBe('failed');
+    expect((await envRow(envId)).status).toBe('deleting');
     expect((await opRows(envId)).filter((o) => o.type === 'destroy')).toHaveLength(1);
   });
 

@@ -1,5 +1,5 @@
 import { recordDomainEvent } from '@cloudforge/db';
-import type { OperationRow, TxDb } from '@cloudforge/db';
+import type { EnvironmentRow, OperationRow, TxDb } from '@cloudforge/db';
 import type { TransitionService } from './transitions.js';
 
 const SYSTEM_INTENT = 'system:delete-intent';
@@ -41,24 +41,30 @@ async function failOpenAnalysis(tx: TxDb, op: OperationRow): Promise<void> {
 
 /**
  * A terminal `prepare` operation ends its plan while the plan is still `preparing` (STATE_MACHINES section 2):
- * a failed operation fails the plan with the failure code as reason, a cancelled one cancels it. Any other plan
- * status (superseded, cancelled, awaiting_approval, failed) is left alone, which also makes the call idempotent:
- * the store phase moves the plan itself, and a cancel of a waiting prepare reaches this code first. The
- * transition service releases `open_plan_id` and emits the event once.
+ * a failed operation fails the plan with the failure code as reason, a cancelled one cancels it. With a delete
+ * intent on the environment the plan is superseded instead (STATE_MACHINES section 7: "plan -> superseded when
+ * it ends"). Any other plan status is left alone, which also makes the call idempotent: the store phase moves
+ * the plan itself, and a cancel of a waiting prepare reaches this code first. The transition service releases
+ * `open_plan_id` and emits the event once.
  */
 async function endPreparingPlan(tx: TxDb, svc: TransitionService, op: OperationRow): Promise<void> {
   if (op.type !== 'prepare' || op.planId === null || op.environmentId === null) return;
   if (op.status !== 'failed' && op.status !== 'cancelled') return;
   const org = tx.forOrg(op.organizationId);
   // Lock order: environment, then plan.
-  await org.environments.lock(op.environmentId);
+  const env = await org.environments.lock(op.environmentId);
   const plan = await org.plans.lock(op.planId);
   if (plan?.status !== 'preparing') return;
+  const intent = env?.deleteRequestedAt != null;
   await svc.plan(tx, {
     organizationId: op.organizationId,
     planId: plan.id,
-    to: op.status === 'failed' ? 'failed' : 'cancelled',
-    reason: op.status === 'failed' ? (op.failureCode ?? 'INTERNAL_WORKER_ERROR') : 'prepare_cancelled',
+    to: intent ? 'superseded' : op.status === 'failed' ? 'failed' : 'cancelled',
+    reason: intent
+      ? 'delete_requested'
+      : op.status === 'failed'
+        ? (op.failureCode ?? 'INTERNAL_WORKER_ERROR')
+        : 'prepare_cancelled',
     trace: { correlationId: op.correlationId, causationId: op.id },
   });
 }
@@ -112,6 +118,46 @@ async function endApplyingEntities(tx: TxDb, svc: TransitionService, op: Operati
 }
 
 /**
+ * Takes the environment mutex for a `destroy` operation. An environment that is not yet `deleting` moves there
+ * first (`pending`, `ready`, `degraded`, `failed` and, for a forced destroy, `needs_intervention` allow it), and
+ * the stale `needs_intervention` reason is cleared. Returns the new operation's id.
+ */
+export async function claimDestroy(
+  tx: TxDb,
+  svc: TransitionService,
+  env: EnvironmentRow,
+  input: {
+    requestedBy: string;
+    reason: string | null;
+    correlationId: string | null;
+    causationId: string | null;
+  },
+): Promise<string> {
+  const trace = { correlationId: input.correlationId, causationId: input.causationId };
+  if (env.status !== 'deleting') {
+    await svc.environment(tx, {
+      organizationId: env.organizationId,
+      environmentId: env.id,
+      to: 'deleting',
+      patch: { needsInterventionReason: null },
+      event: { reason: input.reason, ...trace },
+    });
+  }
+  const { operationId } = await svc.claimEnvironmentMutex(tx, {
+    organizationId: env.organizationId,
+    environmentId: env.id,
+    operation: {
+      type: 'destroy',
+      requestedBy: input.requestedBy,
+      reason: input.reason,
+      correlationId: input.correlationId,
+      causationId: input.causationId,
+    },
+  });
+  return operationId;
+}
+
+/**
  * Runs inside the transaction that ends an operation and starts whatever work is waiting. A pending
  * delete intent wins over everything else.
  *
@@ -156,16 +202,11 @@ export async function onOperationTerminal(tx: TxDb, svc: TransitionService, op: 
         },
       });
     } else if (env.activeOperationId === null) {
-      await svc.claimEnvironmentMutex(tx, {
-        organizationId: env.organizationId,
-        environmentId: env.id,
-        operation: {
-          type: 'destroy',
-          requestedBy: env.deleteRequestedBy ?? SYSTEM_INTENT,
-          reason: env.deleteReason,
-          correlationId: op.correlationId,
-          causationId: op.id,
-        },
+      await claimDestroy(tx, svc, env, {
+        requestedBy: env.deleteRequestedBy ?? SYSTEM_INTENT,
+        reason: env.deleteReason,
+        correlationId: op.correlationId,
+        causationId: op.id,
       });
     }
     return;
