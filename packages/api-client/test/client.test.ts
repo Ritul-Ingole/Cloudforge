@@ -197,6 +197,32 @@ describe('createApiClient errors', () => {
     });
     await expect(client.getMeta()).rejects.toMatchObject({ status: 0, code: 'NETWORK', requestId: null });
   });
+
+  it('passes the abort signal of validateSpec to fetch, and an aborted call rejects as a network failure', async () => {
+    const controller = new AbortController();
+    const { calls, fetchImpl } = fakeFetch(() =>
+      json({ valid: true, issues: [], specDigest: null, normalized: null }),
+    );
+    const client = createApiClient({ baseUrl: 'http://api.test', getCsrfToken: () => null, fetchImpl });
+    await client.validateSpec('o1', { contentYaml: 'a: 1' }, controller.signal);
+    expect(calls[0]?.init.signal).toBe(controller.signal);
+    await client.validateSpec('o1', { contentYaml: 'a: 1' });
+    expect(calls[1]?.init.signal).toBeUndefined();
+
+    const aborting = createApiClient({
+      baseUrl: 'http://api.test',
+      getCsrfToken: () => null,
+      fetchImpl: (_input, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('aborted', 'AbortError'));
+          });
+        }),
+    });
+    const pending = aborting.validateSpec('o1', { contentYaml: 'a: 1' }, controller.signal);
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ status: 0, code: 'NETWORK' });
+  });
 });
 
 describe('createApiClient administration calls', () => {

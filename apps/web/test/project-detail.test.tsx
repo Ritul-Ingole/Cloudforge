@@ -233,10 +233,12 @@ describe('S-07 project detail', () => {
       openTab('specs');
     });
 
-    it('lists specs as plain text (no link yet) with their latest revision', async () => {
+    it('lists specs as links to the spec editor with their latest revision', async () => {
       renderAs('developer', <ProjectDetailPage />, routes());
       const name = await screen.findByText('notes-spec-1');
-      expect(name.closest('a')).toBeNull();
+      expect(name.closest('a')?.getAttribute('href')).toBe(
+        `/o/acme/projects/${PROJECT_ID}/specs/${makeSpec(1).id}`,
+      );
       expect(screen.getByRole('table', { name: 'Specs of this project' })).toBeTruthy();
     });
 

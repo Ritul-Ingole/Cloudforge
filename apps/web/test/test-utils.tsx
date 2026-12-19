@@ -55,7 +55,14 @@ export function makeMeta(features: Partial<{ githubApp: boolean; devLogin: boole
 
 export type Reply = { status?: number; body?: unknown };
 type Route = Reply | ((call: Call) => Reply | Promise<Reply>);
-export type Call = { method: string; path: string; search: string; headers: Headers; body: unknown };
+export type Call = {
+  method: string;
+  path: string;
+  search: string;
+  headers: Headers;
+  body: unknown;
+  signal: AbortSignal | null;
+};
 
 /** A fetch that answers by "METHOD /path". Unknown routes fail the test with a clear message. */
 export function routedFetch(routes: Record<string, Route>) {
@@ -69,6 +76,7 @@ export function routedFetch(routes: Record<string, Route>) {
       search: url.search,
       headers: new Headers(init?.headers),
       body: typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined,
+      signal: init?.signal ?? null,
     };
     calls.push(call);
     const route = routes[`${method} ${url.pathname}`];

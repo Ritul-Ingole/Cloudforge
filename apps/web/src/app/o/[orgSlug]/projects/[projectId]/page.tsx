@@ -345,7 +345,12 @@ function SpecsTab({ project }: { project: ProjectDto }) {
                 {page.items.map((spec) => (
                   <Tr key={spec.id}>
                     <th scope="row" className="px-3 py-2 text-left font-medium">
-                      {spec.name}
+                      <Link
+                        className="underline"
+                        href={`/o/${org.slug}/projects/${project.id}/specs/${spec.id}`}
+                      >
+                        {spec.name}
+                      </Link>
                       {spec.archivedAt === null ? null : <Badge className="ml-2">Archived</Badge>}
                     </th>
                     <Td>{spec.latestRevision}</Td>

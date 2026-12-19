@@ -111,6 +111,8 @@ export type RequestOptions = {
   idempotent?: boolean;
   ifMatch?: string;
   query?: Record<string, string | string[] | undefined>;
+  /** Cancels the request; the call then rejects like a network failure, so callers check `signal.aborted`. */
+  signal?: AbortSignal;
 };
 
 /** Filters and paging of `listAuditEvents` (all optional). */
@@ -195,6 +197,7 @@ export function createApiClient(o: ApiClientOptions) {
         method: verb,
         headers,
         credentials: 'include',
+        ...(opts.signal === undefined ? {} : { signal: opts.signal }),
         ...(opts.body === undefined ? {} : { body: JSON.stringify(opts.body) }),
       });
     } catch {
@@ -479,8 +482,15 @@ export function createApiClient(o: ApiClientOptions) {
       }),
     archiveSpec: (orgId: string, specId: string): Promise<SpecDto> =>
       typed(SpecDtoSchema, 'POST', `${org(orgId)}/specs/${part(specId)}/archive`),
-    validateSpec: (orgId: string, body: ValidateSpecRequest): Promise<SpecValidationResultDto> =>
-      typed(SpecValidationResultDtoSchema, 'POST', `${org(orgId)}/spec-validations`, { body }),
+    validateSpec: (
+      orgId: string,
+      body: ValidateSpecRequest,
+      signal?: AbortSignal,
+    ): Promise<SpecValidationResultDto> =>
+      typed(SpecValidationResultDtoSchema, 'POST', `${org(orgId)}/spec-validations`, {
+        body,
+        ...(signal === undefined ? {} : { signal }),
+      }),
     // Analyses and component overrides (API section 7).
     createAnalysis: (
       orgId: string,

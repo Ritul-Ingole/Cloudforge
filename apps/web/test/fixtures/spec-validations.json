@@ -1,0 +1,226 @@
+{
+  "valid": {
+    "yaml": "apiVersion: cloudforge.dev/v1\nkind: EnvironmentSpec\nmetadata:\n  name: cf058-d01b8f\nspec:\n  target: sim\n  ttl:\n    hours: 4\n  components:\n    - name: web\n      type: container-service\n      image: nginx:1.27\n      port: 3000\n",
+    "response": {
+      "valid": true,
+      "issues": [],
+      "specDigest": "cbf4112fa243721ffcf670daf0f4af692023fa7a28ad900badaf14b262960bef",
+      "normalized": {
+        "apiVersion": "cloudforge.dev/v1",
+        "kind": "EnvironmentSpec",
+        "name": "cf058-d01b8f",
+        "description": null,
+        "target": "sim",
+        "region": null,
+        "ttlHours": 4,
+        "planningProfile": "minimal-cost",
+        "constraints": {
+          "maxHourlyCostUsd": null,
+          "maxTotalCostUsd": null
+        },
+        "components": [
+          {
+            "name": "web",
+            "type": "container-service",
+            "build": null,
+            "image": "nginx:1.27",
+            "port": 3000,
+            "expose": "internal",
+            "size": "auto",
+            "healthCheck": {
+              "kind": "http",
+              "path": "/",
+              "expectStatus": 200,
+              "intervalSeconds": 5,
+              "timeoutSeconds": 3,
+              "startPeriodSeconds": 20,
+              "healthyThreshold": 2
+            },
+            "env": [],
+            "dependsOn": [],
+            "postgres": null
+          }
+        ]
+      }
+    }
+  },
+  "unknownField": {
+    "yaml": "apiVersion: cloudforge.dev/v1\nkind: EnvironmentSpec\nmetadata:\n  name: cf058-d01b8f\nspec:\n  target: sim\n  ttl:\n    hours: 4\n  components:\n    - name: web\n      type: container-service\n      image: nginx:1.27\n      port: 3000\n      bogus: 1\n",
+    "response": {
+      "valid": false,
+      "issues": [
+        {
+          "path": "/spec/components/0/bogus",
+          "code": "spec.unknown_field",
+          "message": "Unknown field \"bogus\".",
+          "severity": "error"
+        }
+      ],
+      "specDigest": null,
+      "normalized": null
+    }
+  },
+  "badPort": {
+    "yaml": "apiVersion: cloudforge.dev/v1\nkind: EnvironmentSpec\nmetadata:\n  name: cf058-d01b8f\nspec:\n  target: sim\n  ttl:\n    hours: 4\n  components:\n    - name: web\n      type: container-service\n      image: nginx:1.27\n      port: 80\n",
+    "response": {
+      "valid": false,
+      "issues": [
+        {
+          "path": "/spec/components/0/port",
+          "code": "spec.invalid_value",
+          "message": "Too small: expected number to be >=1024",
+          "severity": "error"
+        }
+      ],
+      "specDigest": null,
+      "normalized": null
+    }
+  },
+  "secretLiteral": {
+    "yaml": "apiVersion: cloudforge.dev/v1\nkind: EnvironmentSpec\nmetadata:\n  name: cf058-d01b8f\nspec:\n  target: sim\n  ttl:\n    hours: 4\n  components:\n    - name: web\n      type: container-service\n      image: nginx:1.27\n      port: 3000\n      env:\n        API_TOKEN:\n          value: sk_live_abcdef1234567890abcdef\n",
+    "response": {
+      "valid": true,
+      "issues": [
+        {
+          "path": "/spec/components/0/env/API_TOKEN",
+          "code": "spec.secret_literal_suspected",
+          "message": "\"API_TOKEN\" looks like a secret; use secretRef instead of a literal value.",
+          "severity": "warning"
+        }
+      ],
+      "specDigest": "dbed36000548388a596947565925e0c176219067522dd87f9f7c968738aaf352",
+      "normalized": {
+        "apiVersion": "cloudforge.dev/v1",
+        "kind": "EnvironmentSpec",
+        "name": "cf058-d01b8f",
+        "description": null,
+        "target": "sim",
+        "region": null,
+        "ttlHours": 4,
+        "planningProfile": "minimal-cost",
+        "constraints": {
+          "maxHourlyCostUsd": null,
+          "maxTotalCostUsd": null
+        },
+        "components": [
+          {
+            "name": "web",
+            "type": "container-service",
+            "build": null,
+            "image": "nginx:1.27",
+            "port": 3000,
+            "expose": "internal",
+            "size": "auto",
+            "healthCheck": {
+              "kind": "http",
+              "path": "/",
+              "expectStatus": 200,
+              "intervalSeconds": 5,
+              "timeoutSeconds": 3,
+              "startPeriodSeconds": 20,
+              "healthyThreshold": 2
+            },
+            "env": [
+              {
+                "name": "API_TOKEN",
+                "source": {
+                  "kind": "value",
+                  "value": "sk_live_abcdef1234567890abcdef"
+                }
+              }
+            ],
+            "dependsOn": [],
+            "postgres": null
+          }
+        ]
+      }
+    }
+  },
+  "missingTarget": {
+    "yaml": "apiVersion: cloudforge.dev/v1\nkind: EnvironmentSpec\nmetadata:\n  name: cf058-d01b8f\nspec:\n  target: nope\n  ttl:\n    hours: 4\n  components:\n    - name: web\n      type: container-service\n      image: nginx:1.27\n      port: 3000\n",
+    "response": {
+      "valid": false,
+      "issues": [
+        {
+          "path": "/spec/target",
+          "code": "compile.target_not_found",
+          "message": "No enabled target named \"nope\" exists in this organization.",
+          "severity": "error"
+        }
+      ],
+      "specDigest": null,
+      "normalized": null
+    }
+  },
+  "missingPort": {
+    "yaml": "apiVersion: cloudforge.dev/v1\nkind: EnvironmentSpec\nmetadata:\n  name: cf058-d01b8f\nspec:\n  target: sim\n  ttl:\n    hours: 4\n  components:\n    - name: web\n      type: container-service\n      image: nginx:1.27\n      size: s\n",
+    "response": {
+      "valid": false,
+      "issues": [
+        {
+          "path": "/spec/components/0/port",
+          "code": "spec.required",
+          "message": "This field is required.",
+          "severity": "error"
+        }
+      ],
+      "specDigest": null,
+      "normalized": null
+    }
+  },
+  "syntax": {
+    "yaml": "apiVersion: [\n",
+    "response": {
+      "valid": false,
+      "issues": [
+        {
+          "code": "spec.yaml_syntax",
+          "message": "YAML syntax error (BAD_INDENT).",
+          "severity": "error",
+          "meta": {
+            "line": 2,
+            "column": 1
+          }
+        }
+      ],
+      "specDigest": null,
+      "normalized": null
+    }
+  },
+  "anchor": {
+    "yaml": "apiVersion: cloudforge.dev/v1\nkind: EnvironmentSpec\nmetadata:\n  name: cf058-d01b8f\nspec:\n  target: sim\n  ttl:\n    hours: 4\n  components:\n    - name: web\n      type: container-service\n      image: nginx:1.27\n      port: 3000\n      env: &a {}\n",
+    "response": {
+      "valid": false,
+      "issues": [
+        {
+          "code": "spec.yaml_alias_forbidden",
+          "message": "Anchors, aliases and tags are not allowed.",
+          "severity": "error",
+          "meta": {
+            "line": 14,
+            "column": 15
+          }
+        }
+      ],
+      "specDigest": null,
+      "normalized": null
+    }
+  },
+  "conflict": {
+    "error": {
+      "code": "VERSION_CONFLICT",
+      "message": "The spec has a newer revision.",
+      "requestId": "01a28ffe-b46f-7297-af79-4aab38d5ad7f",
+      "details": [
+        {
+          "path": "/baseRevision",
+          "code": "stale_revision",
+          "message": "The base revision is not the latest.",
+          "meta": {
+            "latestRevision": 2
+          }
+        }
+      ]
+    }
+  }
+}

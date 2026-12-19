@@ -20,6 +20,10 @@ export const qk = {
   analyses: (orgId: string, projectId: string) => ['org', orgId, 'project', projectId, 'analyses'] as const,
   analysis: (orgId: string, analysisId: string) => ['org', orgId, 'analysis', analysisId] as const,
   specs: (orgId: string, projectId: string) => ['org', orgId, 'project', projectId, 'specs'] as const,
+  spec: (orgId: string, specId: string) => ['org', orgId, 'spec', specId] as const,
+  specRevisions: (orgId: string, specId: string) => ['org', orgId, 'spec', specId, 'revisions'] as const,
+  specRevision: (orgId: string, specId: string, revision: number) =>
+    ['org', orgId, 'spec', specId, 'revision', revision] as const,
   overrides: (orgId: string, projectId: string) =>
     ['org', orgId, 'project', projectId, 'component-overrides'] as const,
   operations: (orgId: string, filters: object) => ['org', orgId, 'operations', filters] as const,

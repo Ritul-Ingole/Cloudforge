@@ -42,7 +42,7 @@ function contentSecurityPolicy(): string {
 const config: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: fileURLToPath(new URL('../../', import.meta.url)),
-  transpilePackages: ['@cloudforge/api-client', '@cloudforge/contracts'],
+  transpilePackages: ['@cloudforge/api-client', '@cloudforge/contracts', '@cloudforge/spec'],
   env: { NEXT_PUBLIC_API_URL: API_URL },
   poweredByHeader: false,
   // The workspace packages import siblings as './file.js' (NodeNext style) while the files are .ts.
