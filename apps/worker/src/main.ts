@@ -3,6 +3,8 @@ import { createConsumer } from './consumer/loop.js';
 import { createDeps } from './deps.js';
 import { createRegistry } from './handlers/registry.js';
 import { createRelay } from './relay/relay.js';
+import { SCHEDULED_JOBS } from './scheduler/registry.js';
+import { createScheduler } from './scheduler/runner.js';
 
 function start(): void {
   let config;
@@ -20,6 +22,7 @@ function start(): void {
 
   let consumer: ReturnType<typeof createConsumer> | undefined;
   let relay: ReturnType<typeof createRelay> | undefined;
+  let scheduler: ReturnType<typeof createScheduler> | undefined;
   for (const role of config.worker.roles) {
     if (role === 'consumer') {
       consumer = createConsumer(deps, createRegistry(config.nodeEnv));
@@ -27,6 +30,11 @@ function start(): void {
     } else if (role === 'relay') {
       relay = createRelay({ db: deps.db, queue: deps.queue, clock: deps.clock, logger });
       relay.start();
+    } else if (role === 'scheduler') {
+      scheduler = createScheduler(deps, SCHEDULED_JOBS);
+      scheduler.start().catch(() => {
+        logger.error('scheduler failed to start');
+      });
     } else {
       logger.info({ role }, 'role not available yet');
     }
@@ -38,6 +46,7 @@ function start(): void {
     stopping = true;
     logger.info({ signal }, 'worker shutting down');
     void (async () => {
+      await scheduler?.stop(); // leader first, so a standby can take over
       await relay?.stop(); // before the consumer: no new messages while handlers wind down
       const result = (await consumer?.stop({ graceSeconds: config.worker.shutdownGraceSeconds })) ?? 'clean';
       await deps.db.close();

@@ -7,6 +7,19 @@ export type {
   EnvironmentWithRefs,
 } from './repositories/tenant/environments.js';
 export type { TxDb } from './tx.js';
+export { ADVISORY_LOCK_IDS, tryAcquireAdvisoryLock } from './sql/advisory-lock.js';
+export type { AdvisoryLock } from './sql/advisory-lock.js';
+export { claimDueRetries } from './sql/retry-dispatch.js';
+export type { DueRetry } from './sql/retry-dispatch.js';
+export {
+  RETENTION_BATCH_SIZE,
+  RETENTION_CURSOR,
+  RETENTION_RULES,
+  lastRetentionRun,
+  recordRetentionRun,
+  runRetention,
+} from './sql/retention.js';
+export type { RetentionResult, RetentionRule } from './sql/retention.js';
 export {
   claimStuckQueuedOperations,
   repairStaleOperationMutexes,

@@ -131,16 +131,21 @@ describe('createPrismaClient', () => {
 describe('package entry', () => {
   it('exports exactly the documented API and never the raw Prisma client', () => {
     expect(Object.keys(db).sort()).toEqual([
+      'ADVISORY_LOCK_IDS',
       'LEASE_SECONDS',
       'LeaseLostError',
       'NIL_ORG_ID',
       'OUTBOX_TOPIC_OPERATIONS',
       'OrgPolicySettingsSchema',
       'REAP_GRACE_SECONDS',
+      'RETENTION_BATCH_SIZE',
+      'RETENTION_CURSOR',
+      'RETENTION_RULES',
       'SLOW_RETRY_AFTER_ATTEMPTS',
       'SLOW_RETRY_SECONDS',
       'acquireOperationLease',
       'appendAudit',
+      'claimDueRetries',
       'claimExpiredLeases',
       'claimOutboxBatch',
       'claimStuckQueuedOperations',
@@ -154,15 +159,19 @@ describe('package entry', () => {
       'enqueueOutbox',
       'extendLease',
       'fencedUpdateOperation',
+      'lastRetentionRun',
       'lockOwnerMemberships',
       'markFailed',
       'markPublished',
       'outboxLagSeconds',
       'recordDomainEvent',
+      'recordRetentionRun',
       'repairStaleOperationMutexes',
       'repairStalePlanMutexes',
       'revokeLease',
+      'runRetention',
       'touchOperation',
+      'tryAcquireAdvisoryLock',
     ]);
     expect(db).not.toHaveProperty('PrismaClient');
     expect(db).not.toHaveProperty('Prisma');

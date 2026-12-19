@@ -13,6 +13,7 @@ export const FAST_TIMING: WorkerTiming = {
   idleDelayMs: 10,
   receiveWaitSeconds: 0,
   forcedSettleMs: 300,
+  electionRetryMs: 100,
 };
 
 export type Harness = Awaited<ReturnType<typeof createHarness>>;
@@ -27,6 +28,7 @@ export async function createHarness(timing: Partial<WorkerTiming> = {}) {
   let queue = createMemoryQueue();
   const deps: WorkerDeps = {
     db,
+    databaseUrl: td.url,
     clock,
     logger,
     ids,

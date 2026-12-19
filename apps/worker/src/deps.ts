@@ -27,6 +27,8 @@ export type WorkerTiming = {
   receiveWaitSeconds: number;
   /** How long a forced stop waits for handlers to settle after their signal was aborted. */
   forcedSettleMs: number;
+  /** Pause between attempts to become scheduler leader. */
+  electionRetryMs: number;
 };
 
 export const DEFAULT_TIMING: WorkerTiming = {
@@ -34,6 +36,7 @@ export const DEFAULT_TIMING: WorkerTiming = {
   idleDelayMs: 500,
   receiveWaitSeconds: 20,
   forcedSettleMs: 5000,
+  electionRetryMs: 15_000,
 };
 
 /** In-memory counters until the metrics package arrives (CF-077). */
@@ -41,6 +44,8 @@ export type WorkerMetrics = { poison: number };
 
 export type WorkerDeps = {
   db: Db;
+  /** Connection URL for the dedicated leader-election connection (never logged). */
+  databaseUrl: string;
   clock: Clock;
   logger: Logger;
   ids: { newId(): string };
@@ -71,6 +76,7 @@ export function createDeps(config: Readonly<WorkerConfig>): WorkerDeps {
   const ids = { newId };
   return {
     db,
+    databaseUrl: config.database.url,
     clock: systemClock,
     logger,
     ids,
