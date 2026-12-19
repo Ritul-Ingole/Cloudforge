@@ -214,7 +214,13 @@ importers:
       '@cloudforge/queue':
         specifier: workspace:*
         version: link:../../packages/queue
+      '@cloudforge/repo-intel':
+        specifier: workspace:*
+        version: link:../../packages/repo-intel
     devDependencies:
+      '@cloudforge/api':
+        specifier: workspace:*
+        version: link:../api
       '@cloudforge/test-utils':
         specifier: workspace:*
         version: link:../../packages/test-utils

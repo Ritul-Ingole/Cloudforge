@@ -15,6 +15,7 @@ import { membershipsRepository } from './repositories/tenant/memberships.js';
 import { orgPoliciesRepository } from './repositories/tenant/org-policies.js';
 import { secretsRepository } from './repositories/tenant/secrets.js';
 import { analysesRepository } from './repositories/tenant/analyses.js';
+import { repositorySnapshotsRepository } from './repositories/tenant/repository-snapshots.js';
 import { componentOverridesRepository } from './repositories/tenant/component-overrides.js';
 import { domainEventsRepository } from './repositories/tenant/domain-events.js';
 import { resourcesRepository } from './repositories/tenant/resources.js';
@@ -82,6 +83,7 @@ function tenantRepositories(c: Client, organizationId: string): TenantRepositori
     specs: specsRepository(c, organizationId),
     specRevisions: specRevisionsRepository(c, organizationId),
     analyses: analysesRepository(c, organizationId),
+    snapshots: repositorySnapshotsRepository(c, organizationId),
     componentOverrides: componentOverridesRepository(c, organizationId),
     resources: resourcesRepository(c, organizationId),
     domainEvents: domainEventsRepository(c, organizationId),

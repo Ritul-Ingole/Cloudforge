@@ -14,9 +14,11 @@
     "@cloudforge/contracts": "workspace:*",
     "@cloudforge/core": "workspace:*",
     "@cloudforge/db": "workspace:*",
-    "@cloudforge/queue": "workspace:*"
+    "@cloudforge/queue": "workspace:*",
+    "@cloudforge/repo-intel": "workspace:*"
   },
   "devDependencies": {
+    "@cloudforge/api": "workspace:*",
     "@cloudforge/test-utils": "workspace:*",
     "esbuild": "0.28.2"
   }

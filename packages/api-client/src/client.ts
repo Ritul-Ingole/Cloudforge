@@ -1,5 +1,8 @@
 import {
+  AnalysisDtoSchema,
   ApiKeyDtoSchema,
+  ComponentOverridesDtoSchema,
+  CreateAnalysisResponseSchema,
   AuditEventDtoSchema,
   CreateApiKeyResponseSchema,
   CreateInvitationResponseSchema,
@@ -32,7 +35,12 @@ import {
   pageSchema,
 } from '@cloudforge/contracts';
 import type {
+  AnalysisDto,
   ApiKeyDto,
+  ComponentOverridesDoc,
+  ComponentOverridesDto,
+  CreateAnalysisRequest,
+  CreateAnalysisResponse,
   AuditEventDto,
   CreateApiKeyRequest,
   CreateApiKeyResponse,
@@ -440,6 +448,53 @@ export function createApiClient(o: ApiClientOptions) {
       typed(SpecDtoSchema, 'POST', `${org(orgId)}/specs/${part(specId)}/archive`),
     validateSpec: (orgId: string, body: ValidateSpecRequest): Promise<SpecValidationResultDto> =>
       typed(SpecValidationResultDtoSchema, 'POST', `${org(orgId)}/spec-validations`, { body }),
+    // Analyses and component overrides (API section 7).
+    createAnalysis: (
+      orgId: string,
+      projectId: string,
+      body: CreateAnalysisRequest = {},
+    ): Promise<CreateAnalysisResponse> =>
+      typed(CreateAnalysisResponseSchema, 'POST', `${org(orgId)}/projects/${part(projectId)}/analyses`, {
+        body,
+        idempotent: true,
+      }),
+    listAnalyses: (
+      orgId: string,
+      projectId: string,
+      query: PageParams = {},
+    ): Promise<{ items: AnalysisDto[]; nextCursor: string | null }> =>
+      typed(pageSchema(AnalysisDtoSchema), 'GET', `${org(orgId)}/projects/${part(projectId)}/analyses`, {
+        query: pageQuery(query),
+      }),
+    /** `result` is the effective result (overrides applied). */
+    getAnalysis: (orgId: string, analysisId: string): Promise<AnalysisDto> =>
+      typed(AnalysisDtoSchema, 'GET', `${org(orgId)}/analyses/${part(analysisId)}`),
+    /** The overrides and their ETag (`"<version>"`, `"0"` when none), to send back as `If-Match`. */
+    async getComponentOverrides(
+      orgId: string,
+      projectId: string,
+    ): Promise<{ overrides: ComponentOverridesDto; etag: string }> {
+      const { data, etag } = await typedWithEtag(
+        ComponentOverridesDtoSchema,
+        'GET',
+        `${org(orgId)}/projects/${part(projectId)}/component-overrides`,
+      );
+      return { overrides: data, etag: etag ?? `"${String(data.version)}"` };
+    },
+    async putComponentOverrides(
+      orgId: string,
+      projectId: string,
+      overrides: ComponentOverridesDoc,
+      ifMatch: string,
+    ): Promise<{ overrides: ComponentOverridesDto; etag: string }> {
+      const { data, etag } = await typedWithEtag(
+        ComponentOverridesDtoSchema,
+        'PUT',
+        `${org(orgId)}/projects/${part(projectId)}/component-overrides`,
+        { body: { overrides }, ifMatch },
+      );
+      return { overrides: data, etag: etag ?? `"${String(data.version)}"` };
+    },
     createEnvironment: (orgId: string, body: CreateEnvironmentRequest): Promise<EnvironmentDto> =>
       typed(EnvironmentDtoSchema, 'POST', `${org(orgId)}/environments`, { body, idempotent: true }),
     listEnvironments: (

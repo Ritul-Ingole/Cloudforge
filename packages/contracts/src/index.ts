@@ -243,5 +243,21 @@ export type {
   PlanSummaryDto,
   PreparePlanResponse,
 } from './dto/plans.js';
+export {
+  AnalysisDtoSchema,
+  ComponentOverridesDtoSchema,
+  CreateAnalysisRequestSchema,
+  CreateAnalysisResponseSchema,
+  ListAnalysesQuerySchema,
+  PutComponentOverridesRequestSchema,
+} from './dto/analyses.js';
+export type {
+  AnalysisDto,
+  ComponentOverridesDto,
+  CreateAnalysisRequest,
+  CreateAnalysisResponse,
+  ListAnalysesQuery,
+  PutComponentOverridesRequest,
+} from './dto/analyses.js';
 export { ListOperationsQuerySchema, RetryOperationResponseSchema } from './dto/operations.js';
 export type { ListOperationsQuery, RetryOperationResponse } from './dto/operations.js';

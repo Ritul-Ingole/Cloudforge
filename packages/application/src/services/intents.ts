@@ -1,7 +1,43 @@
+import { recordDomainEvent } from '@cloudforge/db';
 import type { OperationRow, TxDb } from '@cloudforge/db';
 import type { TransitionService } from './transitions.js';
 
 const SYSTEM_INTENT = 'system:delete-intent';
+
+/**
+ * A terminal `analyze` operation that stored no result fails its analysis, in the terminal transaction
+ * (STATE_MACHINES section 5). The write is conditional on the analysis still being `queued` or `running`,
+ * so a stored result is never overwritten and a second call changes nothing. This is the only writer of
+ * the failed analysis state and of its `analysis.completed` event.
+ */
+async function failOpenAnalysis(tx: TxDb, op: OperationRow): Promise<void> {
+  if (op.type !== 'analyze' || op.analysisId === null) return;
+  const org = tx.forOrg(op.organizationId);
+  const analysis = await org.analyses.get(op.analysisId);
+  if (analysis === null) return;
+  const errorCode =
+    op.status === 'cancelled'
+      ? 'CANCELLED'
+      : op.status === 'failed'
+        ? (op.failureCode ?? 'INTERNAL_WORKER_ERROR')
+        : 'INTERNAL_WORKER_ERROR';
+  const changed = await org.analyses.failIfOpen(analysis.id, errorCode, op.finishedAt ?? new Date());
+  if (changed !== 1) return;
+  await recordDomainEvent(tx, {
+    organizationId: op.organizationId,
+    type: 'analysis.completed',
+    subject: { kind: 'analysis', id: analysis.id },
+    correlationId: op.correlationId,
+    causationId: op.id,
+    data: {
+      analysisId: analysis.id,
+      projectId: analysis.projectId,
+      status: 'failed',
+      componentCount: 0,
+      errorCode,
+    },
+  });
+}
 
 /**
  * Runs inside the transaction that ends an operation and starts whatever work is waiting. A pending
@@ -15,6 +51,7 @@ const SYSTEM_INTENT = 'system:delete-intent';
  * @see docs/specs/STATE_MACHINES.md#6-intent-processing
  */
 export async function onOperationTerminal(tx: TxDb, svc: TransitionService, op: OperationRow): Promise<void> {
+  await failOpenAnalysis(tx, op);
   if (op.environmentId === null) return;
   const org = tx.forOrg(op.organizationId);
   const env = await org.environments.get(op.environmentId);

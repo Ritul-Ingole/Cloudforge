@@ -53,15 +53,15 @@ const notRetryable = (): AppError =>
 /**
  * Operations API rules of API section 10 and STATE_MACHINES section 4.
  *
- * Owner decisions (the pack has no analysis transition table): cancelling a waiting `analyze` sets its
- * analysis to `failed` with error code `CANCELLED`; retrying one sets the analysis back to `queued`
- * with the error code and completion time cleared. A waiting `prepare` moves its plan from
- * `preparing` to `cancelled` in the same transaction.
+ * STATE_MACHINES section 5: cancelling a waiting `analyze` fails its analysis with `CANCELLED` through
+ * `onOperationTerminal` (the only writer); retrying one sets the analysis back to `queued` with the error
+ * code and completion time cleared. A waiting `prepare` moves its plan from `preparing` to `cancelled` in
+ * the same transaction.
  *
  * @see docs/specs/API.md#10-operations-logs-and-streaming
  */
 export function createOperationService(deps: ServiceDeps): OperationService {
-  const { db, clock } = deps;
+  const { db } = deps;
   const svc = createTransitionService(deps);
 
   async function requestedByRef(orgId: string, requestedBy: string): Promise<PrincipalRef> {
@@ -149,12 +149,6 @@ export function createOperationService(deps: ServiceDeps): OperationService {
               trace: { correlationId: op.correlationId, causationId: op.id },
             });
           }
-        }
-        if (waiting && op.type === 'analyze' && op.analysisId !== null) {
-          await org.analyses.setStatus(op.analysisId, 'failed', {
-            errorCode: 'CANCELLED',
-            completedAt: clock.now(),
-          });
         }
         await appendAudit(tx, {
           organizationId: orgId,

@@ -1,21 +1,25 @@
 import { randomBytes } from 'node:crypto';
 import { hostname } from 'node:os';
-import { createTransitionService } from '@cloudforge/application';
-import type { TransitionService } from '@cloudforge/application';
+import path from 'node:path';
+import { createAnalysisRunService, createTransitionService } from '@cloudforge/application';
+import type { AnalysisRunService, TransitionService } from '@cloudforge/application';
 import type { WorkerConfig } from '@cloudforge/config';
 import { createLogger, newId, systemClock } from '@cloudforge/core';
 import type { Clock, Logger } from '@cloudforge/core';
 import { createDb } from '@cloudforge/db';
+import { createGithubClient } from '@cloudforge/repo-intel';
 import type { Db } from '@cloudforge/db';
 import { createSqsQueue } from '@cloudforge/queue';
 import type { QueuePort } from '@cloudforge/queue';
 import pkg from '../package.json' with { type: 'json' };
+import { createRepoSourceFactory } from './adapters/repo-provider.js';
+import type { RepoSourceFactory } from './adapters/repo-provider.js';
 
 /**
- * Application services handlers may call. Only the transition service exists so far; the others
- * arrive with the tasks that need them.
+ * Application services handlers may call: the transition service and the analysis-run service (CF-048).
+ * The others arrive with the tasks that need them.
  */
-export type ApplicationServices = { transitions: TransitionService };
+export type ApplicationServices = { transitions: TransitionService; analyses: AnalysisRunService };
 
 /** Timers of the consumer. Tests pass small values; nothing else reads the wall clock. */
 export type WorkerTiming = {
@@ -52,6 +56,8 @@ export type WorkerDeps = {
   workerId: string;
   queue: QueuePort;
   services: ApplicationServices;
+  /** Repository access for handlers (fixtures and GitHub). */
+  sources: RepoSourceFactory;
   concurrency: number;
   timing: WorkerTiming;
   metrics: WorkerMetrics;
@@ -74,6 +80,15 @@ export function createDeps(config: Readonly<WorkerConfig>): WorkerDeps {
   });
   const db = createDb({ url: config.database.url, poolSize: config.database.poolSize });
   const ids = { newId };
+  const github = config.github.enabled
+    ? createGithubClient({
+        appId: config.github.appId,
+        slug: config.github.slug,
+        clientId: config.github.clientId,
+        clientSecret: config.github.clientSecret,
+        privateKeyPem: config.github.privateKeyPem,
+      })
+    : null;
   return {
     db,
     databaseUrl: config.database.url,
@@ -87,7 +102,16 @@ export function createDeps(config: Readonly<WorkerConfig>): WorkerDeps {
       queueUrl: config.queue.operationsUrl,
       dlqUrl: config.queue.dlqUrl,
     }),
-    services: { transitions: createTransitionService({ db, clock: systemClock, logger, ids }) },
+    services: {
+      transitions: createTransitionService({ db, clock: systemClock, logger, ids }),
+      analyses: createAnalysisRunService({ db, clock: systemClock }),
+    },
+    sources: createRepoSourceFactory({
+      db,
+      fixturesDir: path.resolve(config.fixtures.dir),
+      github,
+      workDir: path.resolve(config.dataDir, 'work'),
+    }),
     concurrency: config.worker.concurrency,
     timing: DEFAULT_TIMING,
     metrics: { poison: 0 },

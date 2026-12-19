@@ -238,6 +238,34 @@ describe('createApiClient administration calls', () => {
     expect(JSON.parse(f.calls[1]?.init.body as string)).toEqual({ settings: read.policy.settings });
   });
 
+  it('createAnalysis posts an idempotent request; component overrides round-trip their ETag', async () => {
+    const empty = { components: {}, edges: { add: [], remove: [] } };
+    const dto = { version: 0, overrides: empty, updatedAt: null };
+    const f = fakeFetch(() => json(dto, 200, { ETag: '"0"' }));
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      getCsrfToken: () => 'tok',
+      fetchImpl: f.fetchImpl,
+    });
+    const read = await client.getComponentOverrides(orgId, 'p1');
+    expect(read.etag).toBe('"0"');
+    await client.putComponentOverrides(orgId, 'p1', empty, read.etag);
+    expect(f.calls[1]?.init.method).toBe('PUT');
+    expect(headersOf(f.calls[1]).get('if-match')).toBe('"0"');
+    expect(JSON.parse(f.calls[1]?.init.body as string)).toEqual({ overrides: empty });
+
+    const g = fakeFetch(() => json({}, 500));
+    const other = createApiClient({
+      baseUrl: 'http://api.test',
+      getCsrfToken: () => 'tok',
+      fetchImpl: g.fetchImpl,
+    });
+    await other.createAnalysis(orgId, 'p1').catch(() => undefined);
+    expect(g.calls[0]?.init.method).toBe('POST');
+    expect(new URL(g.calls[0]?.url ?? '').pathname).toBe(`/v1/orgs/${orgId}/projects/p1/analyses`);
+    expect(headersOf(g.calls[0]).get('idempotency-key')).toBeTruthy();
+  });
+
   it('sends the audit cursor and filters as query parameters and omits empty ones', async () => {
     const f = fakeFetch(() => json({ items: [], nextCursor: null }));
     const client = createApiClient({

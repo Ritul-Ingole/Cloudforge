@@ -195,6 +195,7 @@ describe('leases and fencing', () => {
     const spy = {
       ...h.deps,
       services: {
+        ...h.deps.services,
         transitions: {
           ...h.deps.services.transitions,
           operation: () => {

@@ -74,6 +74,7 @@ export async function recordOutcome(deps: WorkerDeps, input: OutcomeInput): Prom
 
     switch (outcome.kind) {
       case 'succeeded':
+        await outcome.commit?.(tx); // after the fenced update, before the move
         await move('succeeded', { result: outcome.result });
         await finish('succeeded', null);
         return;

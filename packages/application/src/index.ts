@@ -79,5 +79,9 @@ export {
 export type { EnvironmentService, EnvironmentView } from './services/environments.js';
 export { createPlanService, infeasibleCode, rejectionOf } from './services/plans.js';
 export type { OperationView, PlanService, PlanView } from './services/plans.js';
+export { createAnalysisRunService, createAnalysisService } from './services/analyses.js';
+export type { AnalysisRunService, AnalysisService, AnalysisView } from './services/analyses.js';
+export { createComponentOverridesService } from './services/component-overrides.js';
+export type { ComponentOverridesService, OverridesView } from './services/component-overrides.js';
 export { createSpecService } from './services/specs.js';
 export type { SpecRevisionView, SpecService } from './services/specs.js';

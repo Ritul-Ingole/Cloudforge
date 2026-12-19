@@ -1,5 +1,7 @@
 export { createDb } from './db.js';
 export type { Db } from './db.js';
+export { PLACEHOLDER_TREE_DIGEST } from './repositories/tenant/repository-snapshots.js';
+export type { AnalysisWithSnapshot } from './repositories/tenant/analyses.js';
 export type { ProjectWithAnalysis } from './repositories/tenant/projects.js';
 export type {
   EnvironmentCommitRef,
@@ -65,6 +67,7 @@ export type { OrgPolicySettings } from './json-schemas.js';
 export type {
   ApiKeyRow,
   AnalysisRow,
+  RepositorySnapshotRow,
   ApprovalRow,
   ComponentOverridesRow,
   DomainEventRow,

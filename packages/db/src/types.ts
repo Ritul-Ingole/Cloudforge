@@ -17,6 +17,7 @@ import type { SecretsRepository } from './repositories/tenant/secrets.js';
 import type { GithubInstallationsTenantRepository } from './repositories/tenant/github-installations.js';
 import type { ProjectsRepository } from './repositories/tenant/projects.js';
 import type { AnalysesRepository } from './repositories/tenant/analyses.js';
+import type { RepositorySnapshotsRepository } from './repositories/tenant/repository-snapshots.js';
 import type { ComponentOverridesRepository } from './repositories/tenant/component-overrides.js';
 import type { DomainEventsRepository } from './repositories/tenant/domain-events.js';
 import type { ResourcesRepository } from './repositories/tenant/resources.js';
@@ -45,6 +46,7 @@ export type Client = Prisma.TransactionClient;
 export type {
   ApiKey as ApiKeyRow,
   Analysis as AnalysisRow,
+  RepositorySnapshot as RepositorySnapshotRow,
   Approval as ApprovalRow,
   ComponentOverrides as ComponentOverridesRow,
   DomainEvent as DomainEventRow,
@@ -106,6 +108,7 @@ export type TenantRepositories = {
   specs: SpecsRepository;
   specRevisions: SpecRevisionsRepository;
   analyses: AnalysesRepository;
+  snapshots: RepositorySnapshotsRepository;
   componentOverrides: ComponentOverridesRepository;
   resources: ResourcesRepository;
   domainEvents: DomainEventsRepository;

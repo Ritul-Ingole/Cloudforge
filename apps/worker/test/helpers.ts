@@ -1,9 +1,12 @@
 import { createFakeClock, createLogger, newId } from '@cloudforge/core';
-import { createTransitionService } from '@cloudforge/application';
+import path from 'node:path';
+import { createAnalysisRunService, createTransitionService } from '@cloudforge/application';
 import { createDb } from '@cloudforge/db';
-import type { OperationRow } from '@cloudforge/db';
+import type { Db, OperationRow } from '@cloudforge/db';
 import { createMemoryQueue } from '@cloudforge/queue';
 import { createTestDatabase, seedEnvironment, seedGithubOrg, waitFor } from '@cloudforge/test-utils';
+import type { TestDatabase } from '@cloudforge/test-utils';
+import { createRepoSourceFactory } from '../src/adapters/repo-provider.js';
 import { DEFAULT_TIMING } from '../src/deps.js';
 import type { WorkerDeps, WorkerTiming } from '../src/deps.js';
 
@@ -18,9 +21,16 @@ export const FAST_TIMING: WorkerTiming = {
 
 export type Harness = Awaited<ReturnType<typeof createHarness>>;
 
-export async function createHarness(timing: Partial<WorkerTiming> = {}) {
-  const td = await createTestDatabase();
-  const db = createDb({ url: td.url, poolSize: 8 });
+/**
+ * `shared` lets a test run the worker on a database another harness created (the API test harness);
+ * that harness then owns the database and its pool, and `close()` here only drops this one's own.
+ */
+export async function createHarness(
+  timing: Partial<WorkerTiming> = {},
+  shared?: { td: TestDatabase; db: Db },
+) {
+  const td = shared?.td ?? (await createTestDatabase());
+  const db = shared?.db ?? createDb({ url: td.url, poolSize: 8 });
   // The fake clock starts at the real time, because the database clock decides leases.
   const clock = createFakeClock(new Date());
   const logger = createLogger({ service: 'script', level: 'silent' });
@@ -34,7 +44,17 @@ export async function createHarness(timing: Partial<WorkerTiming> = {}) {
     ids,
     workerId: 'test-worker:1:aaaaaa',
     queue,
-    services: { transitions: createTransitionService({ db, clock, logger, ids }) },
+    services: {
+      transitions: createTransitionService({ db, clock, logger, ids }),
+      analyses: createAnalysisRunService({ db, clock }),
+    },
+    // Fixtures only; tests that need GitHub replace `deps.sources`.
+    sources: createRepoSourceFactory({
+      db,
+      fixturesDir: path.resolve(import.meta.dirname, '../../../fixtures/repos'),
+      github: null,
+      workDir: path.resolve(import.meta.dirname, '../../../.cloudforge/test-work'),
+    }),
     concurrency: 2,
     timing: { ...DEFAULT_TIMING, ...FAST_TIMING, ...timing },
     metrics: { poison: 0 },
@@ -106,6 +126,7 @@ export async function createHarness(timing: Partial<WorkerTiming> = {}) {
       td.db.outboxMessage.findMany({ where: { payload: { path: ['operationId'], equals: operationId } } }),
     environment: (id: string) => td.db.environment.findUniqueOrThrow({ where: { id } }),
     async close() {
+      if (shared !== undefined) return;
       await db.close();
       await td.drop();
     },

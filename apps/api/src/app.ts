@@ -1,5 +1,7 @@
 import {
+  createAnalysisService,
   createApiKeyService,
+  createComponentOverridesService,
   createEnvironmentService,
   createOperationService,
   createPlanService,
@@ -18,6 +20,7 @@ import {
   createSessionService,
   createUserService,
 } from '@cloudforge/application';
+import { ANALYZER_VERSION } from '@cloudforge/repo-intel';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
@@ -35,6 +38,7 @@ import { requestLogging } from './middleware/logging.js';
 import { notFound } from './middleware/not-found.js';
 import { resolveOrg } from './middleware/org.js';
 import { requestId } from './middleware/request-id.js';
+import { analysisRoutes } from './modules/analyses/routes.js';
 import { apiKeyRoutes } from './modules/api-keys/routes.js';
 import { auditRoutes } from './modules/audit/routes.js';
 import { devLoginRoutes } from './modules/auth/dev-login.js';
@@ -147,6 +151,13 @@ export function buildApp(
   });
   const projects = createProjectService(deps);
   const specs = createSpecService({ ...deps, tools: deps.analysisTools });
+  const analyses = createAnalysisService({
+    ...deps,
+    provider: deps.repoProvider,
+    tools: deps.analysisTools,
+    analyzerVersion: ANALYZER_VERSION,
+  });
+  const componentOverrides = createComponentOverridesService(deps);
   const environments = createEnvironmentService(deps);
   const plans = createPlanService({ ...deps, provider: deps.repoProvider });
   const operations = createOperationService(deps);
@@ -166,6 +177,7 @@ export function buildApp(
       ...repositoryRoutes(repositories, authorizer),
       ...projectRoutes(projects, authorizer),
       ...specRoutes(specs, authorizer),
+      ...analysisRoutes(analyses, componentOverrides, authorizer),
       ...environmentRoutes(environments, authorizer),
       ...planRoutes(plans, authorizer),
       ...operationRoutes(operations, authorizer),

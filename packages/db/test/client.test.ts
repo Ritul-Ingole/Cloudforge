@@ -137,6 +137,7 @@ describe('package entry', () => {
       'NIL_ORG_ID',
       'OUTBOX_TOPIC_OPERATIONS',
       'OrgPolicySettingsSchema',
+      'PLACEHOLDER_TREE_DIGEST',
       'REAP_GRACE_SECONDS',
       'RETENTION_BATCH_SIZE',
       'RETENTION_CURSOR',

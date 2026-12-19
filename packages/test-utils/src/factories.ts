@@ -133,4 +133,53 @@ export const factories = {
     });
     return { id, executionPlanId };
   },
+  /** A snapshot of a repository at a commit, with the placeholder digest unless `treeDigest` is given. */
+  async snapshot(
+    db: DbClient,
+    o: { organizationId: string; repositoryId: string; commitSha?: string; treeDigest?: string },
+  ): Promise<{ id: string; commitSha: string }> {
+    const id = newId();
+    const commitSha = o.commitSha ?? id.replaceAll('-', '').padEnd(40, 'a').slice(0, 40);
+    await db.repositorySnapshot.create({
+      data: {
+        id,
+        organizationId: o.organizationId,
+        repositoryId: o.repositoryId,
+        commitSha,
+        refType: 'branch',
+        refName: 'main',
+        fileCount: 0,
+        totalBytes: 0,
+        treeDigest: o.treeDigest ?? '0'.repeat(64),
+      },
+    });
+    return { id, commitSha };
+  },
+
+  /** An analysis row (with a snapshot) for a project. Test data only. */
+  async analysis(
+    db: DbClient,
+    o: {
+      organizationId: string;
+      projectId: string;
+      repositoryId: string;
+      status?: 'queued' | 'running' | 'succeeded' | 'unsupported' | 'failed';
+      operationId?: string;
+    },
+  ): Promise<{ id: string; snapshotId: string }> {
+    const snapshot = await factories.snapshot(db, o);
+    const id = newId();
+    await db.analysis.create({
+      data: {
+        id,
+        organizationId: o.organizationId,
+        projectId: o.projectId,
+        snapshotId: snapshot.id,
+        operationId: o.operationId ?? null,
+        status: o.status ?? 'queued',
+        analyzerVersion: '1.0.0',
+      },
+    });
+    return { id, snapshotId: snapshot.id };
+  },
 };

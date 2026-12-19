@@ -1,7 +1,8 @@
 import type { FailureCode } from '@cloudforge/contracts';
 import type { Clock, Logger } from '@cloudforge/core';
 import { createLogWriter, fencedUpdateOperation, LeaseLostError } from '@cloudforge/db';
-import type { FencedKey, OperationRow, TenantRepositories } from '@cloudforge/db';
+import type { FencedKey, OperationRow, TenantRepositories, TxDb } from '@cloudforge/db';
+import type { RepoSourceFactory } from '../adapters/repo-provider.js';
 import type { ApplicationServices, WorkerDeps } from '../deps.js';
 import { phaseRank } from './outcome.js';
 
@@ -9,7 +10,7 @@ export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
 /**
  * What a handler gets. QUEUE_AND_WORKER section 5 also lists `adapters` and `ai`; they arrive with
- * the provisioner and ai packages. `services` holds only the transition service for now.
+ * the provisioner and ai packages. `services` holds the transition and analysis-run services for now.
  */
 export type HandlerContext = {
   operation: OperationRow;
@@ -25,12 +26,23 @@ export type HandlerContext = {
   log(level: LogLevel, message: string): Promise<void>;
   repos: TenantRepositories;
   services: ApplicationServices;
+  /** The `RepoSource` of a repository (fixtures and GitHub). */
+  sources: RepoSourceFactory;
   clock: Clock;
   logger: Logger;
 };
 
 export type HandlerOutcome =
-  | { kind: 'succeeded'; result: Record<string, unknown> }
+  | {
+      kind: 'succeeded';
+      result: Record<string, unknown>;
+      /**
+       * Extension of QUEUE_AND_WORKER section 5 (CF-048; CF-050 and CF-052 are expected to use it too).
+       * Runs inside the outcome transaction, after the fenced update (a stale token never reaches it)
+       * and before the move to `succeeded`. If it throws, everything rolls back and the message stays.
+       */
+      commit?(tx: TxDb): Promise<void>;
+    }
   | { kind: 'failed'; code: FailureCode; message: string }
   | { kind: 'cancelled' }
   | { kind: 'interrupted' }
@@ -117,6 +129,7 @@ export function createHandlerContext(
     },
     repos: deps.db.forOrg(orgId),
     services: deps.services,
+    sources: deps.sources,
     clock: deps.clock,
     logger: deps.logger,
   };
