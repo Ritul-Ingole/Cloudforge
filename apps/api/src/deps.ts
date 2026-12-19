@@ -8,6 +8,7 @@ import type {
 import type { ApiConfig } from '@cloudforge/config';
 import { AppError, createLogger, newId, systemClock } from '@cloudforge/core';
 import { createDb } from '@cloudforge/db';
+import { createSqsQueue } from '@cloudforge/queue';
 import { GithubError, createGithubClient } from '@cloudforge/repo-intel';
 import type { GitHubClient } from '@cloudforge/repo-intel';
 import path from 'node:path';
@@ -64,8 +65,27 @@ export type ApiDeps = ServiceDeps & {
 };
 
 /**
- * Builds the real dependencies from validated config. The queue probe reports `skipped` until the
- * `QueuePing` port arrives (CF-043/CF-044).
+ * Readiness probe for the operations queue. The QueuePort stays inside this closure and is never
+ * given to services. Any failure maps to `down`; the probe never throws.
+ */
+function queueReadiness(queue: ApiConfig['queue']): ApiDeps['readiness']['queue'] {
+  // ApiConfig has no dlqUrl yet. The API only calls ping(), which never reads the DLQ URL; add
+  // `dlqUrl` to ApiConfig before the API needs dlqDepth().
+  const port = createSqsQueue({
+    ...(queue.endpoint ? { endpoint: queue.endpoint } : {}),
+    region: queue.region,
+    queueUrl: queue.operationsUrl,
+    dlqUrl: queue.operationsUrl,
+  });
+  return () =>
+    port.ping().then(
+      () => 'ok' as const,
+      () => 'down' as const,
+    );
+}
+
+/**
+ * Builds the real dependencies from validated config.
  *
  * @see docs/architecture/MODULES.md#52-dependency-injection
  */
@@ -93,7 +113,7 @@ export function createDeps(config: Readonly<ApiConfig>): ApiDeps {
     logger,
     ids: { newId },
     config,
-    readiness: { queue: () => Promise.resolve('skipped') },
+    readiness: { queue: queueReadiness(config.queue) },
     githubOAuth: config.github.enabled ? createGithubSignIn(config.github, githubClient ?? undefined) : null,
     environmentIntents: noopEnvironmentIntents(logger),
     analysisTools: createAnalysisTools(),

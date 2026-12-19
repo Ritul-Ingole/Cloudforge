@@ -1,0 +1,18 @@
+{
+  "name": "@cloudforge/queue",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --root ../.. --project unit packages/queue"
+  },
+  "dependencies": {
+    "@aws-sdk/client-sqs": "3.1187.0",
+    "@cloudforge/contracts": "workspace:*",
+    "@cloudforge/core": "workspace:*"
+  }
+}

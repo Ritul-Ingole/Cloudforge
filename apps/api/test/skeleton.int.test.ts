@@ -255,7 +255,7 @@ describe('health and metadata', () => {
   it('GET /readyz returns 200 when the database is reachable', async () => {
     const res = await request(app).get('/readyz');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: 'ready', checks: { db: 'ok', queue: 'skipped' } });
+    expect(res.body).toEqual({ status: 'ready', checks: { db: 'ok', queue: 'ok' } });
   });
 
   it('GET /readyz returns 503 SERVICE_UNAVAILABLE naming the db check when the database is down', async () => {
