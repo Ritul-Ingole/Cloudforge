@@ -106,6 +106,7 @@ export async function recordOutcome(deps: WorkerDeps, input: OutcomeInput): Prom
           await finish('failed_retryable', outcome.code);
           return;
         }
+        await outcome.commit?.(tx); // terminal failure only: after the fenced update, before the move
         await move('failed', { failure });
         await finish('failed_permanent', outcome.code);
         return;

@@ -40,6 +40,30 @@ async function failOpenAnalysis(tx: TxDb, op: OperationRow): Promise<void> {
 }
 
 /**
+ * A terminal `prepare` operation ends its plan while the plan is still `preparing` (STATE_MACHINES section 2):
+ * a failed operation fails the plan with the failure code as reason, a cancelled one cancels it. Any other plan
+ * status (superseded, cancelled, awaiting_approval, failed) is left alone, which also makes the call idempotent:
+ * the store phase moves the plan itself, and a cancel of a waiting prepare reaches this code first. The
+ * transition service releases `open_plan_id` and emits the event once.
+ */
+async function endPreparingPlan(tx: TxDb, svc: TransitionService, op: OperationRow): Promise<void> {
+  if (op.type !== 'prepare' || op.planId === null || op.environmentId === null) return;
+  if (op.status !== 'failed' && op.status !== 'cancelled') return;
+  const org = tx.forOrg(op.organizationId);
+  // Lock order: environment, then plan.
+  await org.environments.lock(op.environmentId);
+  const plan = await org.plans.lock(op.planId);
+  if (plan?.status !== 'preparing') return;
+  await svc.plan(tx, {
+    organizationId: op.organizationId,
+    planId: plan.id,
+    to: op.status === 'failed' ? 'failed' : 'cancelled',
+    reason: op.status === 'failed' ? (op.failureCode ?? 'INTERNAL_WORKER_ERROR') : 'prepare_cancelled',
+    trace: { correlationId: op.correlationId, causationId: op.id },
+  });
+}
+
+/**
  * Runs inside the transaction that ends an operation and starts whatever work is waiting. A pending
  * delete intent wins over everything else.
  *
@@ -52,6 +76,7 @@ async function failOpenAnalysis(tx: TxDb, op: OperationRow): Promise<void> {
  */
 export async function onOperationTerminal(tx: TxDb, svc: TransitionService, op: OperationRow): Promise<void> {
   await failOpenAnalysis(tx, op);
+  await endPreparingPlan(tx, svc, op);
   if (op.environmentId === null) return;
   const org = tx.forOrg(op.organizationId);
   const env = await org.environments.get(op.environmentId);

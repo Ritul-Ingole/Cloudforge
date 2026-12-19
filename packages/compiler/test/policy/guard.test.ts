@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { EXECUTION_RULES } from '../../src/policy/execution-rules.js';
 import { POLICY_RULESET_VERSION, SPEC_RULES, policyVersion } from '../../src/policy/registry.js';
 import { PACK_DIR, documentedRuleIds } from './helpers.js';
 
@@ -35,7 +36,26 @@ describe('T-POL-04: rule IDs equal the documented IDs', () => {
     },
   );
 
-  it.skipIf(!hasPack)('the document parser finds the 8 X- IDs (used by CF-050) and no P- ID there', () => {
+  it.skipIf(!hasPack)('the document parser finds the 8 X- IDs of section 6', () => {
     expect(documentedRuleIds('X-')).toHaveLength(8);
+  });
+
+  it.skipIf(!hasPack)(
+    'T-POL-04: X- IDs in POLICY_AND_COST section 6 equal EXECUTION_RULES (set equality)',
+    () => {
+      const documented = documentedRuleIds('X-');
+      expect(new Set(documented).size, 'duplicate documented IDs').toBe(documented.length);
+      expect([...documented].sort()).toEqual(EXECUTION_RULES.map((r) => r.id).sort());
+    },
+  );
+});
+
+describe('T-POL-04: execution rule IDs in code', () => {
+  const xIds = EXECUTION_RULES.map((r) => r.id);
+  it('T-POL-04: there are 8 rules with unique IDs starting with X-, sorted by ID (code-point order)', () => {
+    expect(xIds).toHaveLength(8);
+    expect(new Set(xIds).size).toBe(8);
+    expect(xIds.every((id) => /^X-[A-Z-]+$/.test(id))).toBe(true);
+    expect(xIds).toEqual([...xIds].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
   });
 });

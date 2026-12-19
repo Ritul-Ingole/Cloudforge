@@ -16,6 +16,8 @@ import { orgPoliciesRepository } from './repositories/tenant/org-policies.js';
 import { secretsRepository } from './repositories/tenant/secrets.js';
 import { analysesRepository } from './repositories/tenant/analyses.js';
 import { repositorySnapshotsRepository } from './repositories/tenant/repository-snapshots.js';
+import { executionPlansRepository } from './repositories/tenant/execution-plans.js';
+import { artifactsRepository } from './repositories/tenant/artifacts.js';
 import { componentOverridesRepository } from './repositories/tenant/component-overrides.js';
 import { domainEventsRepository } from './repositories/tenant/domain-events.js';
 import { resourcesRepository } from './repositories/tenant/resources.js';
@@ -76,6 +78,8 @@ function tenantRepositories(c: Client, organizationId: string): TenantRepositori
     repositories: repositoriesRepository(c, organizationId),
     environments: environmentsRepository(c, organizationId),
     plans: plansRepository(c, organizationId),
+    executionPlans: executionPlansRepository(c, organizationId),
+    artifacts: artifactsRepository(c, organizationId),
     approvals: approvalsRepository(c, organizationId),
     operations: operationsRepository(c, organizationId),
     operationAttempts: operationAttemptsRepository(c, organizationId),

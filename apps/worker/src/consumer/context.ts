@@ -9,8 +9,9 @@ import { phaseRank } from './outcome.js';
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
 /**
- * What a handler gets. QUEUE_AND_WORKER section 5 also lists `adapters` and `ai`; they arrive with
- * the provisioner and ai packages. `services` holds the transition and analysis-run services for now.
+ * What a handler gets. QUEUE_AND_WORKER section 5 also lists `ai`; it arrives with the ai package (not
+ * present yet). `services` holds the transition and analysis-run services for now. `settings` is an
+ * addition (CF-050): the two configuration values the prepare handler reads.
  */
 export type HandlerContext = {
   operation: OperationRow;
@@ -28,6 +29,9 @@ export type HandlerContext = {
   services: ApplicationServices;
   /** The `RepoSource` of a repository (fixtures and GitHub). */
   sources: RepoSourceFactory;
+  /** One provisioner adapter per target kind (QUEUE_AND_WORKER section 5 `adapters`). */
+  adapters: WorkerDeps['adapters'];
+  settings: { dataDir: string; planExecutionTtlHours: number };
   clock: Clock;
   logger: Logger;
 };
@@ -43,7 +47,19 @@ export type HandlerOutcome =
        */
       commit?(tx: TxDb): Promise<void>;
     }
-  | { kind: 'failed'; code: FailureCode; message: string }
+  | {
+      kind: 'failed';
+      code: FailureCode;
+      message: string;
+      /**
+       * Extension of QUEUE_AND_WORKER section 5 (CF-050). Runs in the outcome transaction only when the
+       * operation ends `failed` for good (a non-retryable code, or the attempts are used up), after the
+       * fenced update and before the move to `failed`. It never runs for `retry_wait`, for a failure that
+       * needs the reaper (`outcome_unknown`) or when a cancel request turns the failure into `cancelled`.
+       * If it throws, everything rolls back.
+       */
+      commit?(tx: TxDb): Promise<void>;
+    }
   | { kind: 'cancelled' }
   | { kind: 'interrupted' }
   | {
@@ -130,6 +146,8 @@ export function createHandlerContext(
     repos: deps.db.forOrg(orgId),
     services: deps.services,
     sources: deps.sources,
+    adapters: deps.adapters,
+    settings: { dataDir: deps.dataDir, planExecutionTtlHours: deps.planExecutionTtlHours },
     clock: deps.clock,
     logger: deps.logger,
   };

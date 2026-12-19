@@ -1,8 +1,11 @@
 import { createFakeClock, createLogger, newId } from '@cloudforge/core';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createAnalysisRunService, createTransitionService } from '@cloudforge/application';
 import { createDb } from '@cloudforge/db';
 import type { Db, OperationRow } from '@cloudforge/db';
+import { createProvisionerRegistry } from '@cloudforge/provisioner';
 import { createMemoryQueue } from '@cloudforge/queue';
 import { createTestDatabase, seedEnvironment, seedGithubOrg, waitFor } from '@cloudforge/test-utils';
 import type { TestDatabase } from '@cloudforge/test-utils';
@@ -55,6 +58,9 @@ export async function createHarness(
       github: null,
       workDir: path.resolve(import.meta.dirname, '../../../.cloudforge/test-work'),
     }),
+    adapters: createProvisionerRegistry(),
+    dataDir: mkdtempSync(path.join(tmpdir(), 'cf-data-')),
+    planExecutionTtlHours: 24,
     concurrency: 2,
     timing: { ...DEFAULT_TIMING, ...FAST_TIMING, ...timing },
     metrics: { poison: 0 },

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { AppError, canonicalJson, delay, sha256Hex } from '@cloudforge/core';
 import type { SimulatorFault } from '@cloudforge/contracts';
 import { describe, expect, it } from 'vitest';
-import { AdapterError, AdapterProcessCrash, createSimulatedAdapter } from '../src/index.js';
+import { AdapterError, AdapterProcessCrash, checkConformance, createSimulatedAdapter } from '../src/index.js';
 import type { AdapterContext, ImageRef, PrepareInput, SimulatorFs } from '../src/index.js';
 import { COMMIT, ENV, ORG, makeCtx, notesSimCandidate, simTarget, tempDataDir } from './helpers.js';
 
@@ -390,6 +390,18 @@ describe('fault injection', () => {
     expect((readJson(stateFile(dataDir)) as { resources: unknown[] }).resources).toHaveLength(
       ADDRESSES.length,
     );
+  });
+
+  it('plan unexpected_resource adds one resource the IR does not know, once, and the plan does not conform', async () => {
+    const t = target(fault({ point: 'plan', mode: 'unexpected_resource' }));
+    const dataDir = tempDataDir();
+    const first = await adapter.prepare(prepareInput(t), makeCtx(dataDir).ctx);
+    expect(first.summary.changes.map((c) => c.address)).toContain('sim_unexpected.extra');
+    expect(checkConformance(first.summary, candidate.ir, 'create').unexpected).toEqual([
+      { address: 'sim_unexpected.extra', actions: 'create' },
+    ]);
+    const second = await adapter.prepare(prepareInput(t), makeCtx(dataDir).ctx);
+    expect(second.summary.changes.map((c) => c.address)).not.toContain('sim_unexpected.extra');
   });
 
   it('apply lock_held gives TF_LOCK_HELD', async () => {

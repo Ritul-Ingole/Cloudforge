@@ -7,7 +7,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createConsumer } from '../src/consumer/loop.js';
 import type { OperationHandler } from '../src/consumer/context.js';
 import { createRegistry } from '../src/handlers/registry.js';
-import { setNoopScript } from '../src/handlers/noop.js';
+import { noopHandler, setNoopScript } from '../src/handlers/noop.js';
 import { relayMetrics, resetRelayMetrics } from '../src/relay/metrics.js';
 import { createRelay } from '../src/relay/relay.js';
 import type { RelayDeps } from '../src/relay/relay.js';
@@ -78,7 +78,7 @@ describe('end to end', () => {
 
     setNoopScript({ outcome: { kind: 'succeeded', result: { prepared: true } } });
     const relay = relayWith();
-    const consumer = createConsumer(h.deps, createRegistry('test'));
+    const consumer = createConsumer(h.deps, { ...createRegistry('test'), prepare: noopHandler }); // prepare is real since CF-050
     h.clock.set(new Date());
     expect(await relay.tickOnce()).toEqual({ sent: 1, failed: 0 });
     consumer.start();

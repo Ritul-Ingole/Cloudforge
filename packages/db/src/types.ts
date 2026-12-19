@@ -18,6 +18,8 @@ import type { GithubInstallationsTenantRepository } from './repositories/tenant/
 import type { ProjectsRepository } from './repositories/tenant/projects.js';
 import type { AnalysesRepository } from './repositories/tenant/analyses.js';
 import type { RepositorySnapshotsRepository } from './repositories/tenant/repository-snapshots.js';
+import type { ExecutionPlansRepository } from './repositories/tenant/execution-plans.js';
+import type { ArtifactsRepository } from './repositories/tenant/artifacts.js';
 import type { ComponentOverridesRepository } from './repositories/tenant/component-overrides.js';
 import type { DomainEventsRepository } from './repositories/tenant/domain-events.js';
 import type { ResourcesRepository } from './repositories/tenant/resources.js';
@@ -52,6 +54,7 @@ export type {
   DomainEvent as DomainEventRow,
   EnvironmentSpecRecord as SpecRow,
   ExecutionPlan as ExecutionPlanRow,
+  Artifact as ArtifactRow,
   Resource as ResourceRow,
   SpecRevision as SpecRevisionRow,
   AuditEvent as AuditEventRow,
@@ -101,6 +104,8 @@ export type TenantRepositories = {
   repositories: RepositoriesRepository;
   environments: EnvironmentsRepository;
   plans: PlansRepository;
+  executionPlans: ExecutionPlansRepository;
+  artifacts: ArtifactsRepository;
   approvals: ApprovalsRepository;
   operations: OperationsRepository;
   operationAttempts: OperationAttemptsRepository;

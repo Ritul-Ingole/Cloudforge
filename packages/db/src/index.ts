@@ -1,5 +1,6 @@
 export { createDb } from './db.js';
 export type { Db } from './db.js';
+export type { NewExecutionPlan } from './repositories/tenant/execution-plans.js';
 export { PLACEHOLDER_TREE_DIGEST } from './repositories/tenant/repository-snapshots.js';
 export type { AnalysisWithSnapshot } from './repositories/tenant/analyses.js';
 export type { ProjectWithAnalysis } from './repositories/tenant/projects.js';
@@ -72,6 +73,7 @@ export type {
   ComponentOverridesRow,
   DomainEventRow,
   ExecutionPlanRow,
+  ArtifactRow,
   ResourceRow,
   SpecRevisionRow,
   SpecRow,

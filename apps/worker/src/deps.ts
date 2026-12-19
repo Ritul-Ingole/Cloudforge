@@ -4,9 +4,12 @@ import path from 'node:path';
 import { createAnalysisRunService, createTransitionService } from '@cloudforge/application';
 import type { AnalysisRunService, TransitionService } from '@cloudforge/application';
 import type { WorkerConfig } from '@cloudforge/config';
+import type { TargetKind } from '@cloudforge/contracts';
 import { createLogger, newId, systemClock } from '@cloudforge/core';
 import type { Clock, Logger } from '@cloudforge/core';
 import { createDb } from '@cloudforge/db';
+import { createProvisionerRegistry } from '@cloudforge/provisioner';
+import type { ProvisionerAdapter } from '@cloudforge/provisioner';
 import { createGithubClient } from '@cloudforge/repo-intel';
 import type { Db } from '@cloudforge/db';
 import { createSqsQueue } from '@cloudforge/queue';
@@ -58,6 +61,12 @@ export type WorkerDeps = {
   services: ApplicationServices;
   /** Repository access for handlers (fixtures and GitHub). */
   sources: RepoSourceFactory;
+  /** One provisioner adapter per target kind. */
+  adapters: Record<TargetKind, ProvisionerAdapter>;
+  /** `CF_DATA_DIR`: simulator state, sources and work directories live below it. */
+  dataDir: string;
+  /** `PLAN_EXECUTION_TTL_HOURS`: how long an accepted execution plan can be approved. */
+  planExecutionTtlHours: number;
   concurrency: number;
   timing: WorkerTiming;
   metrics: WorkerMetrics;
@@ -112,6 +121,9 @@ export function createDeps(config: Readonly<WorkerConfig>): WorkerDeps {
       github,
       workDir: path.resolve(config.dataDir, 'work'),
     }),
+    adapters: createProvisionerRegistry(),
+    dataDir: path.resolve(config.dataDir),
+    planExecutionTtlHours: config.lifecycle.planExecutionTtlHours,
     concurrency: config.worker.concurrency,
     timing: DEFAULT_TIMING,
     metrics: { poison: 0 },

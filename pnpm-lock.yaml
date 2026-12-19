@@ -199,6 +199,9 @@ importers:
       '@cloudforge/application':
         specifier: workspace:*
         version: link:../../packages/application
+      '@cloudforge/compiler':
+        specifier: workspace:*
+        version: link:../../packages/compiler
       '@cloudforge/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -211,6 +214,9 @@ importers:
       '@cloudforge/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@cloudforge/provisioner':
+        specifier: workspace:*
+        version: link:../../packages/provisioner
       '@cloudforge/queue':
         specifier: workspace:*
         version: link:../../packages/queue

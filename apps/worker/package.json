@@ -10,10 +10,12 @@
   },
   "dependencies": {
     "@cloudforge/application": "workspace:*",
+    "@cloudforge/compiler": "workspace:*",
     "@cloudforge/config": "workspace:*",
     "@cloudforge/contracts": "workspace:*",
     "@cloudforge/core": "workspace:*",
     "@cloudforge/db": "workspace:*",
+    "@cloudforge/provisioner": "workspace:*",
     "@cloudforge/queue": "workspace:*",
     "@cloudforge/repo-intel": "workspace:*"
   },

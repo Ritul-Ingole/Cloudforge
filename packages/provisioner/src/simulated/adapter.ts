@@ -242,7 +242,8 @@ export function createSimulatedAdapter(fs: SimulatorFs = nodeFs): ProvisionerAda
 
       await wait(ctx, cfg.delays.planMs);
       const planned = await faultAt(ctx, cfg, 'plan');
-      if (planned.fault !== null) await raise(planned.fault, ctx);
+      const extra = planned.fault?.mode === 'unexpected_resource';
+      if (planned.fault !== null && !extra) await raise(planned.fault, ctx);
 
       const state = planned.state ?? (await readState(fs, fileOf(ctx)));
       const changes: NormalizedChange[] = [];
@@ -253,6 +254,9 @@ export function createSimulatedAdapter(fs: SimulatorFs = nodeFs): ProvisionerAda
           input.action === 'update' && state?.resources.some((s) => s.address === r.address) === true;
         changes.push(change(r.address, r.type, stored ? 'no-op' : 'create', labelsFor(ir, r.component)));
       }
+      // `plan unexpected_resource` (TERRAFORM_EXECUTION section 8): one resource the IR does not know.
+      if (extra)
+        changes.push(change('sim_unexpected.extra', 'sim_unexpected', 'create', labelsFor(ir, null)));
       if (input.action === 'update') {
         for (const s of state?.resources ?? []) {
           if (!inIr.has(s.address)) changes.push(change(s.address, s.type, 'delete', s.labels));

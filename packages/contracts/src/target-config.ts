@@ -1,7 +1,18 @@
 import { z } from 'zod';
 
 const SIMULATOR_FAULT_POINTS = ['build', 'plan', 'apply', 'health', 'destroy', 'observe'] as const;
-const SIMULATOR_FAULT_MODES = ['fail', 'lock_held', 'partial', 'unknown', 'hang'] as const;
+/**
+ * `unexpected_resource` is only meaningful at the `plan` point: the plan then holds one resource the IR does
+ * not know, so conformance fails (TERRAFORM_EXECUTION section 8, CF-050).
+ */
+const SIMULATOR_FAULT_MODES = [
+  'fail',
+  'lock_held',
+  'partial',
+  'unknown',
+  'hang',
+  'unexpected_resource',
+] as const;
 
 /** One scripted failure of the simulated target. */
 export const SimulatorFaultSchema = z.strictObject({

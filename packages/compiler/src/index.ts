@@ -14,4 +14,11 @@ export type {
 } from './document.js';
 export { pricingFor } from './cost/pricing.js';
 export { POLICY_RULESET_VERSION, policyVersion } from './policy/registry.js';
+export {
+  EXECUTION_RULES,
+  evaluateExecutionPolicies,
+  replaceAllowedTypes,
+  supportsLabelsTypes,
+} from './policy/execution-rules.js';
+export type { ExecutionPolicyInput } from './policy/execution-rules.js';
 export type { CompileInput, EnvironmentIR, GraphEdge, IRResource } from './types.js';

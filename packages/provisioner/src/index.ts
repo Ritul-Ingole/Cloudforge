@@ -1,4 +1,5 @@
 export { createProvisionerRegistry } from './registry.js';
+export { computeBuildKey } from './build/build-key.js';
 export { checkConformance, stripIndex } from './conformance.js';
 export { computeExecutionPlanDigest } from './digest.js';
 export { createSimulatedAdapter } from './simulated/adapter.js';
