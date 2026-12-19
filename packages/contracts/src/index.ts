@@ -231,6 +231,8 @@ export type {
 } from './dto/environments.js';
 export {
   ApprovalDtoSchema,
+  ApprovePlanRequestSchema,
+  ApprovePlanResponseSchema,
   CreatePlanRequestSchema,
   ExecutionPlanDtoSchema,
   ListPlansQuerySchema,
@@ -242,6 +244,8 @@ export {
 } from './dto/plans.js';
 export type {
   ApprovalDto,
+  ApprovePlanRequest,
+  ApprovePlanResponse,
   CreatePlanRequest,
   ExecutionPlanDto,
   ListPlansQuery,

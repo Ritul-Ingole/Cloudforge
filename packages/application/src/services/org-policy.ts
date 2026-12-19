@@ -1,11 +1,13 @@
 import type { OrgPolicySettings } from '@cloudforge/contracts';
 import { AppError } from '@cloudforge/core';
-import { OrgPolicySettingsSchema, appendAudit } from '@cloudforge/db';
+import { OrgPolicySettingsSchema, appendAudit, listPlansOpenForApproval } from '@cloudforge/db';
 import type { OrgPolicyRow } from '@cloudforge/db';
 import type { ServiceDeps } from '../deps.js';
 import { assertCan } from '../domain/authz.js';
 import type { AuthzSubject } from '../domain/authz.js';
+import { expireOpenPlan } from './approvals.js';
 import { actorOf, auditActor } from './audit-actor.js';
+import type { TransitionService } from './transitions.js';
 
 export type OrgPolicyService = {
   /** The single policy row. Needs `policy.read`. */
@@ -30,13 +32,16 @@ function changedKeys(before: unknown, after: OrgPolicySettings): string[] {
 }
 
 /**
- * Org policy use cases. Expiring open plans and invalidating approvals on update arrives with
- * CF-039 and CF-051; before that no plans or approvals exist.
+ * Org policy use cases. An update also invalidates every active approval (`policy_changed`) and expires
+ * the plans in `awaiting_approval` or `approved` (reason `policy_changed`), in the same transaction.
  *
  * @see docs/specs/POLICY_AND_COST.md#2-org-policy-settings
+ * @see docs/specs/STATE_MACHINES.md#7-race-resolution
  */
-export function createOrgPolicyService(deps: ServiceDeps): OrgPolicyService {
-  const { db } = deps;
+export function createOrgPolicyService(
+  deps: ServiceDeps & { transitions: TransitionService },
+): OrgPolicyService {
+  const { db, transitions } = deps;
 
   return {
     async get(orgId, subject) {
@@ -60,6 +65,12 @@ export function createOrgPolicyService(deps: ServiceDeps): OrgPolicyService {
         const updated = await scoped.orgPolicies.update(settings, ifMatch, actor.userId);
         if (updated === null) {
           throw new AppError('VERSION_CONFLICT', 'The policy changed since it was read. Fetch it again.');
+        }
+        for (const open of await listPlansOpenForApproval(tx, orgId)) {
+          await expireOpenPlan(tx, transitions, orgId, open.id, {
+            reason: 'policy_changed',
+            approvalReason: 'policy_changed',
+          });
         }
         await appendAudit(tx, {
           organizationId: orgId,

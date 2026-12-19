@@ -19,6 +19,8 @@ import {
   MetaDtoSchema,
   OrgPolicyDtoSchema,
   OrganizationDtoSchema,
+  ApprovalDtoSchema,
+  ApprovePlanResponseSchema,
   PlanDtoSchema,
   PlanSummaryDtoSchema,
   PreparePlanResponseSchema,
@@ -68,6 +70,9 @@ import type {
   OrgPolicyDto,
   OrgPolicySettings,
   OrganizationDto,
+  ApprovalDto,
+  ApprovePlanRequest,
+  ApprovePlanResponse,
   PlanDto,
   PlanSummaryDto,
   PreparePlanResponse,
@@ -552,6 +557,13 @@ export function createApiClient(o: ApiClientOptions) {
       }),
     cancelPlan: (orgId: string, planId: string): Promise<PlanDto> =>
       typed(PlanDtoSchema, 'POST', `${org(orgId)}/plans/${part(planId)}/cancel`),
+    approvePlan: (orgId: string, planId: string, body: ApprovePlanRequest): Promise<ApprovePlanResponse> =>
+      typed(ApprovePlanResponseSchema, 'POST', `${org(orgId)}/plans/${part(planId)}/approvals`, {
+        body,
+        idempotent: true,
+      }),
+    revokeApproval: (orgId: string, approvalId: string): Promise<ApprovalDto> =>
+      typed(ApprovalDtoSchema, 'DELETE', `${org(orgId)}/approvals/${part(approvalId)}`),
 
     /** URL that starts GitHub sign-in. The browser navigates to it; the API answers with a redirect. */
     githubLoginUrl(returnTo: string): string {

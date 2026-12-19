@@ -12,6 +12,7 @@ export type {
   PlanInputs,
   RejectedPlanDocument,
 } from './document.js';
+export { Dec } from './cost/decimal.js';
 export { pricingFor } from './cost/pricing.js';
 export { POLICY_RULESET_VERSION, policyVersion } from './policy/registry.js';
 export {

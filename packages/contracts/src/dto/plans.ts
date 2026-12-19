@@ -136,3 +136,28 @@ export const PreparePlanResponseSchema = z.strictObject({
   operation: OperationDtoSchema,
 });
 export type PreparePlanResponse = z.infer<typeof PreparePlanResponseSchema>;
+
+/**
+ * Body of `approvePlan`. The ceiling has at most 6 integer digits so it fits the `Decimal(12,6)` column.
+ *
+ * @see docs/specs/API.md#9-plans-and-approvals
+ */
+export const ApprovePlanRequestSchema = z.strictObject({
+  executionPlanDigest: z.string().regex(/^[0-9a-f]{64}$/, 'must be 64 lowercase hex characters'),
+  acknowledgedCostUsdPerHour: z.string().regex(/^\d{1,6}(\.\d{1,6})?$/, 'must be a decimal string'),
+  acknowledgeUnknownCost: z.boolean().optional(),
+  expiresInMinutes: z.number().int().min(5).max(1440).optional(),
+  applyImmediately: z.boolean().default(true),
+  comment: z
+    .string()
+    .max(500)
+    .refine((text) => !text.includes('\u0000'), 'must not contain NUL characters')
+    .optional(),
+});
+export type ApprovePlanRequest = z.infer<typeof ApprovePlanRequestSchema>;
+
+export const ApprovePlanResponseSchema = z.strictObject({
+  approval: ApprovalDtoSchema,
+  operation: OperationDtoSchema.nullable(),
+});
+export type ApprovePlanResponse = z.infer<typeof ApprovePlanResponseSchema>;

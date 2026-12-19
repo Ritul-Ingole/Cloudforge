@@ -1,6 +1,7 @@
 import {
   createAnalysisService,
   createApiKeyService,
+  createApprovalService,
   createComponentOverridesService,
   createEnvironmentService,
   createOperationService,
@@ -17,6 +18,7 @@ import {
   createSecretService,
   createTargetAvailabilityProbe,
   createTargetService,
+  createTransitionService,
   createSessionService,
   createUserService,
 } from '@cloudforge/application';
@@ -54,6 +56,7 @@ import { memberRoutes } from './modules/members/routes.js';
 import { metaRoutes } from './modules/meta/routes.js';
 import { orgRoutes } from './modules/orgs/routes.js';
 import { operationRoutes } from './modules/operations/routes.js';
+import { approvalRoutes } from './modules/approvals/routes.js';
 import { planRoutes } from './modules/plans/routes.js';
 import { policyRoutes } from './modules/policy/routes.js';
 import { secretRoutes } from './modules/secrets/routes.js';
@@ -122,7 +125,7 @@ export function buildApp(
   const orgs = createOrganizationService({ ...deps, localDockerEnabled: deps.config.localDocker.enabled });
   const members = createMemberService(deps);
   const invitations = createInvitationService({ ...deps, webOrigin: deps.config.http.webOrigin });
-  const policy = createOrgPolicyService(deps);
+  const policy = createOrgPolicyService({ ...deps, transitions: createTransitionService(deps) });
   const targets = createTargetService({
     ...deps,
     probe: createTargetAvailabilityProbe({
@@ -160,6 +163,10 @@ export function buildApp(
   const componentOverrides = createComponentOverridesService(deps);
   const environments = createEnvironmentService(deps);
   const plans = createPlanService({ ...deps, provider: deps.repoProvider });
+  const approvals = createApprovalService({
+    ...deps,
+    approvalTtlMinutes: deps.config.lifecycle.approvalTtlMinutes,
+  });
   const operations = createOperationService(deps);
   const githubWebhooks = createGithubWebhookService({ ...deps, intents: deps.environmentIntents });
 
@@ -180,6 +187,7 @@ export function buildApp(
       ...analysisRoutes(analyses, componentOverrides, authorizer),
       ...environmentRoutes(environments, authorizer),
       ...planRoutes(plans, authorizer),
+      ...approvalRoutes(approvals, authorizer),
       ...operationRoutes(operations, authorizer),
       ...sessionRoutes(deps, sessions),
       ...orgRoutes(orgs),

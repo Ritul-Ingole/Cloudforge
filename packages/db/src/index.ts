@@ -12,6 +12,10 @@ export type {
 export type { TxDb } from './tx.js';
 export { ADVISORY_LOCK_IDS, tryAcquireAdvisoryLock } from './sql/advisory-lock.js';
 export type { AdvisoryLock } from './sql/advisory-lock.js';
+export { listDueApprovals } from './sql/approval-expiry.js';
+export type { DueApproval } from './sql/approval-expiry.js';
+export { listPlansOpenForApproval, listPlansWithExpiredExecution } from './sql/plan-expiry.js';
+export type { PlanRef } from './sql/plan-expiry.js';
 export { claimDueRetries } from './sql/retry-dispatch.js';
 export type { DueRetry } from './sql/retry-dispatch.js';
 export {

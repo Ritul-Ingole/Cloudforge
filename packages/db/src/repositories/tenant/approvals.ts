@@ -1,3 +1,4 @@
+import { newId } from '@cloudforge/core';
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { ApprovalRow, Client } from '../../types.js';
 
@@ -7,11 +8,28 @@ export type ApprovalUpdate = Pick<
   'consumedAt' | 'consumedByOperationId' | 'revokedAt' | 'invalidatedReason'
 >;
 
-/** Approvals of one organization. Created by CF-041 with the methods the transition service needs. */
+/** Fields of a new approval. The status is always `active`; `binding` is stored as JSON. */
+export type NewApprovalRow = Omit<
+  Prisma.ApprovalUncheckedCreateInput,
+  'organizationId' | 'binding' | 'id' | 'status'
+> & { id?: string; binding: unknown };
+
+/** Approvals of one organization. Created by CF-041; `insert` was added by CF-051. */
 export function approvalsRepository(c: Client, organizationId: string) {
   return {
     get(id: string): Promise<ApprovalRow | null> {
       return c.approval.findUnique({ where: { organizationId_id: { organizationId, id } } });
+    },
+    insert(input: NewApprovalRow): Promise<ApprovalRow> {
+      return c.approval.create({
+        data: {
+          ...input,
+          id: input.id ?? newId(),
+          organizationId,
+          status: 'active',
+          binding: input.binding as Prisma.InputJsonValue,
+        },
+      });
     },
     /** Locks the row until the transaction ends and returns it. */
     async lock(id: string): Promise<ApprovalRow | null> {

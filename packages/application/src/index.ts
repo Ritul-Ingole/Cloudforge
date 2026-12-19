@@ -85,3 +85,13 @@ export { createComponentOverridesService } from './services/component-overrides.
 export type { ComponentOverridesService, OverridesView } from './services/component-overrides.js';
 export { createSpecService } from './services/specs.js';
 export type { SpecRevisionView, SpecService } from './services/specs.js';
+export { bindingDigest, buildApprovalBinding, canonicalMoney } from './domain/approval-binding.js';
+export type { ApprovalBinding } from './domain/approval-binding.js';
+export {
+  createApprovalService,
+  expireApproval,
+  expireOpenPlan,
+  invalidateActiveApprovals,
+  settlePlanAfterApproval,
+} from './services/approvals.js';
+export type { ApprovalService, ApprovalView } from './services/approvals.js';
