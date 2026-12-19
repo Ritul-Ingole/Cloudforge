@@ -1,7 +1,7 @@
 import type { OperationStatus, OperationType, PrincipalRef } from '@cloudforge/contracts';
 import { AppError, newId } from '@cloudforge/core';
 import { appendAudit, enqueueOutbox, recordDomainEvent } from '@cloudforge/db';
-import type { OperationFilter, OperationRow } from '@cloudforge/db';
+import type { OperationFilter, OperationLogLineRow, OperationRow } from '@cloudforge/db';
 import type { ServiceDeps } from '../deps.js';
 import { assertCan } from '../domain/authz.js';
 import type { AuthzSubject } from '../domain/authz.js';
@@ -21,6 +21,16 @@ export type OperationService = {
     take: number,
   ): Promise<OperationView[]>;
   get(orgId: string, subject: AuthzSubject, operationId: string): Promise<OperationView>;
+  /**
+   * Log lines with `seq > afterSeq`, oldest first, at most `limit`. `nextAfterSeq` is the `seq` of the last
+   * line when the page is full, else null. An operation of another organization is `NOT_FOUND`.
+   */
+  logs(
+    orgId: string,
+    subject: AuthzSubject,
+    operationId: string,
+    query: { afterSeq: number; limit: number; attempt?: number | undefined },
+  ): Promise<{ items: OperationLogLineRow[]; nextAfterSeq: number | null }>;
   /**
    * `queued` and `retry_wait` become `cancelled` at once; `running` becomes `cancel_requested`; one
    * already in `cancel_requested` is returned unchanged. A destroy and a finished operation give
@@ -117,6 +127,15 @@ export function createOperationService(deps: ServiceDeps): OperationService {
     async get(orgId, subject, operationId) {
       assertCan(subject, 'operations.read');
       return getView(orgId, operationId);
+    },
+
+    async logs(orgId, subject, operationId, query) {
+      assertCan(subject, 'operations.read');
+      const org = db.forOrg(orgId);
+      if ((await org.operations.get(operationId)) === null) throw notFound();
+      const items = await org.operationLogs.page(operationId, query.afterSeq, query.limit, query.attempt);
+      const last = items.at(-1);
+      return { items, nextAfterSeq: items.length === query.limit && last !== undefined ? last.seq : null };
     },
 
     async cancel(orgId, subject, operationId, opts) {

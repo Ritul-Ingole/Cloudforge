@@ -190,7 +190,12 @@ export function buildApp(
       ...environmentRoutes(environments, deps.environmentIntentService, reconciles, authorizer),
       ...planRoutes(plans, approvals, authorizer),
       ...approvalRoutes(approvals, authorizer),
-      ...operationRoutes(operations, authorizer),
+      ...operationRoutes(
+        operations,
+        environments,
+        { hub: deps.sseHub, db: deps.db, logger: deps.logger },
+        authorizer,
+      ),
       ...sessionRoutes(deps, sessions),
       ...orgRoutes(orgs),
       ...memberRoutes(members, authorizer),

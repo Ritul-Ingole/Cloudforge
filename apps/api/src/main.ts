@@ -4,7 +4,7 @@ import { createDeps } from './deps.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
-function start(): void {
+async function start(): Promise<void> {
   let config;
   try {
     config = loadConfig('api');
@@ -17,6 +17,12 @@ function start(): void {
   const deps = createDeps(config);
   const { logger } = deps;
   const app = buildApp(deps);
+  try {
+    await deps.sseHub.start();
+  } catch (err) {
+    logger.fatal({ err }, 'api failed to start the event stream listener');
+    process.exit(1);
+  }
   const server = app.listen(config.http.port, (error?: Error) => {
     if (error !== undefined) {
       logger.fatal({ err: error }, 'api failed to start');
@@ -35,23 +41,34 @@ function start(): void {
       process.exit(1);
     }, SHUTDOWN_TIMEOUT_MS);
     force.unref();
-    server.close((closeError) => {
-      deps.db
-        .close()
-        .then(() => {
-          clearTimeout(force);
-          logger.info({ signal }, 'api shutdown complete');
-          process.exitCode = closeError === undefined ? 0 : 1;
-        })
-        .catch((dbError: unknown) => {
-          logger.error({ err: dbError }, 'database close failed');
-          process.exitCode = 1;
+    // Open event streams never end by themselves: stop the hub first, or `server.close` would wait for them.
+    deps.sseHub
+      .stop()
+      .catch((hubError: unknown) => {
+        logger.error({ err: hubError }, 'event stream hub stop failed');
+      })
+      .finally(() => {
+        server.close((closeError) => {
+          deps.db
+            .close()
+            .then(() => {
+              clearTimeout(force);
+              logger.info({ signal }, 'api shutdown complete');
+              process.exitCode = closeError === undefined ? 0 : 1;
+            })
+            .catch((dbError: unknown) => {
+              logger.error({ err: dbError }, 'database close failed');
+              process.exitCode = 1;
+            });
         });
-    });
-    server.closeIdleConnections();
+        server.closeIdleConnections();
+      });
   };
   process.on('SIGTERM', shutdown);
   process.on('SIGINT', shutdown);
 }
 
-start();
+start().catch((err: unknown) => {
+  process.stderr.write(`api failed to start: ${err instanceof Error ? err.message : 'unknown error'}\n`);
+  process.exit(1);
+});

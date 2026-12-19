@@ -270,5 +270,19 @@ export type {
   ListAnalysesQuery,
   PutComponentOverridesRequest,
 } from './dto/analyses.js';
-export { ListOperationsQuerySchema, RetryOperationResponseSchema } from './dto/operations.js';
-export type { ListOperationsQuery, RetryOperationResponse } from './dto/operations.js';
+export {
+  ListOperationLogsQuerySchema,
+  ListOperationsQuerySchema,
+  LogLineDtoSchema,
+  OperationLogsResponseSchema,
+  RetryOperationResponseSchema,
+  StreamQuerySchema,
+} from './dto/operations.js';
+export type {
+  ListOperationLogsQuery,
+  ListOperationsQuery,
+  LogLineDto,
+  OperationLogsResponse,
+  RetryOperationResponse,
+  StreamQuery,
+} from './dto/operations.js';

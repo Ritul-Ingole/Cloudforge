@@ -10,6 +10,8 @@ import type { ApiConfig } from '@cloudforge/config';
 import { AppError, createLogger, newId, systemClock } from '@cloudforge/core';
 import { createDb } from '@cloudforge/db';
 import { createSqsQueue } from '@cloudforge/queue';
+import { createSseHub } from './sse/hub.js';
+import type { SseHub } from './sse/hub.js';
 import { GithubError, createGithubClient } from '@cloudforge/repo-intel';
 import type { GitHubClient } from '@cloudforge/repo-intel';
 import path from 'node:path';
@@ -62,6 +64,8 @@ export type ApiDeps = ServiceDeps & {
   environmentIntents: EnvironmentIntents;
   /** The full intent service behind the delete, force-destroy and extend routes (CF-053). */
   environmentIntentService: EnvironmentIntentService;
+  /** Fans domain events out to open event streams. `main.ts` starts and stops it. */
+  sseHub: SseHub;
   /** Fixture and GitHub repository access (CF-031). */
   repoProvider: RepoProviderPort;
   /** Overrides and draft specs from analyses (CF-042). */
@@ -122,6 +126,12 @@ export function createDeps(config: Readonly<ApiConfig>): ApiDeps {
     githubOAuth: config.github.enabled ? createGithubSignIn(config.github, githubClient ?? undefined) : null,
     environmentIntents: intents,
     environmentIntentService: intents,
+    sseHub: createSseHub({
+      db,
+      databaseUrl: config.database.url,
+      logger,
+      maxConnections: config.http.sseMaxConnections,
+    }),
     analysisTools: createAnalysisTools(),
     repoProvider: createRepoProvider({
       db,

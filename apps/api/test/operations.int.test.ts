@@ -421,7 +421,7 @@ describe('POST /operations/{operationId}/retry', () => {
 describe('rate-limit classes', () => {
   it('puts the operation routes in the session or key class, never in the auth class', () => {
     const mine = registeredRoutes().filter((route) => /\/operations(\/|$)/.test(route.path));
-    expect(mine).toHaveLength(4);
+    expect(mine).toHaveLength(5); // list, get, logs, cancel, retry
     for (const route of mine) {
       expect(classifyRequest(route.method, route.path, 'user'), `${route.method} ${route.path}`).toBe(
         'session',

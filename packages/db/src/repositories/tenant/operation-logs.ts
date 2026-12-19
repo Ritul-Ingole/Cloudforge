@@ -15,7 +15,10 @@ export function operationLogsRepository(c: Client, organizationId: string) {
   return {
     /** Highest `seq` stored for the operation, 0 when there is none. */
     async maxSeq(operationId: string): Promise<number> {
-      const row = await c.operationLogLine.aggregate({ where: { operationId }, _max: { seq: true } });
+      const row = await c.operationLogLine.aggregate({
+        where: { organizationId, operationId },
+        _max: { seq: true },
+      });
       return row._max.seq ?? 0;
     },
     async insertMany(operationId: string, attemptNumber: number, lines: LogLineInput[]): Promise<void> {
@@ -24,7 +27,20 @@ export function operationLogsRepository(c: Client, organizationId: string) {
       });
     },
     list(operationId: string) {
-      return c.operationLogLine.findMany({ where: { operationId }, orderBy: { seq: 'asc' } });
+      return c.operationLogLine.findMany({ where: { organizationId, operationId }, orderBy: { seq: 'asc' } });
+    },
+    /** Lines with `seq > afterSeq`, oldest first, at most `take`; `attempt` keeps one attempt's lines. */
+    page(operationId: string, afterSeq: number, take: number, attempt?: number) {
+      return c.operationLogLine.findMany({
+        where: {
+          organizationId,
+          operationId,
+          seq: { gt: afterSeq },
+          ...(attempt === undefined ? {} : { attemptNumber: attempt }),
+        },
+        orderBy: { seq: 'asc' },
+        take,
+      });
     },
   };
 }
