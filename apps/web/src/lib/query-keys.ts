@@ -11,6 +11,18 @@ export const qk = {
   operationLogs: (orgId: string, opId: string) => ['org', orgId, 'operation', opId, 'logs'] as const,
   projects: (orgId: string) => ['org', orgId, 'projects'] as const,
   project: (orgId: string, projectId: string) => ['org', orgId, 'project', projectId] as const,
+  repositories: (orgId: string) => ['org', orgId, 'repositories'] as const,
+  fixtures: (orgId: string) => ['org', orgId, 'fixtures'] as const,
+  githubApp: ['github-app'] as const,
+  githubInstallations: (orgId: string) => ['org', orgId, 'github', 'installations'] as const,
+  installationRepositories: (orgId: string, installationId: string) =>
+    ['org', orgId, 'github', 'installations', installationId, 'repositories'] as const,
+  analyses: (orgId: string, projectId: string) => ['org', orgId, 'project', projectId, 'analyses'] as const,
+  analysis: (orgId: string, analysisId: string) => ['org', orgId, 'analysis', analysisId] as const,
+  specs: (orgId: string, projectId: string) => ['org', orgId, 'project', projectId, 'specs'] as const,
+  overrides: (orgId: string, projectId: string) =>
+    ['org', orgId, 'project', projectId, 'component-overrides'] as const,
+  operations: (orgId: string, filters: object) => ['org', orgId, 'operations', filters] as const,
   organization: (orgId: string) => ['org', orgId, 'organization'] as const,
   members: (orgId: string) => ['org', orgId, 'members'] as const,
   invitations: (orgId: string) => ['org', orgId, 'invitations'] as const,

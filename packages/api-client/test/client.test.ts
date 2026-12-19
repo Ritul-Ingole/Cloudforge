@@ -511,3 +511,65 @@ describe('createApiClient repositories and projects', () => {
     await expect(client.getRepository(ORG, REPO)).rejects.toBeInstanceOf(ApiError);
   });
 });
+
+describe('createApiClient operations', () => {
+  const ORG = '0193f6a2-7c1e-7b11-9d7e-2f4f0c1a9e10';
+  const OPERATION = '0193f6a2-7c1e-7b11-9d7e-2f4f0c1a9e20';
+  const operation = {
+    id: OPERATION,
+    type: 'analyze',
+    status: 'running',
+    phase: 'detect',
+    environmentId: null,
+    projectId: '0193f6a2-7c1e-7b11-9d7e-2f4f0c1a9e12',
+    planId: null,
+    analysisId: '0193f6a2-7c1e-7b11-9d7e-2f4f0c1a9e21',
+    attemptCount: 1,
+    maxAttempts: 3,
+    nextAttemptAt: null,
+    cancelRequestedAt: null,
+    failure: null,
+    result: null,
+    requestedBy: { kind: 'user', id: '0193f6a2-7c1e-7b11-9d7e-2f4f0c1a9e01', displayName: 'Alice' },
+    reason: null,
+    createdAt: '2027-01-05T10:22:31.123Z',
+    startedAt: '2027-01-05T10:22:32.000Z',
+    finishedAt: null,
+  };
+  const make = (body: unknown, status = 200) => {
+    const f = fakeFetch(() => json(body, status));
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      getCsrfToken: () => 'tok',
+      fetchImpl: f.fetchImpl,
+    });
+    return { f, client };
+  };
+
+  it('getOperation reads one operation and parses the DTO', async () => {
+    const { f, client } = make(operation);
+    const read = await client.getOperation(ORG, OPERATION);
+    expect(read.status).toBe('running');
+    expect(new URL(f.calls[0]?.url ?? '').pathname).toBe(`/v1/orgs/${ORG}/operations/${OPERATION}`);
+    expect(f.calls[0]?.init.method ?? 'GET').toBe('GET');
+  });
+
+  it('listOperations sends paging and repeated status filters and omits empty ones', async () => {
+    const { f, client } = make({ items: [operation], nextCursor: null });
+    const page = await client.listOperations(ORG, { limit: 10, status: ['failed', 'outcome_unknown'] });
+    expect(page.items).toHaveLength(1);
+    const url = new URL(f.calls[0]?.url ?? '');
+    expect(url.pathname).toBe(`/v1/orgs/${ORG}/operations`);
+    expect(url.searchParams.get('limit')).toBe('10');
+    expect(url.searchParams.getAll('status')).toEqual(['failed', 'outcome_unknown']);
+    expect(url.searchParams.has('environmentId')).toBe(false);
+    expect(url.searchParams.has('cursor')).toBe(false);
+  });
+
+  it('rejects an operation that does not match the DTO', async () => {
+    const { client } = make({ ...operation, extra: true });
+    await expect(client.getOperation(ORG, OPERATION)).rejects.toBeInstanceOf(ApiError);
+    const bad = make({ ...operation, status: 'melting' });
+    await expect(bad.client.getOperation(ORG, OPERATION)).rejects.toBeInstanceOf(ApiError);
+  });
+});

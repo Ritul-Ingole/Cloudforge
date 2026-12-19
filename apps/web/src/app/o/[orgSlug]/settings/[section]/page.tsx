@@ -3,6 +3,7 @@
 import { notFound, useParams } from 'next/navigation';
 import { ApiKeysSettings } from '../../../../../components/settings/ApiKeysSettings';
 import { GeneralSettings } from '../../../../../components/settings/GeneralSettings';
+import { GithubSection } from '../../../../../components/settings/GithubSection';
 import { MembersSettings } from '../../../../../components/settings/MembersSettings';
 import { PlaceholderSettings } from '../../../../../components/settings/PlaceholderSettings';
 import { PolicySettings } from '../../../../../components/settings/PolicySettings';
@@ -27,7 +28,7 @@ function Section({ id }: { id: (typeof SETTINGS_SECTIONS)[number]['id'] }) {
     case 'secrets':
       return <SecretsSettings />;
     case 'github':
-      return <PlaceholderSettings title="GitHub" />;
+      return <GithubSection />;
     case 'webhooks':
       return <PlaceholderSettings title="Webhooks" />;
   }

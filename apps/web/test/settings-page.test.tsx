@@ -76,10 +76,19 @@ describe('direct URLs', () => {
     expect(await screen.findByText('not found')).toBeTruthy();
   });
 
-  it.each(['github', 'webhooks'])('shows "Available after setup" for %s', async (section) => {
-    setParams({ section });
+  it('shows "Available after setup" for webhooks', async () => {
+    setParams({ section: 'webhooks' });
     renderAs('admin', <SettingsSectionPage />, {});
     expect(await screen.findByText('Available after setup')).toBeTruthy();
+  });
+
+  it('renders the GitHub section for the github section (no longer a placeholder)', async () => {
+    setParams({ section: 'github' });
+    renderAs('admin', <SettingsSectionPage />, {
+      'GET /v1/github/app': { body: { enabled: false, appSlug: null } },
+    });
+    expect(await screen.findByText('GitHub App is not configured for this deployment.')).toBeTruthy();
+    expect(screen.queryByText('Available after setup')).toBeNull();
   });
 
   it('renders the members section for a viewer without controls', async () => {

@@ -17,6 +17,7 @@ import {
   InvitationDtoSchema,
   MemberDtoSchema,
   MetaDtoSchema,
+  OperationDtoSchema,
   OrgPolicyDtoSchema,
   OrganizationDtoSchema,
   ApprovalDtoSchema,
@@ -67,6 +68,9 @@ import type {
   InvitationDto,
   MemberDto,
   MetaDto,
+  OperationDto,
+  OperationStatus,
+  OperationType,
   OrgPolicyDto,
   OrgPolicySettings,
   OrganizationDto,
@@ -135,6 +139,13 @@ export type EnvironmentListQuery = PageParams & {
   q?: string | undefined;
   includeDeleted?: boolean | undefined;
   sort?: '-createdAt' | 'name' | 'expiresAt' | undefined;
+};
+
+export type OperationListQuery = PageParams & {
+  environmentId?: string | undefined;
+  projectId?: string | undefined;
+  type?: OperationType | undefined;
+  status?: OperationStatus[] | undefined;
 };
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -406,6 +417,23 @@ export function createApiClient(o: ApiClientOptions) {
       typed(ProjectDtoSchema, 'PATCH', `${org(orgId)}/projects/${part(projectId)}`, { body }),
     archiveProject: (orgId: string, projectId: string): Promise<ProjectDto> =>
       typed(ProjectDtoSchema, 'POST', `${org(orgId)}/projects/${part(projectId)}/archive`),
+
+    // Operations (API section 10).
+    listOperations: (
+      orgId: string,
+      query: OperationListQuery = {},
+    ): Promise<{ items: OperationDto[]; nextCursor: string | null }> =>
+      typed(pageSchema(OperationDtoSchema), 'GET', `${org(orgId)}/operations`, {
+        query: {
+          ...pageQuery(query),
+          environmentId: query.environmentId,
+          projectId: query.projectId,
+          type: query.type,
+          status: query.status,
+        },
+      }),
+    getOperation: (orgId: string, operationId: string): Promise<OperationDto> =>
+      typed(OperationDtoSchema, 'GET', `${org(orgId)}/operations/${part(operationId)}`),
 
     // Specs, environments and plans (API sections 7 to 9).
     createSpec: (orgId: string, projectId: string, body: CreateSpecRequest): Promise<CreateSpecResponse> =>
