@@ -1,4 +1,4 @@
-import { readFileSync, rmSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { checkTerraformVersion, runTerraform } from '../../src/index.js';
@@ -105,10 +105,24 @@ describe('runTerraform', () => {
     expect(env).not.toHaveProperty('DOCKER_HOST');
   });
 
-  it('T-TF-01 sends secrets JSON to apply-plan only', async () => {
-    const f = fake(() => ({ plan: {}, apply: {} }));
+  it('T-TF-01 sends secrets JSON to plan, plan-destroy and apply-plan, never to init', async () => {
+    const f = fake(() => ({ init: {}, plan: {}, apply: {} }));
     const env = { ...LOCAL_ENV, secretsJson: '{"db":"v"}' };
+    await runTerraform('init', {
+      workdir: f.workdir,
+      env,
+      signal: noSignal(),
+      onLine: () => undefined,
+      bin: f.bin,
+    });
     await runTerraform('plan', {
+      workdir: f.workdir,
+      env,
+      signal: noSignal(),
+      onLine: () => undefined,
+      bin: f.bin,
+    });
+    await runTerraform('plan-destroy', {
       workdir: f.workdir,
       env,
       signal: noSignal(),
@@ -125,6 +139,8 @@ describe('runTerraform', () => {
     const starts = f.calls().filter((c) => c.event === 'start');
     expect(starts[0]?.env).not.toHaveProperty('TF_VAR_cf_secrets');
     expect(starts[1]?.env?.TF_VAR_cf_secrets).toBe('{"db":"v"}');
+    expect(starts[2]?.env?.TF_VAR_cf_secrets).toBe('{"db":"v"}');
+    expect(starts[3]?.env?.TF_VAR_cf_secrets).toBe('{"db":"v"}');
   });
 
   it('T-TF-01 redacts secret values in every streamed line and in the stderr tail', async () => {
@@ -248,6 +264,8 @@ describe('runTerraform', () => {
 
   it('T-TF-01 never signals apply-plan on cancel and lets it finish', async () => {
     const f = fake(() => ({ apply: { sleepMs: 500, exitCode: 0 } }));
+    // The fake reads the saved plan, as Terraform does: a plan file must exist.
+    writeFileSync(join(f.workdir, 'tfplan'), 'saved plan\n');
     const controller = new AbortController();
     const run = runTerraform('apply-plan', {
       workdir: f.workdir,

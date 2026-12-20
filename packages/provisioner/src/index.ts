@@ -3,6 +3,14 @@ export { computeBuildKey } from './build/build-key.js';
 export { checkConformance, stripIndex } from './conformance.js';
 export { computeExecutionPlanDigest } from './digest.js';
 export { createSimulatedAdapter } from './simulated/adapter.js';
+export { createLocalDockerAdapter } from './local-docker/adapter.js';
+export {
+  checkLocalDockerAvailability,
+  dockerHostProblem,
+  TERRAFORM_MINOR,
+} from './local-docker/availability.js';
+export { generateEmptyConfig } from './local-docker/generate.js';
+export { PLACEHOLDER_DIGEST, layoutOf } from './local-docker/workdir.js';
 export { AdapterError, AdapterProcessCrash } from './types.js';
 export type {
   AdapterContext,
@@ -22,6 +30,8 @@ export type {
   ProvisionerAdapter,
   ProvisionerDeps,
   ProvisionerTarget,
+  BuildSpec,
+  LocalDockerSettings,
   SecretMaterial,
   SimulatorFs,
 } from './types.js';

@@ -6,7 +6,7 @@ import type {
   TargetKind,
 } from '@cloudforge/contracts';
 import type { Candidate, IRResource } from '@cloudforge/compiler';
-import type { Clock } from '@cloudforge/core';
+import type { Clock, Logger } from '@cloudforge/core';
 
 /**
  * Adapter interface and its input and output types, exactly as in TERRAFORM_EXECUTION section 2, with
@@ -51,6 +51,29 @@ export type ImageRef = {
   digest: string;
 };
 
+/**
+ * One image the local_docker adapter builds (BUILD_MODEL sections 1 and 2). The worker computes the build key
+ * and reads the snapshot, so the adapter only runs the build.
+ */
+export type BuildSpec = {
+  component: string;
+  kind: 'container' | 'postgres';
+  /** sha256(targetId|repositoryId|commitSha|component|buildConfigDigest), computed by the worker. */
+  buildKey: string;
+  /** Absolute snapshot root for container builds; null for postgres (the adapter generates the context). */
+  snapshotDir: string | null;
+  /** Container: the build context relative to the snapshot. Postgres: null. */
+  context: string | null;
+  /** Container: the Dockerfile relative to the context. Postgres: `Dockerfile` in the generated context. */
+  dockerfile: string;
+  /** Postgres seed SQL text, or null. Container: null. */
+  seedSql: string | null;
+  /** Whether the repository is trusted for builds (`trustedForBuild`). */
+  trusted: boolean;
+  /** The plan's commit, for the `cloudforge.commit` label. */
+  commitSha: string;
+};
+
 export type PrepareInput = {
   target: ProvisionerTarget;
   candidate: Candidate;
@@ -59,6 +82,10 @@ export type PrepareInput = {
   source: { dir: string | null; commitSha: string; repositoryId: string; trustedForBuild: boolean };
   /** Reusable artifacts found by build key. */
   existingImages: ImageRef[];
+  /** Secret values the plan reads, materialized by the worker. Empty for the simulated target. */
+  secrets: SecretMaterial;
+  /** Images to build for local_docker, in component order. Empty for the simulated target. */
+  buildSpecs: BuildSpec[];
 };
 
 export type PrepareOutput = {
@@ -142,6 +169,14 @@ export interface ProvisionerAdapter {
   destroy(input: DestroyInput, ctx: AdapterContext): Promise<void>;
   observe(input: ObserveInput, ctx: AdapterContext): Promise<ObserveOutput>;
   imageExists(ref: ImageRef, target: ProvisionerTarget): Promise<boolean>;
+  /**
+   * Removes the containers, networks and local state of an environment that no database row owns (the orphan
+   * scan decides the ownership first). Optional: only local_docker implements it. Returns the resource count.
+   */
+  removeLeftovers?(
+    input: { organizationId: string; environmentId: string },
+    ctx: AdapterContext,
+  ): Promise<{ removed: number }>;
 }
 
 /** The adapter failed in a known way. The worker maps `code` to the operation failure. */
@@ -176,4 +211,27 @@ export type SimulatorFs = {
   readdir(path: string): Promise<string[]>;
 };
 
-export type ProvisionerDeps = { fs?: SimulatorFs };
+/** Settings of the local_docker adapter. The worker reads them from its config (packages/config). */
+export type LocalDockerSettings = {
+  /** LOCAL_DOCKER_ENABLED. When false every local_docker call reports the target unavailable. */
+  enabled: boolean;
+  /** Absolute path of the Terraform binary (TERRAFORM_BIN). Must be Terraform 1.16.x. */
+  terraformBin: string;
+  /** DOCKER_HOST, or null for the Docker CLI default socket. */
+  dockerHost: string | null;
+  /** The caller's real HOME (the Docker CLI reads `$HOME/.docker`). */
+  home: string;
+  /** PATH for the Docker and Terraform children. */
+  path: string;
+  /** Absolute `CF_DATA_DIR`. Workdirs, saved plans, state and snapshots live below it. */
+  dataDir: string;
+  /** Absolute directory holding `ld-network`, `ld-container-service` and `ld-postgres` module sources. */
+  modulesDir: string;
+  /** Absolute path of the committed provider lock file (ADR-0009). */
+  providerLockFile: string;
+  /** Digest-pinned Postgres base image (infra/local/images.json). */
+  postgresBaseImage: string;
+  logger: Logger;
+};
+
+export type ProvisionerDeps = { fs?: SimulatorFs; localDocker?: LocalDockerSettings };

@@ -7,11 +7,21 @@ import {
 import type { Candidate, PlanDocument } from '@cloudforge/compiler';
 import { TargetConfigSchema } from '@cloudforge/contracts';
 import type { ConformanceReport, FailureCode, PolicyResult } from '@cloudforge/contracts';
-import { AppError, canonicalJson, newId, sha256Hex } from '@cloudforge/core';
-import { AdapterError, checkConformance, computeBuildKey } from '@cloudforge/provisioner';
-import type { ImageRef, PrepareOutput, ProvisionerTarget } from '@cloudforge/provisioner';
+import { AppError, canonicalJson, newId, sanitizeText, sha256Hex } from '@cloudforge/core';
+import type { RepositoryRow } from '@cloudforge/db';
+import { AdapterError, checkConformance, computeBuildKey, SEED_MAX_BYTES } from '@cloudforge/provisioner';
+import type {
+  BuildSpec,
+  ImageRef,
+  PrepareOutput,
+  ProvisionerTarget,
+  SecretMaterial,
+} from '@cloudforge/provisioner';
 import type { TxDb } from '@cloudforge/db';
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import type { HandlerContext, HandlerOutcome, OperationHandler } from '../consumer/context.js';
+import { POSTGRES_BASE_IMAGE } from '../deps.js';
 
 const failed = (code: FailureCode, message: string): HandlerOutcome => ({ kind: 'failed', code, message });
 
@@ -20,6 +30,11 @@ function stopRequested(ctx: HandlerContext): HandlerOutcome | null {
   if (ctx.isCancelRequested()) return { kind: 'cancelled' };
   if (ctx.isShuttingDown()) return { kind: 'interrupted' };
   return null;
+}
+
+/** Removes known secret values from a message before it is stored (the same rule the apply handler uses). */
+function maskSecrets(text: string, secrets: SecretMaterial): string {
+  return sanitizeText(text, { knownSecrets: secrets.kind === 'values' ? Object.values(secrets.values) : [] });
 }
 
 /** How often a running adapter call looks for a cancel or shutdown request (real time). */
@@ -56,8 +71,7 @@ type Need = { component: string; kind: 'container' | 'postgres'; buildConfigDige
  * this function must give the same build key, or no image is ever reused. `assertSameKeys` checks it on
  * every prepare.
  *
- * shortcut: the real build configuration digest of BUILD_MODEL section 2 (context, Dockerfile, seed, base
- * image) arrives with the local_docker adapter (CF-065); until then only the simulated target runs.
+ * This is the simulated target's digest only. local_docker uses `localNeeds`, which follows BUILD_MODEL section 2.
  */
 function imageNeeds(candidate: Candidate): Need[] {
   return candidate.ir.moduleInstances
@@ -78,6 +92,170 @@ function imageNeeds(candidate: Candidate): Need[] {
           ],
     )
     .sort((a, b) => (a.component < b.component ? -1 : a.component > b.component ? 1 : 0));
+}
+
+/** One component of the spec that local_docker builds: a container with `build`, or a Postgres database. */
+type LocalNeed = {
+  component: string;
+  kind: 'container' | 'postgres';
+  buildConfigDigest: string;
+  context: string | null;
+  dockerfile: string;
+  /** The seed SQL path in the repository, or null. */
+  seedSqlFile: string | null;
+  /** The seed SQL text read from the snapshot, or null. */
+  seedText: string | null;
+};
+
+type SpecComponent = {
+  name: string;
+  build: { context: string; dockerfile: string } | null;
+  postgres: { seedSqlFile: string | null } | null;
+};
+
+/** `sha256:<hex>` of the pinned Postgres base image: the `basePostgresDigest` of BUILD_MODEL section 2. */
+const BASE_DIGEST = POSTGRES_BASE_IMAGE.slice(POSTGRES_BASE_IMAGE.indexOf('@') + 1);
+
+/** A relative path from the spec that cannot leave the snapshot. Spec paths are normalized, so `..` is refused. */
+const safeRelative = (p: string): boolean => !path.isAbsolute(p) && !p.split('/').includes('..');
+
+/**
+ * The directory of one repository snapshot: `${dataDir}/sources/<org>/<repo>/<commit>/`. A snapshot already on disk
+ * is reused when its tree digest matches the source's; otherwise the source is materialized again into a temporary
+ * directory that then replaces it. The digest sits next to the snapshot, not inside it.
+ */
+async function materializeSnapshot(
+  ctx: HandlerContext,
+  orgId: string,
+  repo: RepositoryRow,
+  commitSha: string,
+): Promise<string> {
+  const base = path.join(ctx.settings.dataDir, 'sources', orgId, repo.id);
+  const finalDir = path.join(base, commitSha);
+  const markerFile = path.join(base, `${commitSha}.tree-digest`);
+  const tmp = path.join(ctx.settings.dataDir, 'sources', `tmp-${newId()}`);
+  await mkdir(base, { recursive: true });
+  const source = await ctx.sources(repo);
+  const info = await source.materialize(commitSha, tmp);
+  const known = await readFile(markerFile, 'utf8').catch(() => null);
+  if (known === info.treeDigest && (await stat(finalDir).catch(() => null)) !== null) {
+    await rm(tmp, { recursive: true, force: true });
+    return finalDir;
+  }
+  await rm(finalDir, { recursive: true, force: true });
+  await rename(tmp, finalDir);
+  await writeFile(markerFile, `${info.treeDigest}\n`, { mode: 0o600 });
+  return finalDir;
+}
+
+/** The build needs of a local_docker plan, from the spec revision (BUILD_MODEL sections 1 and 2). */
+async function localNeeds(
+  components: SpecComponent[],
+  snapshotOf: () => Promise<string>,
+): Promise<LocalNeed[]> {
+  const out: LocalNeed[] = [];
+  for (const c of [...components].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
+    if (c.postgres !== null) {
+      let seedText: string | null = null;
+      if (c.postgres.seedSqlFile !== null) {
+        if (!safeRelative(c.postgres.seedSqlFile)) {
+          throw new AdapterError('BUILD_FAILED', 'The seed path leaves the repository.');
+        }
+        const dir = await snapshotOf();
+        seedText = await readSeed(path.join(dir, c.postgres.seedSqlFile), c.name);
+      }
+      out.push({
+        component: c.name,
+        kind: 'postgres',
+        buildConfigDigest: sha256Hex(
+          canonicalJson({
+            context: null,
+            dockerfile: 'Dockerfile',
+            kind: 'postgres',
+            seedSha256: seedText === null ? null : sha256Hex(seedText),
+            basePostgresDigest: BASE_DIGEST,
+          }),
+        ),
+        context: null,
+        dockerfile: 'Dockerfile',
+        seedSqlFile: c.postgres.seedSqlFile,
+        seedText,
+      });
+    } else if (c.build !== null) {
+      if (!safeRelative(c.build.context) || !safeRelative(c.build.dockerfile)) {
+        throw new AdapterError('BUILD_FAILED', 'The build path leaves the repository.');
+      }
+      out.push({
+        component: c.name,
+        kind: 'container',
+        buildConfigDigest: sha256Hex(
+          canonicalJson({
+            context: c.build.context,
+            dockerfile: c.build.dockerfile,
+            kind: 'container',
+            seedSha256: null,
+            basePostgresDigest: null,
+          }),
+        ),
+        context: c.build.context,
+        dockerfile: c.build.dockerfile,
+        seedSqlFile: null,
+        seedText: null,
+      });
+    }
+  }
+  return out;
+}
+
+/** Reads a seed file of at most 64 KiB. A missing or oversized file fails the prepare with a clear message. */
+async function readSeed(file: string, component: string): Promise<string> {
+  const size = await stat(file).then(
+    (st) => st.size,
+    () => null,
+  );
+  if (size === null)
+    throw new AdapterError('BUILD_FAILED', `The seed file of "${component}" is not in the repository.`);
+  if (size > SEED_MAX_BYTES) {
+    throw new AdapterError('BUILD_FAILED', `The seed file of "${component}" is larger than 64 KiB.`);
+  }
+  return readFile(file, 'utf8');
+}
+
+/** The build key and spec of each local_docker image. */
+function localSpecs(
+  needs: LocalNeed[],
+  ids: {
+    targetId: string;
+    repositoryId: string;
+    commitSha: string;
+    trusted: boolean;
+    snapshotDir: string | null;
+  },
+): { keys: Map<string, string>; specs: BuildSpec[] } {
+  const keys = new Map<string, string>();
+  const specs: BuildSpec[] = [];
+  for (const n of needs) {
+    const buildKey = computeBuildKey({
+      targetId: ids.targetId,
+      repositoryId: ids.repositoryId,
+      commitSha: ids.commitSha,
+      component: n.component,
+      buildConfigDigest: n.buildConfigDigest,
+    });
+    keys.set(n.component, buildKey);
+    specs.push({
+      component: n.component,
+      kind: n.kind,
+      buildKey,
+      snapshotDir: n.kind === 'container' ? ids.snapshotDir : null,
+      context: n.context,
+      dockerfile: n.dockerfile,
+      seedSql: n.seedText,
+      trusted: ids.trusted,
+      commitSha: ids.commitSha,
+    });
+  }
+  return { keys, specs };
 }
 
 function assertSameKeys(expected: Map<string, string>, output: PrepareOutput): void {
@@ -149,41 +327,95 @@ export const prepareHandler: OperationHandler = async (ctx) => {
   const adapter = ctx.adapters[target.kind];
   const action = doc.inputs.action;
 
-  const needs = imageNeeds(candidate);
-  if (needs.length > 0 && !repo.trustedForBuild) {
-    return failed('TRUSTED_REPOSITORY_REQUIRED', 'Builds need a repository that an owner marked as trusted.');
+  const isLocal = target.kind === 'local_docker';
+  const basics = { commitSha: plan.commitSha, repositoryId: repo.id, trustedForBuild: repo.trustedForBuild };
+  let source: { dir: string | null; commitSha: string; repositoryId: string; trustedForBuild: boolean };
+  let rows: { component: string; kind: 'container' | 'postgres'; buildKey: string }[];
+  let keys = new Map<string, string>();
+  let buildSpecs: BuildSpec[] = [];
+  let secrets: SecretMaterial = { kind: 'values', values: {} };
+
+  if (isLocal) {
+    const spec = (await ctx.repos.specRevisions.get(plan.specRevisionId))?.normalized as
+      { components?: SpecComponent[] } | undefined;
+    if (spec?.components === undefined) {
+      return failed('INTERNAL_WORKER_ERROR', 'The spec revision of this plan is not available.');
+    }
+    // The snapshot is read at most once: container builds and seed files both come from it.
+    const cache: { dir?: string } = {};
+    const snapshotOf = async (): Promise<string> => {
+      cache.dir ??= await materializeSnapshot(ctx, orgId, repo, plan.commitSha);
+      return cache.dir;
+    };
+    let locals: LocalNeed[];
+    try {
+      locals = await localNeeds(spec.components, snapshotOf);
+    } catch (err) {
+      if (err instanceof AdapterError) return failed(err.code, err.message);
+      throw err;
+    }
+    if (locals.length > 0 && !repo.trustedForBuild) {
+      return failed(
+        'TRUSTED_REPOSITORY_REQUIRED',
+        'Builds need a repository that an owner marked as trusted.',
+      );
+    }
+    if (locals.some((l) => l.kind === 'container')) await snapshotOf();
+    const built = localSpecs(locals, {
+      targetId: target.id,
+      repositoryId: repo.id,
+      commitSha: plan.commitSha,
+      trusted: repo.trustedForBuild,
+      snapshotDir: cache.dir ?? null,
+    });
+    keys = built.keys;
+    buildSpecs = built.specs;
+    rows = built.specs.map((b) => ({ component: b.component, kind: b.kind, buildKey: b.buildKey }));
+    source = { dir: cache.dir ?? null, ...basics };
+    early = stopRequested(ctx);
+    if (early !== null) return early;
+    secrets = await ctx.services.secrets.materialize({
+      organizationId: orgId,
+      environmentId,
+      refs: candidate.ir.secretsToMaterialize,
+      targetKind: target.kind,
+    });
+  } else {
+    const needs = imageNeeds(candidate);
+    if (needs.length > 0 && !repo.trustedForBuild) {
+      return failed(
+        'TRUSTED_REPOSITORY_REQUIRED',
+        'Builds need a repository that an owner marked as trusted.',
+      );
+    }
+    // The simulated target builds nothing from files, so no snapshot is read.
+    source = { dir: null, ...basics };
+    rows = needs.map((need) => {
+      const buildKey = computeBuildKey({
+        targetId: target.id,
+        repositoryId: repo.id,
+        commitSha: plan.commitSha,
+        component: need.component,
+        buildConfigDigest: need.buildConfigDigest,
+      });
+      keys.set(need.component, buildKey);
+      return { component: need.component, kind: need.kind, buildKey };
+    });
   }
-  // shortcut: nothing is materialized yet. The simulated target builds nothing from files; the snapshot
-  // directory `${dataDir}/sources/<org>/<repo>/<commit>/` is created by the local_docker adapter task (CF-065).
-  const source = {
-    dir: null,
-    commitSha: plan.commitSha,
-    repositoryId: repo.id,
-    trustedForBuild: repo.trustedForBuild,
-  };
 
   early = stopRequested(ctx);
   if (early !== null) return early;
   await ctx.setPhase('build');
-  const keys = new Map<string, string>();
   const existingImages: ImageRef[] = [];
-  for (const need of needs) {
+  for (const row of rows) {
     early = stopRequested(ctx);
     if (early !== null) return early;
-    const buildKey = computeBuildKey({
-      targetId: target.id,
-      repositoryId: repo.id,
-      commitSha: plan.commitSha,
-      component: need.component,
-      buildConfigDigest: need.buildConfigDigest,
-    });
-    keys.set(need.component, buildKey);
-    const artifact = await ctx.repos.artifacts.getByBuildKey(buildKey);
+    const artifact = await ctx.repos.artifacts.getByBuildKey(row.buildKey);
     if (artifact === null) continue;
     const ref: ImageRef = {
-      component: need.component,
-      kind: need.kind,
-      buildKey,
+      component: row.component,
+      kind: row.kind,
+      buildKey: row.buildKey,
       ref: artifact.uri,
       digest: artifact.digest,
     };
@@ -194,7 +426,7 @@ export const prepareHandler: OperationHandler = async (ctx) => {
   let output: PrepareOutput;
   try {
     output = await adapter.prepare(
-      { target, candidate, planId, action, source, existingImages },
+      { target, candidate, planId, action, source, existingImages, secrets, buildSpecs },
       {
         organizationId: orgId,
         environmentId,
@@ -211,7 +443,7 @@ export const prepareHandler: OperationHandler = async (ctx) => {
     // Our own stop signal fired (and the lease is fine): report the request, not the abort error.
     const stopped = stop.signal.aborted && !ctx.signal.aborted ? stopRequested(ctx) : null;
     if (stopped !== null) return stopped;
-    if (err instanceof AdapterError) return failed(err.code, err.message);
+    if (err instanceof AdapterError) return failed(err.code, maskSecrets(err.message, secrets));
     if (err instanceof AppError && err.code === 'TARGET_UNAVAILABLE') return failed(err.code, err.message);
     throw err;
   } finally {

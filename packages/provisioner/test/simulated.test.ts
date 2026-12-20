@@ -16,6 +16,8 @@ const readJson = (file: string) => JSON.parse(readFileSync(file, 'utf8')) as Rec
 const prepareInput = (target = simTarget(), over: Partial<PrepareInput> = {}): PrepareInput => ({
   target,
   candidate,
+  secrets: { kind: 'values', values: {} },
+  buildSpecs: [],
   planId: 'p1',
   action: 'create',
   source: { dir: null, commitSha: COMMIT, repositoryId: 'r1', trustedForBuild: true },

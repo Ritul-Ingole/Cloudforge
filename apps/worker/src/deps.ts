@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { hostname } from 'node:os';
+import { homedir, hostname } from 'node:os';
 import path from 'node:path';
 import {
   createAnalysisRunService,
@@ -18,15 +18,28 @@ import type { TargetKind } from '@cloudforge/contracts';
 import { createLogger, newId, systemClock } from '@cloudforge/core';
 import type { Clock, Logger } from '@cloudforge/core';
 import { createDb, createSecretBox } from '@cloudforge/db';
-import { createProvisionerRegistry } from '@cloudforge/provisioner';
-import type { ProvisionerAdapter } from '@cloudforge/provisioner';
+import { checkLocalDockerAvailability, createProvisionerRegistry } from '@cloudforge/provisioner';
+import type { LocalDockerSettings, ProvisionerAdapter } from '@cloudforge/provisioner';
 import { createGithubClient } from '@cloudforge/repo-intel';
 import type { Db, TxDb } from '@cloudforge/db';
 import { createSqsQueue } from '@cloudforge/queue';
 import type { QueuePort } from '@cloudforge/queue';
 import pkg from '../package.json' with { type: 'json' };
+import localImages from '../../../infra/local/images.json' with { type: 'json' };
 import { createRepoSourceFactory } from './adapters/repo-provider.js';
 import type { RepoSourceFactory } from './adapters/repo-provider.js';
+
+/** The Postgres base image every local Postgres build starts from (digest pinned in infra/local/images.json). */
+export const POSTGRES_BASE_IMAGE: string = localImages.postgres;
+
+/**
+ * PATH for the Docker and Terraform children. The worker cannot read `process.env`, so this is a fixed list of the
+ * usual install locations. Set TERRAFORM_BIN to an absolute path when Terraform is elsewhere.
+ */
+export const LOCAL_CHILD_PATH = '/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin';
+
+/** How often the worker re-checks local_docker and logs the result (Docker or Terraform can come and go). */
+export const LOCAL_DOCKER_CHECK_MS = 300_000;
 
 /**
  * Application services handlers may call: the transition service, the analysis-run service (CF-048), the
@@ -107,6 +120,19 @@ export function createDeps(config: Readonly<WorkerConfig>): WorkerDeps {
   });
   const db = createDb({ url: config.database.url, poolSize: config.database.poolSize });
   const ids = { newId };
+  const localSettings: LocalDockerSettings = {
+    enabled: config.localDocker.enabled,
+    terraformBin: config.terraformBin,
+    dockerHost: config.localDocker.dockerHost,
+    home: homedir(),
+    path: LOCAL_CHILD_PATH,
+    dataDir: path.resolve(config.dataDir),
+    modulesDir: path.resolve('infra/modules/local-docker'),
+    providerLockFile: path.resolve('infra/provider-locks/local-docker/.terraform.lock.hcl'),
+    postgresBaseImage: POSTGRES_BASE_IMAGE,
+    logger,
+  };
+  if (localSettings.enabled) watchLocalDocker(localSettings, logger);
   const github = config.github.enabled
     ? createGithubClient({
         appId: config.github.appId,
@@ -146,7 +172,7 @@ export function createDeps(config: Readonly<WorkerConfig>): WorkerDeps {
       github,
       workDir: path.resolve(config.dataDir, 'work'),
     }),
-    adapters: createProvisionerRegistry(),
+    adapters: createProvisionerRegistry({ localDocker: localSettings }),
     dataDir: path.resolve(config.dataDir),
     planExecutionTtlHours: config.lifecycle.planExecutionTtlHours,
     concurrency: config.worker.concurrency,
@@ -154,4 +180,22 @@ export function createDeps(config: Readonly<WorkerConfig>): WorkerDeps {
     metrics: { poison: 0 },
     random: Math.random,
   };
+}
+
+/**
+ * Logs whether local_docker can run, at start and every five minutes. The check is informational: a prepare or
+ * apply repeats it and fails with TARGET_UNAVAILABLE and the same reason. The timer is unref'd, so it never keeps
+ * the process alive.
+ */
+function watchLocalDocker(settings: LocalDockerSettings, logger: Logger): void {
+  const check = async (): Promise<void> => {
+    const result = await checkLocalDockerAvailability(settings);
+    if (result.status === 'available') logger.info({}, 'local_docker is available');
+    else logger.warn({ reason: result.reason }, 'local_docker is unavailable');
+  };
+  void check().catch(() => undefined);
+  const timer = setInterval(() => {
+    void check().catch(() => undefined);
+  }, LOCAL_DOCKER_CHECK_MS);
+  timer.unref();
 }

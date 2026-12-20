@@ -154,6 +154,19 @@ export function generateTerraformConfig(input: GenerateInput): Record<ConfigFile
   const main: Record<string, unknown> = { module: modules };
   if (Object.keys(outputs).length > 0) main.output = outputs;
 
+  return { ...baseFiles(paths), 'main.tf.json': main };
+}
+
+/**
+ * The same provider, backend and variable files with no module. A destroy of an environment whose plan is
+ * unknown (an orphan) plans against the state alone, so Terraform removes every resource in it.
+ */
+export function generateEmptyConfig(paths: GenerateInput['paths']): Record<ConfigFileName, unknown> {
+  checkPaths(paths);
+  return { ...baseFiles(paths), 'main.tf.json': {} };
+}
+
+function baseFiles(paths: GenerateInput['paths']): Omit<Record<ConfigFileName, unknown>, 'main.tf.json'> {
   return {
     'providers.tf.json': {
       terraform: {
@@ -168,7 +181,6 @@ export function generateTerraformConfig(input: GenerateInput): Record<ConfigFile
     'variables.tf.json': {
       variable: { cf_secrets: { default: {}, sensitive: true, type: 'map(string)' } },
     },
-    'main.tf.json': main,
   };
 }
 

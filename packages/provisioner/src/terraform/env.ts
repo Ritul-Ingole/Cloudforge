@@ -44,6 +44,14 @@ export function buildTerraformEnv(workdir: string, env: TerraformEnv): Record<st
   return out;
 }
 
+/**
+ * The commands that receive `TF_VAR_cf_secrets`: plans (so the generated config can read the secrets) and
+ * `apply-plan`. Other commands never see secret values.
+ */
+export function secretsAllowedFor(cmd: string): boolean {
+  return cmd === 'plan' || cmd === 'plan-destroy' || cmd === 'apply-plan';
+}
+
 /** Every secret value in play: the AWS credentials and each string leaf of `secretsJson`. */
 export function secretValuesOf(env: TerraformEnv): string[] {
   const values: string[] = [];

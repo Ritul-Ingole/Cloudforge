@@ -16,6 +16,8 @@ export default tseslint.config(
       'tools/**',
       'fixtures/repos/**',
       'coverage/**',
+      // Runtime data (snapshots, workdirs, saved plans) written by the worker. Not source.
+      '.cloudforge/**',
       // The specification pack lives in Instructions/ (git-ignored) and is not product code.
       'Instructions/**',
     ],

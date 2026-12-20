@@ -24,7 +24,7 @@ export type ApiConfig = {
   auth: { devLoginEnabled: boolean };
   rateLimit: { enabled: boolean; multiplier: number };
   fixtures: { enabled: boolean; dir: string };
-  localDocker: { enabled: boolean };
+  localDocker: { enabled: boolean; dockerHost: string | null };
   github:
     | { enabled: false }
     | {
@@ -194,6 +194,8 @@ const sharedShape = {
   FIXTURE_REPOS_ENABLED: bool,
   FIXTURE_REPOS_DIR: text,
   LOCAL_DOCKER_ENABLED: bool,
+  /** Optional Docker socket for local_docker, for example unix:///Users/you/.docker/run/docker.sock. */
+  DOCKER_HOST: text.optional(),
   GITHUB_APP_ENABLED: bool,
   GITHUB_APP_ID: z.string().regex(/^\d+$/, e('must be numeric')).optional(),
   GITHUB_APP_SLUG: text.optional(),
@@ -329,7 +331,7 @@ function buildBase(v: Shared, bad: Bad): Omit<ApiConfig, 'http' | 'auth' | 'rate
       apiKeyPepper: v.API_KEY_PEPPER,
     },
     fixtures: { enabled: v.FIXTURE_REPOS_ENABLED, dir: v.FIXTURE_REPOS_DIR },
-    localDocker: { enabled: v.LOCAL_DOCKER_ENABLED },
+    localDocker: { enabled: v.LOCAL_DOCKER_ENABLED, dockerHost: v.DOCKER_HOST ?? null },
     github,
     webhooks: { allowLocalhost: v.WEBHOOK_ALLOW_LOCALHOST },
     ai: {

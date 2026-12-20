@@ -43,6 +43,8 @@ describe.each(['local_docker', 'aws'] as const)('%s stub adapter (AC-4)', (kind)
           {
             target,
             candidate,
+            secrets: { kind: 'values', values: {} },
+            buildSpecs: [],
             planId: 'p',
             action: 'create',
             source: { dir: null, commitSha: 'b'.repeat(40), repositoryId: 'r', trustedForBuild: true },

@@ -3,7 +3,13 @@ import { tmpdir } from 'node:os';
 import { StringDecoder } from 'node:string_decoder';
 import type { FailureCode } from '@cloudforge/contracts';
 import { APPLY_TIMEOUT_AWS_MS, assertPlanFile, specFor, type TerraformCommand } from './commands.js';
-import { buildTerraformEnv, DEFAULT_TERRAFORM_PATH, secretValuesOf, type TerraformEnv } from './env.js';
+import {
+  buildTerraformEnv,
+  DEFAULT_TERRAFORM_PATH,
+  secretsAllowedFor,
+  secretValuesOf,
+  type TerraformEnv,
+} from './env.js';
 import { mapFailure } from './errors.js';
 import { createLineBudget, createLineStream, createSecretRedactor } from './sanitize-stream.js';
 
@@ -64,7 +70,7 @@ export async function runTerraform(
   const argv = spec.argv(opts.workdir, planFile);
   const childEnv = buildTerraformEnv(
     opts.workdir,
-    cmd === 'apply-plan' ? opts.env : withoutSecrets(opts.env),
+    secretsAllowedFor(cmd) ? opts.env : withoutSecrets(opts.env),
   );
   const timeoutMs =
     opts.timeoutMs ??

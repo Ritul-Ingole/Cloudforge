@@ -14,11 +14,15 @@
  *   hang                keep running until killed
  *   ignoreSigint        ignore SIGINT (the runner must escalate to SIGKILL)
  *   spawnChild          start a child that ignores SIGINT and write its pid to childPidPath
+ *   planContent         text written to the file named by `-out=` (plan and plan-destroy)
+ *
+ * `plan` and `plan-destroy` write the `-out=` file into the working directory. `apply` reads the plan file
+ * named in its arguments and fails when it is missing, as Terraform does for a missing saved plan.
  *
  * Every invocation appends a JSON line to `logPath`: the argv, cwd, the full environment, and each signal
- * it receives.
+ * it receives. A plan-file read is logged as `planFile` with the file's text.
  */
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 
 const scenarioArg = process.argv.find((arg) => arg.startsWith('--fake-scenario='));
@@ -64,8 +68,23 @@ if (typeof beh.stdoutLines === 'number') {
 }
 if (typeof beh.stdoutBytes === 'number') process.stdout.write('a'.repeat(beh.stdoutBytes));
 
+let exitOverride = null;
+if (name === 'plan') {
+  const out = args.find((arg) => arg.startsWith('-out='));
+  if (out !== undefined) writeFileSync(out.slice('-out='.length), beh.planContent ?? 'FAKE-PLAN\n');
+}
+if (name === 'apply') {
+  const planFile = args[args.length - 1];
+  if (!existsSync(planFile)) {
+    process.stderr.write(`Error: Failed to read plan file: ${planFile}\n`);
+    exitOverride = 1;
+  } else {
+    log({ event: 'planFile', planFile, content: readFileSync(planFile, 'utf8') });
+  }
+}
+
 const finish = () => {
-  process.exitCode = beh.exitCode ?? 0;
+  process.exitCode = exitOverride ?? beh.exitCode ?? 0;
 };
 
 if (beh.hang === true) {

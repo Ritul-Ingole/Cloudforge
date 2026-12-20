@@ -18,7 +18,7 @@ describe('T-BLD-02 Postgres build context', () => {
     const dir = newDir();
     await generatePostgresContext(dir, PG_BASE, 'CREATE TABLE notes (id int);\n');
     expect(readFileSync(path.join(dir, 'Dockerfile'), 'utf8')).toBe(
-      `FROM ${PG_BASE}\nCOPY seed.sql /docker-entrypoint-initdb.d/001-seed.sql\n`,
+      `FROM ${PG_BASE}\nCOPY --chmod=0644 seed.sql /docker-entrypoint-initdb.d/001-seed.sql\n`,
     );
     expect(readFileSync(path.join(dir, 'seed.sql'), 'utf8')).toBe('CREATE TABLE notes (id int);\n');
   });

@@ -29,7 +29,7 @@ export async function generatePostgresContext(
   await chmod(dir, 0o700);
 
   const lines = [`FROM ${base}`];
-  if (seedSql !== null) lines.push('COPY seed.sql /docker-entrypoint-initdb.d/001-seed.sql');
+  if (seedSql !== null) lines.push('COPY --chmod=0644 seed.sql /docker-entrypoint-initdb.d/001-seed.sql');
   await writeFile(path.join(dir, 'Dockerfile'), `${lines.join('\n')}\n`, { mode: 0o600 });
   await chmod(path.join(dir, 'Dockerfile'), 0o600);
   if (seedSql !== null) {

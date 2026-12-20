@@ -103,7 +103,7 @@ describe('defaults', () => {
       auth: { devLoginEnabled: false },
       rateLimit: { enabled: true, multiplier: 1 },
       fixtures: { enabled: false, dir: './fixtures/repos' },
-      localDocker: { enabled: false },
+      localDocker: { enabled: false, dockerHost: null },
       github: { enabled: false },
       webhooks: { allowLocalhost: false },
       ai: {

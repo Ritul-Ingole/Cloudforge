@@ -1,5 +1,6 @@
 import { AppError } from '@cloudforge/core';
 import type { TargetKind } from '@cloudforge/contracts';
+import { createLocalDockerAdapter } from './local-docker/adapter.js';
 import { createSimulatedAdapter } from './simulated/adapter.js';
 import type { ProvisionerAdapter, ProvisionerDeps } from './types.js';
 
@@ -24,13 +25,19 @@ function notImplemented(kind: TargetKind): ProvisionerAdapter {
   };
 }
 
-/** One adapter per target kind. */
+/**
+ * One adapter per target kind. `local_docker` is real when its settings are given (the worker always gives
+ * them; the flag LOCAL_DOCKER_ENABLED is checked by the adapter's availability check).
+ */
 export function createProvisionerRegistry(
   deps: ProvisionerDeps = {},
 ): Record<TargetKind, ProvisionerAdapter> {
   return {
     simulated: createSimulatedAdapter(deps.fs),
-    local_docker: notImplemented('local_docker'),
+    local_docker:
+      deps.localDocker === undefined
+        ? notImplemented('local_docker')
+        : createLocalDockerAdapter(deps.localDocker),
     aws: notImplemented('aws'),
   };
 }
