@@ -1,0 +1,221 @@
+#!/usr/bin/env node
+/**
+ * Terraform checks for the local_docker modules (CF-063). Run with `pnpm tf:check`.
+ *
+ * 1. Finds the Terraform binary: TERRAFORM_BIN, then .cloudforge/tools/terraform/1.16.7/terraform, then
+ *    `terraform` on PATH. The version must be on the pinned minor line (1.16). Anything else stops the run.
+ * 2. `terraform fmt -check -recursive` over the module directory.
+ * 3. `init -lockfile=readonly` and `validate` for each module, in a temporary root that calls it with valid
+ *    values.
+ * 4. The same for each committed golden configuration, with the committed lock file. The golden files are
+ *    the generator output (test/local-docker), and the hostile set holds template text in values.
+ *
+ * It never skips a check. A missing binary, a wrong version, or no network for the provider stops the run
+ * with a message.
+ *
+ * @see docs/specs/MODULE_CATALOG.md#22-local-docker-inframoduleslocal-docker-provider-kreuzwerkerdocker--45
+ */
+import { spawn } from 'node:child_process';
+import {
+  accessSync,
+  constants,
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { checkTerraformVersion } from '../packages/provisioner/src/index.ts';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const MODULES_DIR = path.join(ROOT, 'infra/modules/local-docker');
+const LOCK_FILE = path.join(ROOT, 'infra/provider-locks/local-docker/.terraform.lock.hcl');
+const GOLDEN_DIR = path.join(ROOT, 'packages/provisioner/test/golden');
+const PINNED_BIN = path.join(ROOT, '.cloudforge/tools/terraform/1.16.7/terraform');
+const PLUGIN_CACHE = path.join(ROOT, '.cloudforge/tf-plugin-cache');
+const EXPECTED_MINOR = '1.16';
+const MODULE_DIRS = {
+  'ld-network': 'network',
+  'ld-container-service': 'container-service',
+  'ld-postgres': 'postgres',
+};
+const MODULE_IDS = Object.keys(MODULE_DIRS);
+const GOLDEN_SETS = ['notes-local', 'hostile-local'];
+
+/** Valid values for each module, used only by the per-module validate roots. */
+const MODULE_CALLS = {
+  'ld-network': { name: 'cf-tf-check-net', labels: { 'cloudforge.env': 'tf-check' } },
+  'ld-container-service': {
+    name: 'cf-tf-check-api',
+    image_id: `sha256:${'a'.repeat(64)}`,
+    network_name: 'cf-tf-check-net',
+    alias: 'api',
+    port: 8080,
+    publish: true,
+    cpu_shares: 256,
+    memory_mb: 512,
+    environment: { EXAMPLE: 'value' },
+    secret_environment: {},
+    health_path: '/healthz',
+    health_interval_s: 5,
+    health_timeout_s: 3,
+    health_start_period_s: 20,
+    labels: { 'cloudforge.env': 'tf-check' },
+  },
+  'ld-postgres': {
+    name: 'cf-tf-check-db',
+    image_id: `sha256:${'b'.repeat(64)}`,
+    network_name: 'cf-tf-check-net',
+    alias: 'db',
+    cpu_shares: 256,
+    memory_mb: 512,
+    database: 'notes',
+    user: 'notes',
+    password: 'tf-check-only',
+    labels: { 'cloudforge.env': 'tf-check' },
+  },
+};
+
+const fail = (message) => {
+  console.error(`tf:check: FAILED: ${message}`);
+  process.exit(1);
+};
+
+function resolveBinary() {
+  const candidates = [];
+  if (process.env.TERRAFORM_BIN) candidates.push(path.resolve(ROOT, process.env.TERRAFORM_BIN));
+  candidates.push(PINNED_BIN);
+  for (const dir of (process.env.PATH ?? '').split(path.delimiter)) {
+    if (dir !== '') candidates.push(path.join(dir, 'terraform'));
+  }
+  for (const candidate of candidates) {
+    try {
+      accessSync(candidate, constants.X_OK);
+      return candidate;
+    } catch {
+      // Try the next candidate.
+    }
+  }
+  return null;
+}
+
+function run(bin, args, cwd, env) {
+  return new Promise((resolve) => {
+    const child = spawn(bin, args, { cwd, env, shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
+    let output = '';
+    child.stdout.on('data', (chunk) => (output += chunk.toString('utf8')));
+    child.stderr.on('data', (chunk) => (output += chunk.toString('utf8')));
+    child.on('error', (error) => resolve({ code: -1, output: error.message }));
+    child.on('close', (code) => resolve({ code, output }));
+  });
+}
+
+function tail(text, lines = 25) {
+  return text.trim().split('\n').slice(-lines).join('\n');
+}
+
+async function main() {
+  const bin = resolveBinary();
+  if (bin === null) {
+    fail(
+      'no terraform binary. Set TERRAFORM_BIN, install 1.16.x under .cloudforge/tools/terraform/1.16.7/, or put terraform on PATH.',
+    );
+  }
+  const version = await checkTerraformVersion(bin, EXPECTED_MINOR);
+  if (version.version === null) fail(`could not read the version of ${bin}`);
+  if (!version.ok)
+    fail(`terraform ${version.version} is outside the pinned line ${EXPECTED_MINOR}.x; refusing to run`);
+  console.log(`tf:check: terraform ${version.version} (${bin})`);
+
+  mkdirSync(PLUGIN_CACHE, { recursive: true });
+  const scratch = mkdtempSync(path.join(tmpdir(), 'cf-tf-check-'));
+  const home = path.join(scratch, 'home');
+  mkdirSync(home);
+  const env = {
+    PATH: process.env.PATH ?? '',
+    HOME: home,
+    TF_PLUGIN_CACHE_DIR: PLUGIN_CACHE,
+    TF_IN_AUTOMATION: '1',
+    TF_INPUT: '0',
+    CHECKPOINT_DISABLE: '1',
+  };
+
+  try {
+    // Formatting: every module file, recursively.
+    const fmt = await run(bin, ['fmt', '-check', '-recursive', '-no-color', MODULES_DIR], ROOT, env);
+    if (fmt.code !== 0) fail(`terraform fmt -check reports unformatted files:\n${tail(fmt.output)}`);
+    console.log('tf:check: fmt OK');
+
+    // Each module, in a root that calls it with valid values.
+    const providers = readFileSync(path.join(GOLDEN_DIR, 'notes-local.providers.tf.json'));
+    for (const moduleId of MODULE_IDS) {
+      const root = path.join(scratch, `module-${moduleId}`);
+      prepareRoot(root, providers);
+      copyModule(moduleId, root);
+      const main = {
+        module: {
+          [moduleId]: { source: `./modules/${moduleId}`, ...MODULE_CALLS[moduleId] },
+        },
+      };
+      writeFileSync(path.join(root, 'main.tf.json'), `${JSON.stringify(main)}\n`);
+      await initAndValidate(bin, root, env, `module ${moduleId}`);
+    }
+
+    // Each committed golden configuration, exactly as the generator wrote it.
+    for (const set of GOLDEN_SETS) {
+      const root = path.join(scratch, `golden-${set}`);
+      prepareRoot(root, readFileSync(path.join(GOLDEN_DIR, `${set}.providers.tf.json`)));
+      for (const file of ['backend.tf.json', 'variables.tf.json', 'main.tf.json']) {
+        copyFileSync(
+          path.join(
+            GOLDEN_DIR,
+            set === 'notes-local' && file === 'main.tf.json' ? 'notes-local.main.tf.json' : `${set}.${file}`,
+          ),
+          path.join(root, file),
+        );
+      }
+      for (const moduleId of MODULE_IDS) copyModule(moduleId, root);
+      await initAndValidate(bin, root, env, `golden ${set}`);
+    }
+    console.log('tf:check: OK');
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+function prepareRoot(root, providersJson) {
+  mkdirSync(path.join(root, 'modules'), { recursive: true });
+  writeFileSync(path.join(root, 'providers.tf.json'), providersJson);
+  copyFileSync(LOCK_FILE, path.join(root, '.terraform.lock.hcl'));
+}
+
+function copyModule(moduleId, root) {
+  const dir = path.join(MODULES_DIR, MODULE_DIRS[moduleId]);
+  if (!existsSync(dir)) fail(`module directory is missing: ${dir}`);
+  cpSync(dir, path.join(root, 'modules', moduleId), { recursive: true });
+}
+
+async function initAndValidate(bin, root, env, label) {
+  const init = await run(
+    bin,
+    ['init', '-input=false', '-no-color', '-lockfile=readonly', '-backend=false'],
+    root,
+    env,
+  );
+  if (init.code !== 0) {
+    fail(
+      `init failed for ${label} (the provider download needs network access, and the lock file must match):\n${tail(init.output)}`,
+    );
+  }
+  const validate = await run(bin, ['validate', '-no-color'], root, env);
+  if (validate.code !== 0) fail(`validate failed for ${label}:\n${tail(validate.output)}`);
+  console.log(`tf:check: validate OK (${label})`);
+}
+
+main().catch((error) => fail(error instanceof Error ? error.message : String(error)));

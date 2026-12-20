@@ -1,0 +1,84 @@
+{
+  "module": {
+    "api": {
+      "alias": "api",
+      "cpu_shares": 256,
+      "depends_on": ["module.db"],
+      "environment": {},
+      "health_interval_s": 5,
+      "health_path": "/healthz",
+      "health_start_period_s": 20,
+      "health_timeout_s": 3,
+      "image_id": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "labels": {
+        "cloudforge.catalog": "2026.12.1",
+        "cloudforge.component": "api",
+        "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+        "cloudforge.managed": "true",
+        "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+      },
+      "memory_mb": 512,
+      "name": "cf-notes-preview-2f1db5-api",
+      "network_name": "${module.env.network_name}",
+      "port": 8080,
+      "publish": false,
+      "secret_environment": { "DATABASE_URL": "${var.cf_secrets[\"env:conn-api-DATABASE_URL\"]}" },
+      "source": "./modules/ld-container-service"
+    },
+    "db": {
+      "alias": "db",
+      "cpu_shares": 256,
+      "database": "notes",
+      "image_id": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+      "labels": {
+        "cloudforge.catalog": "2026.12.1",
+        "cloudforge.component": "db",
+        "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+        "cloudforge.managed": "true",
+        "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+      },
+      "memory_mb": 512,
+      "name": "cf-notes-preview-2f1db5-db",
+      "network_name": "${module.env.network_name}",
+      "password": "${var.cf_secrets[\"env:pg-db-password\"]}",
+      "source": "./modules/ld-postgres",
+      "user": "notes"
+    },
+    "env": {
+      "labels": {
+        "cloudforge.catalog": "2026.12.1",
+        "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+        "cloudforge.managed": "true",
+        "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+      },
+      "name": "cf-notes-preview-2f1db5",
+      "source": "./modules/ld-network"
+    },
+    "web": {
+      "alias": "web",
+      "cpu_shares": 256,
+      "depends_on": ["module.api"],
+      "environment": { "API_URL": "http://api:8080" },
+      "health_interval_s": 5,
+      "health_path": "/",
+      "health_start_period_s": 20,
+      "health_timeout_s": 3,
+      "image_id": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "labels": {
+        "cloudforge.catalog": "2026.12.1",
+        "cloudforge.component": "web",
+        "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+        "cloudforge.managed": "true",
+        "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+      },
+      "memory_mb": 512,
+      "name": "cf-notes-preview-2f1db5-web",
+      "network_name": "${module.env.network_name}",
+      "port": 3000,
+      "publish": true,
+      "secret_environment": {},
+      "source": "./modules/ld-container-service"
+    }
+  },
+  "output": { "web_host_port": { "value": "${module.web.host_port}" } }
+}

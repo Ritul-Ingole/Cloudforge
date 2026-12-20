@@ -32,7 +32,8 @@
     "infra:reset": "node scripts/infra.mjs reset",
     "infra:status": "node scripts/infra.mjs status",
     "queue:dlq": "tsx --env-file-if-exists=.env scripts/queue-dlq.ts",
-    "catalog:digests": "pnpm --filter @cloudforge/compiler catalog:digests"
+    "catalog:digests": "pnpm --filter @cloudforge/compiler catalog:digests",
+    "tf:check": "tsx scripts/tf-check.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

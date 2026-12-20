@@ -245,6 +245,9 @@ export const MODULE_CATALOG: ModuleCatalog = {
   ],
   contentDigests: {
     // digests:start
+    'ld-container-service': '944af49259b69416188dec7fcf1c3c77d3bc06f7c1463d7e8a1dea1fe8b6d80b',
+    'ld-network': '57ddf1567b1cb26b5b13fee8a94f84a23ff40d75de11651af29f2df0c2f666ce',
+    'ld-postgres': '79b8786ccaa375766fab8e27c8f5dc7e4c4b17ca5ed5062df1e294b0a765dbe7',
     // digests:end
   },
 };

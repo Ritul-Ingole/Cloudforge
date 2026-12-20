@@ -41,3 +41,13 @@ export type { TerraformRunOptions, TerraformRunResult } from './terraform/runner
 export { parseTerraformPlanJson } from './terraform/plan-json.js';
 export type { ParsedPlan } from './terraform/plan-json.js';
 export { summarizePlan } from './terraform/summarize.js';
+export { escapeTerraformString } from './terraform/escape.js';
+export {
+  GenerateError,
+  generateTerraformConfig,
+  serializeConfig,
+  LOCAL_DOCKER_RESOURCE_TYPES,
+  PROVIDER_CONSTRAINT,
+  REQUIRED_TERRAFORM,
+} from './local-docker/generate.js';
+export type { ConfigFileName, GenerateInput } from './local-docker/generate.js';
