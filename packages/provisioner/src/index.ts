@@ -31,3 +31,13 @@ export {
   NormalizedChangeSchema,
 } from '@cloudforge/contracts';
 export type { ConformanceReport, ExecutionChangeSummary, NormalizedChange } from '@cloudforge/contracts';
+export { TERRAFORM_COMMANDS, COMMAND_SPECS } from './terraform/commands.js';
+export type { TerraformCommand } from './terraform/commands.js';
+export { buildTerraformEnv, secretValuesOf, DEFAULT_TERRAFORM_PATH } from './terraform/env.js';
+export type { TerraformEnv } from './terraform/env.js';
+export { createSecretRedactor } from './terraform/sanitize-stream.js';
+export { checkTerraformVersion, runTerraform } from './terraform/runner.js';
+export type { TerraformRunOptions, TerraformRunResult } from './terraform/runner.js';
+export { parseTerraformPlanJson } from './terraform/plan-json.js';
+export type { ParsedPlan } from './terraform/plan-json.js';
+export { summarizePlan } from './terraform/summarize.js';

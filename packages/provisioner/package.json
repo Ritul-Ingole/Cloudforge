@@ -13,7 +13,8 @@
   "dependencies": {
     "@cloudforge/compiler": "workspace:*",
     "@cloudforge/contracts": "workspace:*",
-    "@cloudforge/core": "workspace:*"
+    "@cloudforge/core": "workspace:*",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@cloudforge/spec": "workspace:*"
