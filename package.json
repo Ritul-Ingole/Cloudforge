@@ -16,6 +16,7 @@
     "typecheck": "pnpm db:generate && tsc -p tsconfig.json --noEmit && pnpm -r --if-present run typecheck",
     "test:unit": "pnpm db:generate && vitest run --project unit --project web",
     "test:integration": "pnpm db:generate && vitest run --project integration",
+    "test:e2e": "node scripts/e2e.mjs",
     "build": "pnpm db:generate && pnpm -r --if-present run build",
     "dev": "node scripts/dev.mjs",
     "dev:web": "pnpm --filter @cloudforge/web dev",
@@ -34,10 +35,12 @@
     "catalog:digests": "pnpm --filter @cloudforge/compiler catalog:digests"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@cloudforge/config": "workspace:*",
     "@cloudforge/queue": "workspace:*",
     "@eslint/js": "10.0.1",
     "@next/eslint-plugin-next": "16.5.1",
+    "@playwright/test": "1.65.2",
     "@types/node": "24.19.4",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.16.0",

@@ -71,7 +71,15 @@ export default tseslint.config(
     rules: { 'no-restricted-imports': 'off' },
   },
   {
-    files: ['packages/config/**', 'scripts/**', 'tools/**', '**/*.config.*', 'test/**', 'apps/web/test/**'],
+    files: [
+      'packages/config/**',
+      'scripts/**',
+      'tools/**',
+      '**/*.config.*',
+      'test/**',
+      'apps/web/test/**',
+      'e2e/**',
+    ],
     rules: { 'no-restricted-properties': 'off' },
   },
   // apps/web: browser globals, React hooks rules and the Next.js rules (FRONTEND.md, CODING_STANDARDS 3).

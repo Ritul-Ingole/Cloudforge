@@ -15,3 +15,7 @@ playwright-report/
 tfplan
 packages/db/src/generated/
 .DS_Store
+
+# Playwright (CF-061)
+e2e/.results
+playwright-report

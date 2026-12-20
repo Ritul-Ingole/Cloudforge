@@ -74,3 +74,21 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * React Flow attribution (AnalysisGraph S-07, PlanGraph S-14). The library default link colour (#999) on a
+ * translucent background fails WCAG contrast (axe color-contrast, CF-061 E2E-10). The attribution stays; only its
+ * colours come from the theme tokens. The selectors have higher specificity than the library's own stylesheet,
+ * so the result does not depend on the order in which the stylesheets load.
+ */
+.react-flow {
+  --xy-attribution-background-color: var(--color-surface);
+}
+.react-flow .react-flow__attribution {
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}
+.react-flow .react-flow__attribution a {
+  color: var(--color-text-muted);
+  text-decoration: underline;
+}

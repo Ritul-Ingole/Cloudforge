@@ -49,4 +49,17 @@ describe('design tokens (AC-2)', () => {
     expect(css).toContain('@custom-variant dark (&:where(.dark, .dark *));');
     expect(css).toContain('prefers-reduced-motion: reduce');
   });
+
+  it('colours the React Flow attribution with the theme tokens, not the library defaults (E2E-10, AC-2)', () => {
+    const rule = (selector: string) =>
+      new RegExp(`${selector.replace(/[.]/g, '\\.')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+    const attribution = rule('.react-flow .react-flow__attribution');
+    expect(attribution).toContain('background: var(--color-surface);');
+    expect(attribution).toContain('color: var(--color-text-muted);');
+    const link = rule('.react-flow .react-flow__attribution a');
+    expect(link).toContain('color: var(--color-text-muted);');
+    expect(rule('.react-flow')).toContain('--xy-attribution-background-color: var(--color-surface);');
+    // The library's own link colour (#999) must not be what the page uses.
+    expect(css).not.toMatch(/react-flow__attribution a\s*\{[^}]*#999/);
+  });
 });
