@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BuildError, SEED_MAX_BYTES, generatePostgresContext } from '../../src/index.js';
+import { BuildError, SEED_MAX_BYTES, generatePostgresContext, postgresDockerfile } from '../../src/index.js';
 import { PG_BASE } from './helpers.js';
 
 const newDir = () => path.join(mkdtempSync(path.join(tmpdir(), 'cf-pg-')), 'ctx');
@@ -57,5 +57,14 @@ describe('T-BLD-02 Postgres build context', () => {
     for (const file of ['Dockerfile', 'seed.sql']) {
       expect(statSync(path.join(dir, file)).mode & 0o777, file).toBe(0o600);
     }
+  });
+});
+
+describe('postgresDockerfile (BUILD_MODEL section 2 digest input)', () => {
+  it('T-BLD-03 gives different text, so a different build key, when the base or the seed line changes', () => {
+    const other = `postgres:17-alpine@sha256:${'e'.repeat(64)}`;
+    expect(postgresDockerfile(PG_BASE, null)).not.toBe(postgresDockerfile(other, null));
+    expect(postgresDockerfile(PG_BASE, null)).not.toBe(postgresDockerfile(PG_BASE, 'SELECT 1;'));
+    expect(postgresDockerfile(PG_BASE, 'SELECT 1;')).toContain('COPY --chmod=0644 seed.sql');
   });
 });

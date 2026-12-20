@@ -15,6 +15,13 @@ import { BuildError } from './types.js';
 export const PINNED_BASE = /^[a-z0-9][a-z0-9./_-]*(?::[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$/;
 export const SEED_MAX_BYTES = 64 * 1024;
 
+/** The Dockerfile text for a Postgres image. The seed line appears only when there is seed SQL. */
+export function postgresDockerfile(base: string, seedSql: string | null): string {
+  const lines = [`FROM ${base}`];
+  if (seedSql !== null) lines.push('COPY --chmod=0644 seed.sql /docker-entrypoint-initdb.d/001-seed.sql');
+  return `${lines.join('\n')}\n`;
+}
+
 export async function generatePostgresContext(
   dir: string,
   base: string,
@@ -28,9 +35,7 @@ export async function generatePostgresContext(
   await mkdir(dir, { recursive: true, mode: 0o700 });
   await chmod(dir, 0o700);
 
-  const lines = [`FROM ${base}`];
-  if (seedSql !== null) lines.push('COPY --chmod=0644 seed.sql /docker-entrypoint-initdb.d/001-seed.sql');
-  await writeFile(path.join(dir, 'Dockerfile'), `${lines.join('\n')}\n`, { mode: 0o600 });
+  await writeFile(path.join(dir, 'Dockerfile'), postgresDockerfile(base, seedSql), { mode: 0o600 });
   await chmod(path.join(dir, 'Dockerfile'), 0o600);
   if (seedSql !== null) {
     await writeFile(path.join(dir, 'seed.sql'), seedSql, { mode: 0o600 });

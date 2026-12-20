@@ -72,5 +72,10 @@ export type {
   PostgresBuildRequest,
 } from './build/types.js';
 export { imageLabels, checkLabels } from './build/labels.js';
-export { generatePostgresContext, PINNED_BASE, SEED_MAX_BYTES } from './build/postgres-image.js';
+export {
+  generatePostgresContext,
+  postgresDockerfile,
+  PINNED_BASE,
+  SEED_MAX_BYTES,
+} from './build/postgres-image.js';
 export { OUTPUT_CAP_BYTES } from './build/docker-cli.js';

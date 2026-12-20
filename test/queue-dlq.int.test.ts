@@ -1,30 +1,79 @@
-import { randomUUID as newId } from 'node:crypto';
+import { randomUUID as newId, randomUUID } from 'node:crypto';
 import { createSqsDlqAdmin, createSqsQueue } from '@cloudforge/queue';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { runQueueDlq } from '../scripts/queue-dlq.js';
 import type { DlqConfig } from '../scripts/queue-dlq.js';
 
+/**
+ * A queue pair of its own for one test file: `cf-test-<id>` and its dead-letter queue, with the dev attributes
+ * (visibility 60 s, receive wait 20 s, redrive after 5 receives). Created and deleted through the ElasticMQ query
+ * API, so the test files never share a queue. Only a local endpoint reaches this code (the caller checks it).
+ */
+async function createTestPair(
+  endpoint: string,
+  region: string,
+): Promise<{ operationsUrl: string; dlqUrl: string; cleanup(): Promise<void> }> {
+  const name = `cf-test-${randomUUID().slice(0, 8)}`;
+  const dlqName = `${name}-dlq`;
+  const call = async (params: Record<string, string>, target = endpoint): Promise<string> => {
+    const res = await fetch(target, { method: 'POST', body: new URLSearchParams(params) });
+    const text = await res.text();
+    if (!res.ok)
+      throw new Error(`ElasticMQ ${params['Action'] ?? ''} failed with HTTP ${String(res.status)}`);
+    return text;
+  };
+  const attrs = (pairs: [string, string][]): Record<string, string> =>
+    Object.fromEntries(
+      pairs.flatMap(([k, v], i) => [
+        [`Attribute.${String(i + 1)}.Name`, k],
+        [`Attribute.${String(i + 1)}.Value`, v],
+      ]),
+    );
+  const urlOf = (xml: string): string => {
+    const m = /<QueueUrl>(.*?)<\/QueueUrl>/.exec(xml);
+    if (m?.[1] === undefined) throw new Error('ElasticMQ did not return a queue URL');
+    return m[1];
+  };
+  const base: [string, string][] = [
+    ['VisibilityTimeout', '60'],
+    ['ReceiveMessageWaitTimeSeconds', '20'],
+  ];
+  const dlqUrl = urlOf(await call({ Action: 'CreateQueue', QueueName: dlqName, ...attrs(base) }));
+  const redrive = JSON.stringify({
+    deadLetterTargetArn: `arn:aws:sqs:${region}:000000000000:${dlqName}`,
+    maxReceiveCount: 5,
+  });
+  const operationsUrl = urlOf(
+    await call({ Action: 'CreateQueue', QueueName: name, ...attrs([...base, ['RedrivePolicy', redrive]]) }),
+  );
+  return {
+    operationsUrl,
+    dlqUrl,
+    async cleanup() {
+      await call({ Action: 'DeleteQueue' }, operationsUrl);
+      await call({ Action: 'DeleteQueue' }, dlqUrl);
+    },
+  };
+}
+
 // Guard: only the local ElasticMQ queues. Fails (does not skip) when the endpoint is missing or not local.
 const endpoint = process.env['QUEUE_ENDPOINT'];
-const operationsUrl = process.env['QUEUE_URL_OPERATIONS'];
-const dlqUrl = process.env['QUEUE_URL_OPERATIONS_DLQ'];
 const region = process.env['QUEUE_REGION'] ?? 'ap-south-1';
 
-function local(): DlqConfig {
+function local(): string {
   if (!endpoint)
     throw new Error('QUEUE_ENDPOINT is not set. The queue:dlq tests only run against ElasticMQ.');
   const host = new URL(endpoint).hostname;
   if (host !== 'localhost' && host !== '127.0.0.1') {
     throw new Error(`QUEUE_ENDPOINT host "${host}" is not localhost or 127.0.0.1. Refusing to run.`);
   }
-  if (!operationsUrl || !dlqUrl)
-    throw new Error('QUEUE_URL_OPERATIONS and QUEUE_URL_OPERATIONS_DLQ must be set.');
-  return { endpoint, region, operationsUrl, dlqUrl };
+  return endpoint;
 }
 
 let config: DlqConfig;
 let main: ReturnType<typeof createSqsQueue>;
 let dlq: ReturnType<typeof createSqsQueue>;
+let pair: Awaited<ReturnType<typeof createTestPair>> | undefined;
 const admin = () =>
   createSqsDlqAdmin({
     endpoint: config.endpoint ?? '',
@@ -50,8 +99,10 @@ async function run(argv: string[]) {
   return { code, out, err };
 }
 
-beforeAll(() => {
-  config = local();
+beforeAll(async () => {
+  const endpointUrl = local();
+  pair = await createTestPair(endpointUrl, region);
+  config = { endpoint: endpointUrl, region, operationsUrl: pair.operationsUrl, dlqUrl: pair.dlqUrl };
   main = createSqsQueue({
     endpoint: config.endpoint ?? '',
     region,
@@ -64,6 +115,10 @@ beforeAll(() => {
     queueUrl: config.dlqUrl,
     dlqUrl: config.dlqUrl,
   });
+});
+
+afterAll(async () => {
+  await pair?.cleanup();
 });
 
 beforeEach(async () => {

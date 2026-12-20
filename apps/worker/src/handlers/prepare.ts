@@ -9,7 +9,13 @@ import { TargetConfigSchema } from '@cloudforge/contracts';
 import type { ConformanceReport, FailureCode, PolicyResult } from '@cloudforge/contracts';
 import { AppError, canonicalJson, newId, sanitizeText, sha256Hex } from '@cloudforge/core';
 import type { RepositoryRow } from '@cloudforge/db';
-import { AdapterError, checkConformance, computeBuildKey, SEED_MAX_BYTES } from '@cloudforge/provisioner';
+import {
+  AdapterError,
+  checkConformance,
+  computeBuildKey,
+  postgresDockerfile,
+  SEED_MAX_BYTES,
+} from '@cloudforge/provisioner';
 import type {
   BuildSpec,
   ImageRef,
@@ -170,7 +176,8 @@ async function localNeeds(
         buildConfigDigest: sha256Hex(
           canonicalJson({
             context: null,
-            dockerfile: 'Dockerfile',
+            // The generated Dockerfile text, so a change in the generator changes the build key.
+            dockerfile: sha256Hex(postgresDockerfile(POSTGRES_BASE_IMAGE, seedText)),
             kind: 'postgres',
             seedSha256: seedText === null ? null : sha256Hex(seedText),
             basePostgresDigest: BASE_DIGEST,

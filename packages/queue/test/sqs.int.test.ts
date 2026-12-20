@@ -1,24 +1,74 @@
 /* eslint-disable no-restricted-properties -- queue is a leaf package and may not import config; this guard must read the raw env */
+import { randomUUID } from 'node:crypto';
 import { PurgeQueueCommand, SQSClient } from '@aws-sdk/client-sqs';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createSqsQueue } from '../src/index.js';
 import type { QueuePort } from '../src/index.js';
 
 // Guard: never run against AWS. Only a local ElasticMQ endpoint is allowed.
 const endpoint = process.env['QUEUE_ENDPOINT'];
-const queueUrl = process.env['QUEUE_URL_OPERATIONS'];
-const dlqUrl = process.env['QUEUE_URL_OPERATIONS_DLQ'];
 const region = process.env['QUEUE_REGION'] ?? 'ap-south-1';
 
-function assertLocal(): { endpoint: string; queueUrl: string; dlqUrl: string } {
+function assertLocal(): string {
   if (!endpoint)
     throw new Error('QUEUE_ENDPOINT is not set. The SQS integration tests only run against ElasticMQ.');
   const host = new URL(endpoint).hostname;
   if (host !== 'localhost' && host !== '127.0.0.1') {
     throw new Error(`QUEUE_ENDPOINT host "${host}" is not localhost or 127.0.0.1. Refusing to run.`);
   }
-  if (!queueUrl || !dlqUrl) throw new Error('QUEUE_URL_OPERATIONS and QUEUE_URL_OPERATIONS_DLQ must be set.');
-  return { endpoint, queueUrl, dlqUrl };
+  return endpoint;
+}
+
+/**
+ * A queue pair of its own for one test file: `cf-test-<id>` and its dead-letter queue, with the dev attributes
+ * (visibility 60 s, receive wait 20 s, redrive after 5 receives). Created and deleted through the ElasticMQ query
+ * API, so the test files never share a queue. Only a local endpoint reaches this code (the caller checks it).
+ */
+async function createTestPair(
+  endpoint: string,
+  region: string,
+): Promise<{ operationsUrl: string; dlqUrl: string; cleanup(): Promise<void> }> {
+  const name = `cf-test-${randomUUID().slice(0, 8)}`;
+  const dlqName = `${name}-dlq`;
+  const call = async (params: Record<string, string>, target = endpoint): Promise<string> => {
+    const res = await fetch(target, { method: 'POST', body: new URLSearchParams(params) });
+    const text = await res.text();
+    if (!res.ok)
+      throw new Error(`ElasticMQ ${params['Action'] ?? ''} failed with HTTP ${String(res.status)}`);
+    return text;
+  };
+  const attrs = (pairs: [string, string][]): Record<string, string> =>
+    Object.fromEntries(
+      pairs.flatMap(([k, v], i) => [
+        [`Attribute.${String(i + 1)}.Name`, k],
+        [`Attribute.${String(i + 1)}.Value`, v],
+      ]),
+    );
+  const urlOf = (xml: string): string => {
+    const m = /<QueueUrl>(.*?)<\/QueueUrl>/.exec(xml);
+    if (m?.[1] === undefined) throw new Error('ElasticMQ did not return a queue URL');
+    return m[1];
+  };
+  const base: [string, string][] = [
+    ['VisibilityTimeout', '60'],
+    ['ReceiveMessageWaitTimeSeconds', '20'],
+  ];
+  const dlqUrl = urlOf(await call({ Action: 'CreateQueue', QueueName: dlqName, ...attrs(base) }));
+  const redrive = JSON.stringify({
+    deadLetterTargetArn: `arn:aws:sqs:${region}:000000000000:${dlqName}`,
+    maxReceiveCount: 5,
+  });
+  const operationsUrl = urlOf(
+    await call({ Action: 'CreateQueue', QueueName: name, ...attrs([...base, ['RedrivePolicy', redrive]]) }),
+  );
+  return {
+    operationsUrl,
+    dlqUrl,
+    async cleanup() {
+      await call({ Action: 'DeleteQueue' }, operationsUrl);
+      await call({ Action: 'DeleteQueue' }, dlqUrl);
+    },
+  };
 }
 
 async function waitFor<T>(read: () => Promise<T>, done: (v: T) => boolean, timeoutMs = 10_000): Promise<T> {
@@ -33,19 +83,27 @@ async function waitFor<T>(read: () => Promise<T>, done: (v: T) => boolean, timeo
 describe('sqs adapter against ElasticMQ', () => {
   let queue: QueuePort;
   let purge: () => Promise<void>;
+  let pair: Awaited<ReturnType<typeof createTestPair>> | undefined;
 
-  beforeAll(() => {
-    const cfg = assertLocal();
-    queue = createSqsQueue({ ...cfg, region });
+  beforeAll(async () => {
+    const local = assertLocal();
+    pair = await createTestPair(local, region);
+    queue = createSqsQueue({ endpoint: local, region, queueUrl: pair.operationsUrl, dlqUrl: pair.dlqUrl });
     const sqs = new SQSClient({
       region,
-      endpoint: cfg.endpoint,
+      endpoint: local,
       credentials: { accessKeyId: 'local', secretAccessKey: 'local' },
     });
     purge = async () => {
-      await sqs.send(new PurgeQueueCommand({ QueueUrl: cfg.queueUrl }));
-      await sqs.send(new PurgeQueueCommand({ QueueUrl: cfg.dlqUrl }));
+      const own = pair;
+      if (own === undefined) throw new Error('the test queues were not created');
+      await sqs.send(new PurgeQueueCommand({ QueueUrl: own.operationsUrl }));
+      await sqs.send(new PurgeQueueCommand({ QueueUrl: own.dlqUrl }));
     };
+  });
+
+  afterAll(async () => {
+    await pair?.cleanup();
   });
 
   beforeEach(async () => {
