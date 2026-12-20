@@ -342,7 +342,14 @@ function resolveImage(value: unknown, ctx: Ctx): string {
     throw new GenerateError('image input must be an image reference');
   }
   const found = ctx.images.filter((image) => image.kind === kind && image.component === component);
-  if (found.length !== 1) throw new GenerateError('image is not resolved exactly once');
+  if (found.length === 0) {
+    throw new GenerateError(
+      `no resolved ${kind} image for "${component}": the image reference has no entry in the resolved image list`,
+    );
+  }
+  if (found.length > 1) {
+    throw new GenerateError(`more than one resolved ${kind} image for "${component}"`);
+  }
   const digest = found[0]?.digest ?? '';
   if (!PATTERNS.imageDigest.test(digest)) throw new GenerateError('image digest is not a sha256 image ID');
   return digest;

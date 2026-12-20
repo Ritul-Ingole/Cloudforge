@@ -12,7 +12,7 @@
     "verify:task": "node Instructions/tools/verify/verify-task.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint": "eslint . --max-warnings=0",
+    "lint": "node --max-old-space-size=8192 ./node_modules/eslint/bin/eslint.js . --max-warnings=0",
     "typecheck": "pnpm db:generate && tsc -p tsconfig.json --noEmit && pnpm -r --if-present run typecheck",
     "test:unit": "pnpm db:generate && vitest run --project unit --project web",
     "test:integration": "pnpm db:generate && vitest run --project integration",

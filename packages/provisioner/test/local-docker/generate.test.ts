@@ -11,6 +11,8 @@ import {
 import type { ImageRef } from '../../src/index.js';
 import { HOSTILE_ENV, IMAGES, hostileCandidate, input, notesLocalCandidate } from './helpers.js';
 
+const digest = (c: string): string => `sha256:${c.repeat(64)}`;
+
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..');
 const GOLDEN = path.resolve(import.meta.dirname, '../golden');
 const MODULES = path.join(REPO_ROOT, 'infra/modules/local-docker');
@@ -26,7 +28,8 @@ function instanceOf(candidate: Candidate, name: string): ModuleInstance {
   return found;
 }
 
-const serialize = (candidate: Candidate) => serializeConfig(generateTerraformConfig(input(candidate)));
+const serialize = (candidate: Candidate, images: ImageRef[] = IMAGES) =>
+  serializeConfig(generateTerraformConfig(input(candidate, { images })));
 
 function mainOf(files: Record<string, string>): Record<string, Record<string, unknown>> {
   return JSON.parse(files['main.tf.json'] ?? '{}') as Record<string, Record<string, unknown>>;
@@ -137,6 +140,33 @@ describe('local_docker configuration generation', () => {
     expect(moduleBlock(files, 'api').image_id).toBe(IMAGES[0]?.digest);
     expect(moduleBlock(files, 'web').image_id).toBe(IMAGES[1]?.digest);
     expect(moduleBlock(files, 'db').image_id).toBe(IMAGES[2]?.digest);
+  });
+
+  it('T-TF-03 resolves an $imageRef marker to the digest of the external image it names', () => {
+    const candidate = notesLocalCandidate();
+    instanceOf(candidate, 'api').inputs.image_id = { $imageRef: 'ghcr.io/example/notes-api' };
+    const images: ImageRef[] = [
+      ...IMAGES,
+      {
+        component: 'ghcr.io/example/notes-api',
+        kind: 'container',
+        buildKey: 'k-ext',
+        ref: 'ghcr.io/example/notes-api',
+        digest: digest('4'),
+      },
+    ];
+    const { files } = serialize(candidate, images);
+    expect(moduleBlock(files, 'api').image_id).toBe(digest('4'));
+  });
+
+  it('T-TF-03 fails with a clear error when an $imageRef marker has no resolved image', () => {
+    const candidate = notesLocalCandidate();
+    instanceOf(candidate, 'api').inputs.image_id = { $imageRef: 'ghcr.io/example/missing' };
+    expect(() => generateTerraformConfig(input(candidate))).toThrow(
+      new GenerateError(
+        'no resolved container image for "ghcr.io/example/missing": the image reference has no entry in the resolved image list',
+      ),
+    );
   });
 
   it('T-TF-03 the notes-local golden holds the generator output in canonical form', () => {
