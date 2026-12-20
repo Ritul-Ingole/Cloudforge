@@ -18,6 +18,8 @@ import {
   MemberDtoSchema,
   MetaDtoSchema,
   OperationDtoSchema,
+  OperationLogsResponseSchema,
+  RetryOperationResponseSchema,
   OrgPolicyDtoSchema,
   OrganizationDtoSchema,
   ApprovalDtoSchema,
@@ -69,6 +71,8 @@ import type {
   MemberDto,
   MetaDto,
   OperationDto,
+  OperationLogsResponse,
+  RetryOperationResponse,
   OperationStatus,
   OperationType,
   OrgPolicyDto,
@@ -153,6 +157,16 @@ export type OperationListQuery = PageParams & {
 /** `202` body of `applyPlan` (API section 9). */
 const ApplyPlanResponseSchema = z.strictObject({ operation: OperationDtoSchema });
 export type ApplyPlanResponse = z.infer<typeof ApplyPlanResponseSchema>;
+
+/** `202` body of `deleteEnvironment` and `forceDestroyEnvironment` (API section 8); `operation` is null when deletion waits. */
+const EnvironmentActionResponseSchema = z.strictObject({
+  environment: EnvironmentDtoSchema,
+  operation: OperationDtoSchema.nullable(),
+});
+export type EnvironmentActionResponse = z.infer<typeof EnvironmentActionResponseSchema>;
+
+const ReconcileResponseSchema = z.strictObject({ operation: OperationDtoSchema });
+export type ReconcileEnvironmentResponse = z.infer<typeof ReconcileResponseSchema>;
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -607,6 +621,45 @@ export function createApiClient(o: ApiClientOptions) {
     applyPlan: (orgId: string, planId: string, body: { approvalId: string }): Promise<ApplyPlanResponse> =>
       typed(ApplyPlanResponseSchema, 'POST', `${org(orgId)}/plans/${part(planId)}/apply`, {
         body,
+        idempotent: true,
+      }),
+    deleteEnvironment: (orgId: string, envId: string): Promise<EnvironmentActionResponse> =>
+      typed(EnvironmentActionResponseSchema, 'DELETE', `${org(orgId)}/environments/${part(envId)}`, {
+        idempotent: true,
+      }),
+    forceDestroyEnvironment: (
+      orgId: string,
+      envId: string,
+      body: { confirmName: string },
+    ): Promise<EnvironmentActionResponse> =>
+      typed(
+        EnvironmentActionResponseSchema,
+        'POST',
+        `${org(orgId)}/environments/${part(envId)}/force-destroy`,
+        { body, idempotent: true },
+      ),
+    extendEnvironment: (orgId: string, envId: string, body: { hours: number }): Promise<EnvironmentDto> =>
+      typed(EnvironmentDtoSchema, 'POST', `${org(orgId)}/environments/${part(envId)}/extend`, { body }),
+    reconcileEnvironment: (orgId: string, envId: string): Promise<ReconcileEnvironmentResponse> =>
+      typed(ReconcileResponseSchema, 'POST', `${org(orgId)}/environments/${part(envId)}/reconcile`, {
+        idempotent: true,
+      }),
+    getOperationLogs: (
+      orgId: string,
+      operationId: string,
+      query: { afterSeq?: number; limit?: number; attempt?: number } = {},
+    ): Promise<OperationLogsResponse> =>
+      typed(OperationLogsResponseSchema, 'GET', `${org(orgId)}/operations/${part(operationId)}/logs`, {
+        query: {
+          afterSeq: query.afterSeq === undefined ? undefined : String(query.afterSeq),
+          limit: query.limit === undefined ? undefined : String(query.limit),
+          attempt: query.attempt === undefined ? undefined : String(query.attempt),
+        },
+      }),
+    cancelOperation: (orgId: string, operationId: string): Promise<OperationDto> =>
+      typed(OperationDtoSchema, 'POST', `${org(orgId)}/operations/${part(operationId)}/cancel`),
+    retryOperation: (orgId: string, operationId: string): Promise<RetryOperationResponse> =>
+      typed(RetryOperationResponseSchema, 'POST', `${org(orgId)}/operations/${part(operationId)}/retry`, {
         idempotent: true,
       }),
     revokeApproval: (orgId: string, approvalId: string): Promise<ApprovalDto> =>

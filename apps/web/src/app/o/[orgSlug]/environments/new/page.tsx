@@ -41,7 +41,7 @@ function describeFailure(error: unknown): { field: 'name' | null; message: strin
     if (error.status === 409 && error.code === 'CONFLICT') {
       return { field: 'name', message: 'An environment with this name already exists. Choose another name.' };
     }
-    if (error.code === 'QUOTA_EXCEEDED' || error.code.includes('QUOTA')) {
+    if (error.code === 'QUOTA_EXCEEDED') {
       return { field: null, message: `The organization quota is reached: ${error.message}` };
     }
   }

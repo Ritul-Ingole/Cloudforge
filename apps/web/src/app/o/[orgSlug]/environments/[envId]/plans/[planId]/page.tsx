@@ -28,6 +28,7 @@ import { ConfirmDialog } from '../../../../../../../components/ui/ConfirmDialog'
 import { CopyButton } from '../../../../../../../components/ui/copy-button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../../../../../components/ui/Tabs';
 import { Timestamp } from '../../../../../../../components/ui/timestamp';
+import { useOrgEvents } from '../../../../../../../lib/use-org-events';
 import { useApi } from '../../../../../../../lib/api';
 import { roleCan, useOrg } from '../../../../../../../lib/org-context';
 import { qk } from '../../../../../../../lib/query-keys';
@@ -245,7 +246,20 @@ function PlanBody({ plan, environment }: { plan: PlanDto; environment: Environme
             <>
               <span>
                 Preparing the plan
-                {preparingOperation === null ? '' : ` (operation ${preparingOperation.id})`}.
+                {preparingOperation === null ? null : (
+                  <>
+                    {' '}
+                    (operation{' '}
+                    <Link
+                      className="font-mono underline"
+                      href={`/o/${org.slug}/operations/${preparingOperation.id}`}
+                    >
+                      {preparingOperation.id}
+                    </Link>
+                    )
+                  </>
+                )}
+                .
               </span>
               <PermissionGate permission="plans.cancel">
                 <Button
@@ -320,8 +334,20 @@ function PlanBody({ plan, environment }: { plan: PlanDto; environment: Environme
         {requested === null ? null : (
           <p role="status">
             Requested: {requested.text}
-            {requested.operationId === null ? '' : ` Operation ${requested.operationId}.`} The status above
-            changes only when the server reports it.
+            {requested.operationId === null ? null : (
+              <>
+                {' '}
+                Operation{' '}
+                <Link
+                  className="font-mono underline"
+                  href={`/o/${org.slug}/operations/${requested.operationId}`}
+                >
+                  {requested.operationId}
+                </Link>
+                .
+              </>
+            )}{' '}
+            The status above changes only when the server reports it.
           </p>
         )}
         <MutationError error={prepare.error ?? cancel.error ?? apply.error ?? revoke.error ?? replan.error} />
@@ -499,13 +525,17 @@ export default function PlanReviewPage() {
   const org = useOrg();
   const api = useApi();
   const params = useParams<{ envId: string; planId: string }>();
+  const realtime = useOrgEvents();
   const canRead = roleCan(org.role, 'environments.read');
   const plan = useQuery({
     queryKey: qk.plan(org.orgId, params.planId),
     queryFn: () => api.client.getPlan(org.orgId, params.planId),
     enabled: canRead,
+    // While the event stream is live, events refetch the plan; otherwise poll while it is changing.
     refetchInterval: (q) =>
-      q.state.data?.status === 'preparing' || q.state.data?.status === 'applying' ? 2000 : false,
+      realtime !== 'live' && (q.state.data?.status === 'preparing' || q.state.data?.status === 'applying')
+        ? 2000
+        : false,
   });
   const environment = useQuery({
     queryKey: qk.environment(org.orgId, plan.data?.environmentId ?? 'none'),

@@ -126,6 +126,9 @@ describe('S-14 primary action by plan state', () => {
     const status = await within(nextStep()).findByRole('status');
     expect(status.textContent).toContain('Requested: Preparing was requested.');
     expect(status.textContent).toContain(`Operation ${op.id}`);
+    expect(within(status).getByRole('link', { name: op.id }).getAttribute('href')).toBe(
+      `/o/acme/operations/${op.id}`,
+    );
     expect(status.textContent).toContain('changes only when the server reports it');
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
     // The badge still shows what the server last said.
@@ -140,8 +143,9 @@ describe('S-14 primary action by plan state', () => {
         body: makePlan({ status: 'cancelled', executionPlan: null }),
       },
     });
-    expect(await within(nextStep()).findByText(`Preparing the plan (operation ${op.id}).`)).toBeTruthy();
-    expect(within(nextStep()).queryByRole('link')).toBeNull();
+    const link = await within(nextStep()).findByRole('link', { name: op.id });
+    expect(link.getAttribute('href')).toBe(`/o/acme/operations/${op.id}`);
+    expect(nextStep().textContent).toContain(`Preparing the plan (operation ${op.id}).`);
     await userEvent.click(within(nextStep()).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => {
       expect(calls.some((c) => c.path.endsWith('/cancel'))).toBe(true);

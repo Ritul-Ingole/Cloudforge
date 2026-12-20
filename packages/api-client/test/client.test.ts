@@ -613,6 +613,123 @@ describe('createApiClient operations', () => {
     await expect(bad.client.applyPlan(ORG, applying.planId, { approvalId })).rejects.toBeInstanceOf(ApiError);
   });
 
+  it('sends the environment actions with the right method, path, body and idempotency key', async () => {
+    const ENV = '0193f6a2-7c1e-7b11-9d7e-2f4f0c1a9e40';
+    const environment = {
+      id: ENV,
+      projectId: '0193f6a2-7c1e-7b11-9d7e-2f4f0c1a9e12',
+      name: 'demo',
+      status: 'deleting',
+      statusLabel: 'Deleting',
+      target: { id: '0193f6a2-7c1e-7b11-9d7e-2f4f0c1a9e41', name: 'sim', kind: 'simulated' },
+      spec: { id: '0193f6a2-7c1e-7b11-9d7e-2f4f0c1a9e42', name: 'spec' },
+      ref: { type: 'branch', name: 'main', pullRequestNumber: null },
+      currentCommitSha: null,
+      latestCommitSha: null,
+      updateAvailable: false,
+      ttlHours: 24,
+      expiresAt: '2027-01-06T10:00:00.000Z',
+      extensionCount: 0,
+      endpoints: [],
+      activeOperationId: null,
+      openPlanId: null,
+      lastAppliedPlanId: null,
+      deleteRequestedAt: null,
+      deleteReason: null,
+      needsInterventionReason: null,
+      cost: null,
+      version: 1,
+      createdBy: { kind: 'user', id: '0193f6a2-7c1e-7b11-9d7e-2f4f0c1a9e01', displayName: 'Alice' },
+      createdAt: '2027-01-05T10:22:31.123Z',
+      updatedAt: '2027-01-05T10:22:31.123Z',
+      deletedAt: null,
+    };
+    const destroy = { ...operation, type: 'destroy', status: 'queued', phase: null, environmentId: ENV };
+    const path = (call: Call | undefined) => new URL(call?.url ?? '').pathname;
+
+    const del = make({ environment, operation: destroy }, 202);
+    const deleted = await del.client.deleteEnvironment(ORG, ENV);
+    expect(deleted.operation?.type).toBe('destroy');
+    expect(del.f.calls[0]?.init.method).toBe('DELETE');
+    expect(path(del.f.calls[0])).toBe(`/v1/orgs/${ORG}/environments/${ENV}`);
+    expect(headersOf(del.f.calls[0]).get('idempotency-key')).toBeTruthy();
+    expect(headersOf(del.f.calls[0]).get('x-csrf-token')).toBe('tok');
+    const waiting = make({ environment, operation: null }, 202);
+    expect((await waiting.client.deleteEnvironment(ORG, ENV)).operation).toBeNull();
+
+    const force = make({ environment, operation: destroy }, 202);
+    await force.client.forceDestroyEnvironment(ORG, ENV, { confirmName: 'demo' });
+    expect(force.f.calls[0]?.init.method).toBe('POST');
+    expect(path(force.f.calls[0])).toBe(`/v1/orgs/${ORG}/environments/${ENV}/force-destroy`);
+    expect(JSON.parse(force.f.calls[0]?.init.body as string)).toEqual({ confirmName: 'demo' });
+    expect(headersOf(force.f.calls[0]).get('idempotency-key')).toBeTruthy();
+
+    const extend = make(environment);
+    await extend.client.extendEnvironment(ORG, ENV, { hours: 12 });
+    expect(path(extend.f.calls[0])).toBe(`/v1/orgs/${ORG}/environments/${ENV}/extend`);
+    expect(JSON.parse(extend.f.calls[0]?.init.body as string)).toEqual({ hours: 12 });
+    expect(headersOf(extend.f.calls[0]).get('idempotency-key')).toBeNull();
+
+    const reconcile = make({ operation: { ...operation, type: 'reconcile' } }, 202);
+    await reconcile.client.reconcileEnvironment(ORG, ENV);
+    expect(path(reconcile.f.calls[0])).toBe(`/v1/orgs/${ORG}/environments/${ENV}/reconcile`);
+    expect(headersOf(reconcile.f.calls[0]).get('idempotency-key')).toBeTruthy();
+
+    const bad = make({ environment, operation: destroy, extra: 1 }, 202);
+    await expect(bad.client.deleteEnvironment(ORG, ENV)).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it('reads operation logs with afterSeq, limit and attempt, and leaves out what is not set', async () => {
+    const line = {
+      seq: 3,
+      ts: '2027-01-05T10:22:31.123Z',
+      level: 'info',
+      phase: 'detect',
+      attempt: 2,
+      message: 'hello',
+    };
+    const { f, client } = make({ items: [line], nextAfterSeq: 3 });
+    const page = await client.getOperationLogs(ORG, OPERATION, { afterSeq: 2, limit: 100, attempt: 2 });
+    expect(page.items[0]?.message).toBe('hello');
+    const url = new URL(f.calls[0]?.url ?? '');
+    expect(url.pathname).toBe(`/v1/orgs/${ORG}/operations/${OPERATION}/logs`);
+    expect(Object.fromEntries(url.searchParams)).toEqual({ afterSeq: '2', limit: '100', attempt: '2' });
+    await client.getOperationLogs(ORG, OPERATION);
+    expect([...new URL(f.calls[1]?.url ?? '').searchParams.keys()]).toEqual([]);
+    const bad = make({ items: [{ ...line, level: 'loud' }], nextAfterSeq: null });
+    await expect(bad.client.getOperationLogs(ORG, OPERATION)).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it('cancels with POST and retries with POST and an idempotency key', async () => {
+    const cancel = make({ ...operation, status: 'cancel_requested' });
+    expect((await cancel.client.cancelOperation(ORG, OPERATION)).status).toBe('cancel_requested');
+    expect(cancel.f.calls[0]?.init.method).toBe('POST');
+    expect(new URL(cancel.f.calls[0]?.url ?? '').pathname).toBe(
+      `/v1/orgs/${ORG}/operations/${OPERATION}/cancel`,
+    );
+    const retry = make({ operation: { ...operation, status: 'queued' } }, 202);
+    const created = await retry.client.retryOperation(ORG, OPERATION);
+    expect(created.operation.status).toBe('queued');
+    expect(new URL(retry.f.calls[0]?.url ?? '').pathname).toBe(
+      `/v1/orgs/${ORG}/operations/${OPERATION}/retry`,
+    );
+    expect(headersOf(retry.f.calls[0]).get('idempotency-key')).toBeTruthy();
+    const conflict = make(
+      {
+        error: {
+          code: 'OPERATION_NOT_CANCELLABLE',
+          message: 'No.',
+          requestId: '0193f6a2-7c1e-7b11-9d7e-aaaaaaaaaaaa',
+        },
+      },
+      409,
+    );
+    await expect(conflict.client.cancelOperation(ORG, OPERATION)).rejects.toMatchObject({
+      status: 409,
+      code: 'OPERATION_NOT_CANCELLABLE',
+    });
+  });
+
   it('rejects an operation that does not match the DTO', async () => {
     const { client } = make({ ...operation, extra: true });
     await expect(client.getOperation(ORG, OPERATION)).rejects.toBeInstanceOf(ApiError);
