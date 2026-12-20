@@ -13,7 +13,8 @@ import { AdapterError } from '../types.js';
 
 const DOCKER_TIMEOUT_MS = 60_000;
 const INSPECT_CHUNK = 5;
-const MANAGED = ['cloudforge.managed=true'];
+/** Docker label filter for every CloudForge-managed object. The `label=` prefix is required: a bare key is not a valid filter. */
+const MANAGED = ['label=cloudforge.managed=true'];
 
 /** The fields of `docker inspect` the adapter reads. Everything else is ignored. */
 export type Inspected = {

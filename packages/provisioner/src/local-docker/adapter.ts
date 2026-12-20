@@ -14,6 +14,7 @@ import { summarizePlan } from '../terraform/summarize.js';
 import { compareCodePoints } from '../sort.js';
 import {
   AdapterError,
+  AdapterProcessCrash,
   type AdapterContext,
   type ApplyInput,
   type ApplyOutput,
@@ -363,6 +364,11 @@ async function terraform(
     operation,
   });
   await chain;
+  // A saved apply that died to a signal nobody sent on purpose (the worker crashed, or the process was killed)
+  // may have changed resources: the outcome is unknown, not a failure (TERRAFORM_EXECUTION section 7).
+  if (cmd === 'apply-plan' && result.signal !== null && result.interrupted === null) {
+    throw new AdapterProcessCrash(`terraform ${operation} was killed by ${result.signal}`);
+  }
   if (result.interrupted === 'cancel') throw new AdapterError('CANCELLED', 'The operation was cancelled.');
   if (result.failure !== null) {
     throw new AdapterError(result.failure, failureMessage(cmd, result));

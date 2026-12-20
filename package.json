@@ -16,6 +16,7 @@
     "typecheck": "pnpm db:generate && tsc -p tsconfig.json --noEmit && pnpm -r --if-present run typecheck",
     "test:unit": "pnpm db:generate && vitest run --project unit --project web",
     "test:integration": "pnpm db:generate && vitest run --project integration",
+    "test:docker": "CF_TEST_DOCKER=1 vitest run --root . --project docker",
     "test:e2e": "node scripts/e2e.mjs",
     "build": "pnpm db:generate && pnpm -r --if-present run build",
     "dev": "node scripts/dev.mjs",

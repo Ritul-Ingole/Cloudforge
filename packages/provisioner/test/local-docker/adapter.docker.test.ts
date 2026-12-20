@@ -5,6 +5,7 @@ import type { LocalDockerSettings } from '../../src/index.js';
 import { makeCtx, tempDataDir } from '../helpers.js';
 import { TARGET } from './helpers.js';
 import { rmSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 
 /**
@@ -16,9 +17,14 @@ import path from 'node:path';
  */
 
 const REPO = path.resolve(import.meta.dirname, '../../../..');
-// eslint-disable-next-line no-restricted-properties -- opt-in real-Docker run: reads its own variables
-const TERRAFORM_BIN = process.env.TERRAFORM_BIN ?? '';
-const enabled = TERRAFORM_BIN !== '';
+// The provisioner package may not depend on @cloudforge/test-utils, so this file reads its own variables. It runs when
+// CF_TEST_DOCKER=1 (pnpm test:docker, where a missing tool must fail), or when Terraform is configured or pinned.
+/* eslint-disable no-restricted-properties -- opt-in real-Docker run reads its own variables */
+const PINNED = path.resolve(import.meta.dirname, '../../../../.cloudforge/tools/terraform/1.16.7/terraform');
+const strict = process.env.CF_TEST_DOCKER === '1';
+const TERRAFORM_BIN = process.env.TERRAFORM_BIN ?? (existsSync(PINNED) ? PINNED : '');
+const enabled = strict || TERRAFORM_BIN !== '';
+/* eslint-enable no-restricted-properties */
 
 const dirs: string[] = [];
 afterAll(() => {
@@ -29,9 +35,9 @@ function settings(dataDir: string): LocalDockerSettings {
   return {
     enabled: true,
     terraformBin: TERRAFORM_BIN,
-    // eslint-disable-next-line no-restricted-properties -- opt-in real-Docker run
+    // eslint-disable-next-line no-restricted-properties -- opt-in real-Docker run reads its own variables
     dockerHost: process.env.DOCKER_HOST ?? null,
-    // eslint-disable-next-line no-restricted-properties -- opt-in real-Docker run
+    // eslint-disable-next-line no-restricted-properties -- opt-in real-Docker run reads its own variables
     home: process.env.HOME ?? dataDir,
     path: '/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin',
     dataDir,

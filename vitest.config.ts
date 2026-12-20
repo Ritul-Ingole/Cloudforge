@@ -58,7 +58,10 @@ export default defineConfig({
           name: 'docker',
           include: ['**/*.docker.test.ts'],
           exclude: commonExclude,
-          testTimeout: 600000,
+          // Real Docker and Terraform: one file at a time, with long timeouts (TEST_STRATEGY docker layer).
+          fileParallelism: false,
+          testTimeout: 900000,
+          hookTimeout: 900000,
         },
       },
     ],

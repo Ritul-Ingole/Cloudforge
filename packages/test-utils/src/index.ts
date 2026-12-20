@@ -11,3 +11,18 @@ export type { FakeGithub, FakeRepo, FakeResponse, FakeUser, RecordedRequest } fr
 export { buildTar } from './tar-builder.js';
 export type { TarEntry } from './tar-builder.js';
 export * from './github-payloads/index.js';
+export {
+  resolveDockerTestEnv,
+  requireDockerAndTerraform,
+  requirePython3,
+  dockerRun,
+  labelledIds,
+  sweepScope,
+  managedCount,
+  strictDocker,
+  SHARED_DATA_DIR,
+  REPO_ROOT,
+  PINNED_TERRAFORM,
+  NODE_BASE,
+} from './docker-env.js';
+export type { DockerTestEnv, Resolution } from './docker-env.js';
