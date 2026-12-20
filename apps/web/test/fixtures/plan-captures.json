@@ -1,0 +1,1309 @@
+{
+  "duplicateName": {
+    "error": {
+      "code": "CONFLICT",
+      "message": "An environment with this name already exists.",
+      "requestId": "01a2925a-ace3-7053-b002-acb47c1688e9"
+    }
+  },
+  "plan": {
+    "id": "01a2925a-acf7-7683-a163-1e3f6400fc1c",
+    "status": "awaiting_approval",
+    "statusReason": null,
+    "action": "create",
+    "commitSha": "1fb377d280dec0f1e5c20fb789c12a64e1706913",
+    "planningProfile": "minimal-cost",
+    "planDigest": "9c57c26fbbb371358d1963a9c13fbb5b9cfd9d049cfb936caf5a191315476285",
+    "cost": {
+      "hourlyUsd": "0",
+      "status": "exact"
+    },
+    "createdAt": "2026-12-20T07:29:05.784Z",
+    "environmentId": "01a2925a-acda-7410-b692-d63599bdec66",
+    "specRevisionId": "01a28fa7-3112-7017-8403-d5ec53d48168",
+    "versions": {
+      "compiler": "1.0.0",
+      "catalog": "2026.12.1",
+      "policy": "1.0.0+org.1",
+      "pricing": "local.2026-12-09"
+    },
+    "document": {
+      "documentVersion": 1,
+      "status": "feasible",
+      "graph": {
+        "edges": [
+          {
+            "to": "db",
+            "from": "api",
+            "vias": ["DATABASE_URL"],
+            "kinds": ["dependsOn", "reference"]
+          },
+          {
+            "to": "api",
+            "from": "web",
+            "vias": ["API_URL"],
+            "kinds": ["dependsOn", "reference"]
+          }
+        ],
+        "nodes": [
+          {
+            "id": "api",
+            "port": 8080,
+            "size": "xs",
+            "type": "container-service",
+            "label": "api",
+            "expose": "internal"
+          },
+          {
+            "id": "db",
+            "port": 5432,
+            "size": "xs",
+            "type": "postgres",
+            "label": "db",
+            "expose": "internal"
+          },
+          {
+            "id": "web",
+            "port": 3000,
+            "size": "xs",
+            "type": "container-service",
+            "label": "web",
+            "expose": "public"
+          }
+        ]
+      },
+      "order": ["db", "api", "web"],
+      "inputs": {
+        "action": "create",
+        "region": null,
+        "targetId": "01a28fa6-61ea-71ff-8284-d87db10947c3",
+        "ttlHours": 24,
+        "commitSha": "1fb377d280dec0f1e5c20fb789c12a64e1706913",
+        "specDigest": "8aaf87ce339ee31cd83b52700ca179dcaf23c7a51d22762e680807d4f0be4207",
+        "targetKind": "simulated",
+        "environmentId": "01a2925a-acda-7410-b692-d63599bdec66",
+        "organizationId": "01a28fa6-61ca-7284-ba5f-3acb538c3d9d",
+        "environmentName": "cf059-915144",
+        "requestedProfile": "minimal-cost",
+        "targetConfigVersion": 1
+      },
+      "issues": [],
+      "selected": {
+        "ir": {
+          "labels": {
+            "cloudforge.env": "01a2925a-acda-7410-b692-d63599bdec66",
+            "cloudforge.org": "01a28fa6-61ca-7284-ba5f-3acb538c3d9d",
+            "cloudforge.catalog": "2026.12.1",
+            "cloudforge.managed": "true"
+          },
+          "naming": {
+            "prefix": "cf-cf059-915144-48d96a",
+            "envShort": "48d96a"
+          },
+          "target": {
+            "kind": "simulated",
+            "name": "sim",
+            "region": null
+          },
+          "resources": [
+            {
+              "type": "sim_container",
+              "address": "module.api.sim_container.this",
+              "moduleId": "sim-container-service",
+              "component": "api",
+              "moduleVersion": "1.0.0",
+              "expectedAction": "create",
+              "moduleInstance": "api",
+              "replaceAllowed": true
+            },
+            {
+              "type": "sim_postgres",
+              "address": "module.db.sim_postgres.this",
+              "moduleId": "sim-postgres",
+              "component": "db",
+              "moduleVersion": "1.0.0",
+              "expectedAction": "create",
+              "moduleInstance": "db",
+              "replaceAllowed": true
+            },
+            {
+              "type": "sim_network",
+              "address": "module.env.sim_network.this",
+              "moduleId": "sim-network",
+              "component": null,
+              "moduleVersion": "1.0.0",
+              "expectedAction": "create",
+              "moduleInstance": "env",
+              "replaceAllowed": false
+            },
+            {
+              "type": "sim_container",
+              "address": "module.web.sim_container.this",
+              "moduleId": "sim-container-service",
+              "component": "web",
+              "moduleVersion": "1.0.0",
+              "expectedAction": "create",
+              "moduleInstance": "web",
+              "replaceAllowed": true
+            }
+          ],
+          "moduleInstances": [
+            {
+              "inputs": {},
+              "instance": "api",
+              "moduleId": "sim-container-service",
+              "component": "api",
+              "dependsOn": ["db"],
+              "moduleVersion": "1.0.0"
+            },
+            {
+              "inputs": {},
+              "instance": "db",
+              "moduleId": "sim-postgres",
+              "component": "db",
+              "dependsOn": [],
+              "moduleVersion": "1.0.0"
+            },
+            {
+              "inputs": {},
+              "instance": "env",
+              "moduleId": "sim-network",
+              "component": null,
+              "moduleVersion": "1.0.0"
+            },
+            {
+              "inputs": {},
+              "instance": "web",
+              "moduleId": "sim-container-service",
+              "component": "web",
+              "dependsOn": ["api"],
+              "moduleVersion": "1.0.0"
+            }
+          ],
+          "secretsToMaterialize": [
+            {
+              "kind": "generated",
+              "name": "pg-db-password",
+              "secretKey": "env:pg-db-password"
+            }
+          ]
+        },
+        "aws": null,
+        "cost": {
+          "status": "exact",
+          "totalUsd": "0",
+          "hourlyUsd": "0",
+          "lineItems": [],
+          "oneTimeUsd": "0",
+          "assumptions": ["Local targets incur no cloud charges."],
+          "pricingVersion": "local.2026-12-09"
+        },
+        "policy": [
+          {
+            "ruleId": "P-COST-HOURLY-MAX",
+            "message": "Passed.",
+            "outcome": "pass",
+            "severity": "deny"
+          },
+          {
+            "ruleId": "P-COST-KNOWN",
+            "message": "Passed.",
+            "outcome": "pass",
+            "severity": "warn"
+          },
+          {
+            "ruleId": "P-COST-PROVISIONAL",
+            "message": "Not applicable: target is not aws.",
+            "outcome": "pass",
+            "severity": "warn"
+          },
+          {
+            "ruleId": "P-COST-TOTAL-MAX",
+            "message": "Passed.",
+            "outcome": "pass",
+            "severity": "deny"
+          },
+          {
+            "ruleId": "P-DB-NOT-PUBLIC",
+            "message": "Passed.",
+            "outcome": "pass",
+            "severity": "deny"
+          },
+          {
+            "ruleId": "P-IMAGE-ALLOWLIST",
+            "message": "Passed.",
+            "outcome": "pass",
+            "severity": "deny"
+          },
+          {
+            "path": "/spec/components/2/expose",
+            "ruleId": "P-PUBLIC-EXPOSURE",
+            "message": "Public endpoints: web.",
+            "outcome": "warn",
+            "severity": "warn"
+          },
+          {
+            "ruleId": "P-PUBLIC-INGRESS",
+            "message": "Not applicable: target is not aws.",
+            "outcome": "pass",
+            "severity": "deny"
+          },
+          {
+            "ruleId": "P-REGION-ALLOWED",
+            "message": "Not applicable: target is not aws.",
+            "outcome": "pass",
+            "severity": "deny"
+          },
+          {
+            "ruleId": "P-SECRET-LITERAL",
+            "message": "Passed.",
+            "outcome": "pass",
+            "severity": "warn"
+          },
+          {
+            "ruleId": "P-SIZE-MAX",
+            "message": "Passed.",
+            "outcome": "pass",
+            "severity": "deny"
+          },
+          {
+            "ruleId": "P-SPOT-INTERRUPTION",
+            "message": "Not applicable: target is not aws.",
+            "outcome": "pass",
+            "severity": "warn"
+          },
+          {
+            "ruleId": "P-TARGET-KIND-ALLOWED",
+            "message": "Passed.",
+            "outcome": "pass",
+            "severity": "deny"
+          },
+          {
+            "ruleId": "P-TRUSTED-BUILD",
+            "message": "Passed.",
+            "outcome": "pass",
+            "severity": "deny"
+          },
+          {
+            "ruleId": "P-TTL-MAX",
+            "message": "Passed.",
+            "outcome": "pass",
+            "severity": "deny"
+          }
+        ],
+        "scores": {
+          "parity": null,
+          "isolation": 100,
+          "costPerHourUsd": "0",
+          "estimatedReadySeconds": 4
+        },
+        "profile": "minimal-cost",
+        "feasible": true,
+        "resolvedSizes": {
+          "db": "xs",
+          "api": "xs",
+          "web": "xs"
+        },
+        "infeasibleReasons": []
+      },
+      "alternatives": [
+        {
+          "ir": {
+            "labels": {
+              "cloudforge.env": "01a2925a-acda-7410-b692-d63599bdec66",
+              "cloudforge.org": "01a28fa6-61ca-7284-ba5f-3acb538c3d9d",
+              "cloudforge.catalog": "2026.12.1",
+              "cloudforge.managed": "true"
+            },
+            "naming": {
+              "prefix": "cf-cf059-915144-48d96a",
+              "envShort": "48d96a"
+            },
+            "target": {
+              "kind": "simulated",
+              "name": "sim",
+              "region": null
+            },
+            "resources": [
+              {
+                "type": "sim_container",
+                "address": "module.api.sim_container.this",
+                "moduleId": "sim-container-service",
+                "component": "api",
+                "moduleVersion": "1.0.0",
+                "expectedAction": "create",
+                "moduleInstance": "api",
+                "replaceAllowed": true
+              },
+              {
+                "type": "sim_postgres",
+                "address": "module.db.sim_postgres.this",
+                "moduleId": "sim-postgres",
+                "component": "db",
+                "moduleVersion": "1.0.0",
+                "expectedAction": "create",
+                "moduleInstance": "db",
+                "replaceAllowed": true
+              },
+              {
+                "type": "sim_network",
+                "address": "module.env.sim_network.this",
+                "moduleId": "sim-network",
+                "component": null,
+                "moduleVersion": "1.0.0",
+                "expectedAction": "create",
+                "moduleInstance": "env",
+                "replaceAllowed": false
+              },
+              {
+                "type": "sim_container",
+                "address": "module.web.sim_container.this",
+                "moduleId": "sim-container-service",
+                "component": "web",
+                "moduleVersion": "1.0.0",
+                "expectedAction": "create",
+                "moduleInstance": "web",
+                "replaceAllowed": true
+              }
+            ],
+            "moduleInstances": [
+              {
+                "inputs": {},
+                "instance": "api",
+                "moduleId": "sim-container-service",
+                "component": "api",
+                "dependsOn": ["db"],
+                "moduleVersion": "1.0.0"
+              },
+              {
+                "inputs": {},
+                "instance": "db",
+                "moduleId": "sim-postgres",
+                "component": "db",
+                "dependsOn": [],
+                "moduleVersion": "1.0.0"
+              },
+              {
+                "inputs": {},
+                "instance": "env",
+                "moduleId": "sim-network",
+                "component": null,
+                "moduleVersion": "1.0.0"
+              },
+              {
+                "inputs": {},
+                "instance": "web",
+                "moduleId": "sim-container-service",
+                "component": "web",
+                "dependsOn": ["api"],
+                "moduleVersion": "1.0.0"
+              }
+            ],
+            "secretsToMaterialize": [
+              {
+                "kind": "generated",
+                "name": "pg-db-password",
+                "secretKey": "env:pg-db-password"
+              }
+            ]
+          },
+          "aws": null,
+          "cost": {
+            "status": "exact",
+            "totalUsd": "0",
+            "hourlyUsd": "0",
+            "lineItems": [],
+            "oneTimeUsd": "0",
+            "assumptions": ["Local targets incur no cloud charges."],
+            "pricingVersion": "local.2026-12-09"
+          },
+          "policy": [
+            {
+              "ruleId": "P-COST-HOURLY-MAX",
+              "message": "Passed.",
+              "outcome": "pass",
+              "severity": "deny"
+            },
+            {
+              "ruleId": "P-COST-KNOWN",
+              "message": "Passed.",
+              "outcome": "pass",
+              "severity": "warn"
+            },
+            {
+              "ruleId": "P-COST-PROVISIONAL",
+              "message": "Not applicable: target is not aws.",
+              "outcome": "pass",
+              "severity": "warn"
+            },
+            {
+              "ruleId": "P-COST-TOTAL-MAX",
+              "message": "Passed.",
+              "outcome": "pass",
+              "severity": "deny"
+            },
+            {
+              "ruleId": "P-DB-NOT-PUBLIC",
+              "message": "Passed.",
+              "outcome": "pass",
+              "severity": "deny"
+            },
+            {
+              "ruleId": "P-IMAGE-ALLOWLIST",
+              "message": "Passed.",
+              "outcome": "pass",
+              "severity": "deny"
+            },
+            {
+              "path": "/spec/components/2/expose",
+              "ruleId": "P-PUBLIC-EXPOSURE",
+              "message": "Public endpoints: web.",
+              "outcome": "warn",
+              "severity": "warn"
+            },
+            {
+              "ruleId": "P-PUBLIC-INGRESS",
+              "message": "Not applicable: target is not aws.",
+              "outcome": "pass",
+              "severity": "deny"
+            },
+            {
+              "ruleId": "P-REGION-ALLOWED",
+              "message": "Not applicable: target is not aws.",
+              "outcome": "pass",
+              "severity": "deny"
+            },
+            {
+              "ruleId": "P-SECRET-LITERAL",
+              "message": "Passed.",
+              "outcome": "pass",
+              "severity": "warn"
+            },
+            {
+              "ruleId": "P-SIZE-MAX",
+              "message": "Passed.",
+              "outcome": "pass",
+              "severity": "deny"
+            },
+            {
+              "ruleId": "P-SPOT-INTERRUPTION",
+              "message": "Not applicable: target is not aws.",
+              "outcome": "pass",
+              "severity": "warn"
+            },
+            {
+              "ruleId": "P-TARGET-KIND-ALLOWED",
+              "message": "Passed.",
+              "outcome": "pass",
+              "severity": "deny"
+            },
+            {
+              "ruleId": "P-TRUSTED-BUILD",
+              "message": "Passed.",
+              "outcome": "pass",
+              "severity": "deny"
+            },
+            {
+              "ruleId": "P-TTL-MAX",
+              "message": "Passed.",
+              "outcome": "pass",
+              "severity": "deny"
+            }
+          ],
+          "scores": {
+            "parity": null,
+            "isolation": 100,
+            "costPerHourUsd": "0",
+            "estimatedReadySeconds": 4
+          },
+          "profile": "balanced",
+          "feasible": true,
+          "resolvedSizes": {
+            "db": "s",
+            "api": "s",
+            "web": "s"
+          },
+          "infeasibleReasons": []
+        }
+      ],
+      "explanations": [
+        {
+          "code": "size.auto",
+          "text": "api: size auto → xs (profile minimal-cost).",
+          "subject": "api"
+        },
+        {
+          "code": "isolation.db",
+          "text": "db is reachable only inside the environment (not published).",
+          "subject": "db"
+        },
+        {
+          "code": "size.auto",
+          "text": "db: size auto → xs (profile minimal-cost).",
+          "subject": "db"
+        },
+        {
+          "code": "cost.local",
+          "text": "Local targets incur no cloud charges.",
+          "subject": "environment"
+        },
+        {
+          "code": "isolation.network",
+          "text": "All components run in the simulated environment cf-cf059-915144-48d96a; no real ports are opened.",
+          "subject": "environment"
+        },
+        {
+          "code": "order",
+          "text": "Deploy order: db → api → web (dependencies first).",
+          "subject": "environment"
+        },
+        {
+          "code": "size.auto",
+          "text": "web: size auto → xs (profile minimal-cost).",
+          "subject": "web"
+        }
+      ],
+      "policyVersion": "1.0.0+org.1",
+      "catalogVersion": "2026.12.1",
+      "pricingVersion": "local.2026-12-09",
+      "compilerVersion": "1.0.0"
+    },
+    "executionPlan": {
+      "id": "01a2925a-af3e-72c8-bb7a-484d166a1b10",
+      "status": "accepted",
+      "executionPlanDigest": "0b22a6a136efab5a3b478d4512e0dba916de8919965f71514c3ff17c97a887e4",
+      "changeSummary": {
+        "counts": {
+          "noop": 0,
+          "create": 4,
+          "delete": 0,
+          "update": 0,
+          "replace": 0
+        },
+        "changes": [
+          {
+            "type": "sim_container",
+            "labels": {
+              "cloudforge.env": "01a2925a-acda-7410-b692-d63599bdec66",
+              "cloudforge.org": "01a28fa6-61ca-7284-ba5f-3acb538c3d9d",
+              "cloudforge.catalog": "2026.12.1",
+              "cloudforge.managed": "true",
+              "cloudforge.component": "api"
+            },
+            "actions": "create",
+            "address": "module.api.sim_container.this",
+            "baseAddress": "module.api.sim_container.this",
+            "keyAttributes": {}
+          },
+          {
+            "type": "sim_postgres",
+            "labels": {
+              "cloudforge.env": "01a2925a-acda-7410-b692-d63599bdec66",
+              "cloudforge.org": "01a28fa6-61ca-7284-ba5f-3acb538c3d9d",
+              "cloudforge.catalog": "2026.12.1",
+              "cloudforge.managed": "true",
+              "cloudforge.component": "db"
+            },
+            "actions": "create",
+            "address": "module.db.sim_postgres.this",
+            "baseAddress": "module.db.sim_postgres.this",
+            "keyAttributes": {}
+          },
+          {
+            "type": "sim_network",
+            "labels": {
+              "cloudforge.env": "01a2925a-acda-7410-b692-d63599bdec66",
+              "cloudforge.org": "01a28fa6-61ca-7284-ba5f-3acb538c3d9d",
+              "cloudforge.catalog": "2026.12.1",
+              "cloudforge.managed": "true"
+            },
+            "actions": "create",
+            "address": "module.env.sim_network.this",
+            "baseAddress": "module.env.sim_network.this",
+            "keyAttributes": {}
+          },
+          {
+            "type": "sim_container",
+            "labels": {
+              "cloudforge.env": "01a2925a-acda-7410-b692-d63599bdec66",
+              "cloudforge.org": "01a28fa6-61ca-7284-ba5f-3acb538c3d9d",
+              "cloudforge.catalog": "2026.12.1",
+              "cloudforge.managed": "true",
+              "cloudforge.component": "web"
+            },
+            "actions": "create",
+            "address": "module.web.sim_container.this",
+            "baseAddress": "module.web.sim_container.this",
+            "keyAttributes": {}
+          }
+        ],
+        "configDigest": "24949c236c34930ebfc96a5ace4344ba37698cdf47d6475f801bcc9fd05c1c2e",
+        "imageDigests": {
+          "db": "sha256:59ce2d7341e3715fe098320adc484b1eedce4e306b681d7eed534fd9066b76ab",
+          "api": "sha256:7060b062dac3977747a25c49a4595f74a62b45f517e5d82e666d393ac20b893d",
+          "web": "sha256:4846bc0303e4453e3c9a3d029eb854a01420bd702ee9bb3e7d9521c046bf3894"
+        },
+        "providerVersions": {},
+        "terraformVersion": null
+      },
+      "conformance": {
+        "missing": [],
+        "conforming": true,
+        "unexpected": [],
+        "incompatible": []
+      },
+      "policyResult": [
+        {
+          "ruleId": "X-CONFORMANCE",
+          "message": "Passed.",
+          "outcome": "pass",
+          "severity": "deny"
+        },
+        {
+          "ruleId": "X-DESTROY-OWNERSHIP",
+          "message": "Not applicable: the plan is not a destroy plan.",
+          "outcome": "pass",
+          "severity": "deny"
+        },
+        {
+          "ruleId": "X-INGRESS-CIDRS",
+          "message": "Not applicable: the target is not aws.",
+          "outcome": "pass",
+          "severity": "deny"
+        },
+        {
+          "ruleId": "X-LABELS-PRESENT",
+          "message": "Passed.",
+          "outcome": "pass",
+          "severity": "deny"
+        },
+        {
+          "ruleId": "X-NO-DATA-OR-FOREIGN-PROVIDERS",
+          "message": "Passed.",
+          "outcome": "pass",
+          "severity": "deny"
+        },
+        {
+          "ruleId": "X-NO-UNEXPECTED-DELETE",
+          "message": "Passed.",
+          "outcome": "pass",
+          "severity": "deny"
+        },
+        {
+          "ruleId": "X-REGION",
+          "message": "Not applicable: the target is not aws.",
+          "outcome": "pass",
+          "severity": "deny"
+        },
+        {
+          "ruleId": "X-RESOURCE-TYPES",
+          "message": "Passed.",
+          "outcome": "pass",
+          "severity": "deny"
+        }
+      ],
+      "imageDigests": {
+        "db": "sha256:59ce2d7341e3715fe098320adc484b1eedce4e306b681d7eed534fd9066b76ab",
+        "api": "sha256:7060b062dac3977747a25c49a4595f74a62b45f517e5d82e666d393ac20b893d",
+        "web": "sha256:4846bc0303e4453e3c9a3d029eb854a01420bd702ee9bb3e7d9521c046bf3894"
+      },
+      "createdAt": "2026-12-20T07:29:06.383Z",
+      "expiresAt": "2026-12-21T07:29:06.366Z"
+    },
+    "activeApproval": null,
+    "createdBy": {
+      "kind": "user",
+      "id": "01a28fa6-61e0-7263-b97f-772c02dc0134",
+      "displayName": "Carol"
+    },
+    "updatedAt": "2026-12-20T07:29:06.390Z"
+  },
+  "environment": {
+    "id": "01a2925a-acda-7410-b692-d63599bdec66",
+    "projectId": "01a28fa6-64f7-716c-b80f-713fdac72189",
+    "name": "cf059-915144",
+    "status": "pending",
+    "statusLabel": "Not deployed",
+    "target": {
+      "id": "01a28fa6-61ea-71ff-8284-d87db10947c3",
+      "name": "sim",
+      "kind": "simulated"
+    },
+    "spec": {
+      "id": "01a28fa7-30f3-77cc-b5e5-a9d1dc330480",
+      "name": "gate-spec-2f0fb9"
+    },
+    "ref": {
+      "type": "branch",
+      "name": "main",
+      "pullRequestNumber": null
+    },
+    "currentCommitSha": null,
+    "latestCommitSha": null,
+    "updateAvailable": false,
+    "ttlHours": 24,
+    "expiresAt": "2026-12-21T07:29:05.758Z",
+    "extensionCount": 0,
+    "endpoints": [],
+    "activeOperationId": null,
+    "openPlanId": null,
+    "lastAppliedPlanId": null,
+    "deleteRequestedAt": null,
+    "deleteReason": null,
+    "needsInterventionReason": null,
+    "cost": null,
+    "version": 1,
+    "createdBy": {
+      "kind": "user",
+      "id": "01a28fa6-61e0-7263-b97f-772c02dc0134",
+      "displayName": "Carol"
+    },
+    "createdAt": "2026-12-20T07:29:05.759Z",
+    "updatedAt": "2026-12-20T07:29:05.759Z",
+    "deletedAt": null
+  },
+  "approveByCreator": {
+    "status": 201,
+    "body": {
+      "approval": {
+        "id": "01a2925a-b31a-7521-89cd-3a2d2e0af025",
+        "planId": "01a2925a-acf7-7683-a163-1e3f6400fc1c",
+        "executionPlanId": "01a2925a-af3e-72c8-bb7a-484d166a1b10",
+        "status": "active",
+        "approver": {
+          "kind": "user",
+          "id": "01a28fa6-61e0-7263-b97f-772c02dc0134",
+          "displayName": "Carol"
+        },
+        "costCeilingUsdPerHour": "0",
+        "bindingDigest": "712bab72ca0ada41c7e301989b56697fa9c77698f78c56148ad486af02d12414",
+        "expiresAt": "2026-12-20T08:29:07.336Z",
+        "consumedAt": null,
+        "invalidatedReason": null,
+        "createdAt": "2026-12-20T07:29:07.354Z"
+      },
+      "operation": {
+        "id": "01a2925a-b32e-741b-b980-56c7e3d25c53",
+        "type": "apply",
+        "status": "queued",
+        "phase": null,
+        "environmentId": "01a2925a-acda-7410-b692-d63599bdec66",
+        "projectId": "01a28fa6-64f7-716c-b80f-713fdac72189",
+        "planId": "01a2925a-acf7-7683-a163-1e3f6400fc1c",
+        "analysisId": null,
+        "attemptCount": 0,
+        "maxAttempts": 3,
+        "nextAttemptAt": null,
+        "cancelRequestedAt": null,
+        "failure": null,
+        "result": null,
+        "requestedBy": {
+          "kind": "user",
+          "id": "01a28fa6-61e0-7263-b97f-772c02dc0134",
+          "displayName": "Carol"
+        },
+        "reason": null,
+        "createdAt": "2026-12-20T07:29:07.374Z",
+        "startedAt": null,
+        "finishedAt": null
+      }
+    }
+  },
+  "wrongDigest": {
+    "error": {
+      "code": "PLAN_NOT_READY",
+      "message": "The plan is not ready for this action.",
+      "requestId": "01a2925a-b947-71b9-aa88-1a835c23a026"
+    }
+  },
+  "apply": {
+    "operation": {
+      "id": "01a2925a-c01f-7465-8ab8-36cc04ad8299",
+      "type": "apply",
+      "status": "queued",
+      "phase": null,
+      "environmentId": "01a2925a-b96e-7788-aaf6-2b0827869740",
+      "projectId": "01a28fa6-64f7-716c-b80f-713fdac72189",
+      "planId": "01a2925a-b998-74f3-901f-ad67704d5600",
+      "analysisId": null,
+      "attemptCount": 0,
+      "maxAttempts": 3,
+      "nextAttemptAt": null,
+      "cancelRequestedAt": null,
+      "failure": null,
+      "result": null,
+      "requestedBy": {
+        "kind": "user",
+        "id": "01a28fa6-61e0-7263-b97f-772c02dc0134",
+        "displayName": "Carol"
+      },
+      "reason": null,
+      "createdAt": "2026-12-20T07:29:10.687Z",
+      "startedAt": null,
+      "finishedAt": null
+    }
+  },
+  "rejected": {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "POLICY_DENIED",
+        "message": "The plan violates the organization policy.",
+        "requestId": "01a2925a-c05e-7337-886d-508d7c64c4ce",
+        "details": [
+          {
+            "code": "plan.rejected",
+            "message": "The plan was rejected and stored for review.",
+            "meta": {
+              "planId": "01a2925a-c082-7169-b0b4-3b7384001783"
+            }
+          },
+          {
+            "path": "/spec/components/0/image",
+            "code": "P-IMAGE-ALLOWLIST",
+            "message": "Image nginx:1.27 is not in the organization allowlist."
+          }
+        ]
+      }
+    }
+  },
+  "rejectedPlan": {
+    "id": "01a2925a-c082-7169-b0b4-3b7384001783",
+    "status": "rejected",
+    "statusReason": "POLICY_DENIED",
+    "action": "create",
+    "commitSha": "1fb377d280dec0f1e5c20fb789c12a64e1706913",
+    "planningProfile": "minimal-cost",
+    "planDigest": null,
+    "cost": {
+      "hourlyUsd": "0",
+      "status": "exact"
+    },
+    "createdAt": "2026-12-20T07:29:10.786Z",
+    "environmentId": "01a2925a-c03a-74fc-9dcf-fe67002f79ca",
+    "specRevisionId": "01a28ffe-b47d-7243-820e-94f261d828a6",
+    "versions": {
+      "compiler": "1.0.0",
+      "catalog": "2026.12.1",
+      "policy": "1.0.0+org.1",
+      "pricing": "local.2026-12-09"
+    },
+    "document": {
+      "documentVersion": 1,
+      "status": "infeasible",
+      "graph": {
+        "edges": [],
+        "nodes": [
+          {
+            "id": "web",
+            "port": 3000,
+            "size": "xs",
+            "type": "container-service",
+            "label": "web",
+            "expose": "internal"
+          }
+        ]
+      },
+      "order": ["web"],
+      "inputs": {
+        "action": "create",
+        "region": null,
+        "targetId": "01a28fa6-61ea-71ff-8284-d87db10947c3",
+        "ttlHours": 8,
+        "commitSha": "1fb377d280dec0f1e5c20fb789c12a64e1706913",
+        "specDigest": "6b9d6b053ee8ed3d40d8b1052b5283097ab1055ff3ee8be12b45ce81a2fe556b",
+        "targetKind": "simulated",
+        "environmentId": "01a2925a-c03a-74fc-9dcf-fe67002f79ca",
+        "organizationId": "01a28fa6-61ca-7284-ba5f-3acb538c3d9d",
+        "environmentName": "cf059-915144-bad",
+        "requestedProfile": "minimal-cost",
+        "targetConfigVersion": 1
+      },
+      "issues": [],
+      "selected": {
+        "ir": {
+          "labels": {
+            "cloudforge.env": "01a2925a-c03a-74fc-9dcf-fe67002f79ca",
+            "cloudforge.org": "01a28fa6-61ca-7284-ba5f-3acb538c3d9d",
+            "cloudforge.catalog": "2026.12.1",
+            "cloudforge.managed": "true"
+          },
+          "naming": {
+            "prefix": "cf-cf059-915144-bad-1be9e2",
+            "envShort": "1be9e2"
+          },
+          "target": {
+            "kind": "simulated",
+            "name": "sim",
+            "region": null
+          },
+          "resources": [
+            {
+              "type": "sim_network",
+              "address": "module.env.sim_network.this",
+              "moduleId": "sim-network",
+              "component": null,
+              "moduleVersion": "1.0.0",
+              "expectedAction": "create",
+              "moduleInstance": "env",
+              "replaceAllowed": false
+            },
+            {
+              "type": "sim_container",
+              "address": "module.web.sim_container.this",
+              "moduleId": "sim-container-service",
+              "component": "web",
+              "moduleVersion": "1.0.0",
+              "expectedAction": "create",
+              "moduleInstance": "web",
+              "replaceAllowed": true
+            }
+          ],
+          "moduleInstances": [
+            {
+              "inputs": {},
+              "instance": "env",
+              "moduleId": "sim-network",
+              "component": null,
+              "moduleVersion": "1.0.0"
+            },
+            {
+              "inputs": {},
+              "instance": "web",
+              "moduleId": "sim-container-service",
+              "component": "web",
+              "dependsOn": [],
+              "moduleVersion": "1.0.0"
+            }
+          ],
+          "secretsToMaterialize": []
+        },
+        "aws": null,
+        "cost": {
+          "status": "exact",
+          "totalUsd": "0",
+          "hourlyUsd": "0",
+          "lineItems": [],
+          "oneTimeUsd": "0",
+          "assumptions": ["Local targets incur no cloud charges."],
+          "pricingVersion": "local.2026-12-09"
+        },
+        "policy": [
+          {
+            "ruleId": "P-COST-HOURLY-MAX",
+            "message": "Passed.",
+            "outcome": "pass",
+            "severity": "deny"
+          },
+          {
+            "ruleId": "P-COST-KNOWN",
+            "message": "Passed.",
+            "outcome": "pass",
+            "severity": "warn"
+          },
+          {
+            "ruleId": "P-COST-PROVISIONAL",
+            "message": "Not applicable: target is not aws.",
+            "outcome": "pass",
+            "severity": "warn"
+          },
+          {
+            "ruleId": "P-COST-TOTAL-MAX",
+            "message": "Passed.",
+            "outcome": "pass",
+            "severity": "deny"
+          },
+          {
+            "ruleId": "P-DB-NOT-PUBLIC",
+            "message": "Passed.",
+            "outcome": "pass",
+            "severity": "deny"
+          },
+          {
+            "path": "/spec/components/0/image",
+            "ruleId": "P-IMAGE-ALLOWLIST",
+            "message": "Image nginx:1.27 is not in the organization allowlist.",
+            "outcome": "deny",
+            "severity": "deny"
+          },
+          {
+            "ruleId": "P-PUBLIC-EXPOSURE",
+            "message": "Passed.",
+            "outcome": "pass",
+            "severity": "warn"
+          },
+          {
+            "ruleId": "P-PUBLIC-INGRESS",
+            "message": "Not applicable: target is not aws.",
+            "outcome": "pass",
+            "severity": "deny"
+          },
+          {
+            "ruleId": "P-REGION-ALLOWED",
+            "message": "Not applicable: target is not aws.",
+            "outcome": "pass",
+            "severity": "deny"
+          },
+          {
+            "ruleId": "P-SECRET-LITERAL",
+            "message": "Passed.",
+            "outcome": "pass",
+            "severity": "warn"
+          },
+          {
+            "ruleId": "P-SIZE-MAX",
+            "message": "Passed.",
+            "outcome": "pass",
+            "severity": "deny"
+          },
+          {
+            "ruleId": "P-SPOT-INTERRUPTION",
+            "message": "Not applicable: target is not aws.",
+            "outcome": "pass",
+            "severity": "warn"
+          },
+          {
+            "ruleId": "P-TARGET-KIND-ALLOWED",
+            "message": "Passed.",
+            "outcome": "pass",
+            "severity": "deny"
+          },
+          {
+            "ruleId": "P-TRUSTED-BUILD",
+            "message": "Not applicable: no component has a build.",
+            "outcome": "pass",
+            "severity": "deny"
+          },
+          {
+            "ruleId": "P-TTL-MAX",
+            "message": "Passed.",
+            "outcome": "pass",
+            "severity": "deny"
+          }
+        ],
+        "scores": {
+          "parity": null,
+          "isolation": 100,
+          "costPerHourUsd": "0",
+          "estimatedReadySeconds": 2
+        },
+        "profile": "minimal-cost",
+        "feasible": false,
+        "resolvedSizes": {
+          "web": "xs"
+        },
+        "infeasibleReasons": ["P-IMAGE-ALLOWLIST"]
+      },
+      "alternatives": [
+        {
+          "ir": {
+            "labels": {
+              "cloudforge.env": "01a2925a-c03a-74fc-9dcf-fe67002f79ca",
+              "cloudforge.org": "01a28fa6-61ca-7284-ba5f-3acb538c3d9d",
+              "cloudforge.catalog": "2026.12.1",
+              "cloudforge.managed": "true"
+            },
+            "naming": {
+              "prefix": "cf-cf059-915144-bad-1be9e2",
+              "envShort": "1be9e2"
+            },
+            "target": {
+              "kind": "simulated",
+              "name": "sim",
+              "region": null
+            },
+            "resources": [
+              {
+                "type": "sim_network",
+                "address": "module.env.sim_network.this",
+                "moduleId": "sim-network",
+                "component": null,
+                "moduleVersion": "1.0.0",
+                "expectedAction": "create",
+                "moduleInstance": "env",
+                "replaceAllowed": false
+              },
+              {
+                "type": "sim_container",
+                "address": "module.web.sim_container.this",
+                "moduleId": "sim-container-service",
+                "component": "web",
+                "moduleVersion": "1.0.0",
+                "expectedAction": "create",
+                "moduleInstance": "web",
+                "replaceAllowed": true
+              }
+            ],
+            "moduleInstances": [
+              {
+                "inputs": {},
+                "instance": "env",
+                "moduleId": "sim-network",
+                "component": null,
+                "moduleVersion": "1.0.0"
+              },
+              {
+                "inputs": {},
+                "instance": "web",
+                "moduleId": "sim-container-service",
+                "component": "web",
+                "dependsOn": [],
+                "moduleVersion": "1.0.0"
+              }
+            ],
+            "secretsToMaterialize": []
+          },
+          "aws": null,
+          "cost": {
+            "status": "exact",
+            "totalUsd": "0",
+            "hourlyUsd": "0",
+            "lineItems": [],
+            "oneTimeUsd": "0",
+            "assumptions": ["Local targets incur no cloud charges."],
+            "pricingVersion": "local.2026-12-09"
+          },
+          "policy": [
+            {
+              "ruleId": "P-COST-HOURLY-MAX",
+              "message": "Passed.",
+              "outcome": "pass",
+              "severity": "deny"
+            },
+            {
+              "ruleId": "P-COST-KNOWN",
+              "message": "Passed.",
+              "outcome": "pass",
+              "severity": "warn"
+            },
+            {
+              "ruleId": "P-COST-PROVISIONAL",
+              "message": "Not applicable: target is not aws.",
+              "outcome": "pass",
+              "severity": "warn"
+            },
+            {
+              "ruleId": "P-COST-TOTAL-MAX",
+              "message": "Passed.",
+              "outcome": "pass",
+              "severity": "deny"
+            },
+            {
+              "ruleId": "P-DB-NOT-PUBLIC",
+              "message": "Passed.",
+              "outcome": "pass",
+              "severity": "deny"
+            },
+            {
+              "path": "/spec/components/0/image",
+              "ruleId": "P-IMAGE-ALLOWLIST",
+              "message": "Image nginx:1.27 is not in the organization allowlist.",
+              "outcome": "deny",
+              "severity": "deny"
+            },
+            {
+              "ruleId": "P-PUBLIC-EXPOSURE",
+              "message": "Passed.",
+              "outcome": "pass",
+              "severity": "warn"
+            },
+            {
+              "ruleId": "P-PUBLIC-INGRESS",
+              "message": "Not applicable: target is not aws.",
+              "outcome": "pass",
+              "severity": "deny"
+            },
+            {
+              "ruleId": "P-REGION-ALLOWED",
+              "message": "Not applicable: target is not aws.",
+              "outcome": "pass",
+              "severity": "deny"
+            },
+            {
+              "ruleId": "P-SECRET-LITERAL",
+              "message": "Passed.",
+              "outcome": "pass",
+              "severity": "warn"
+            },
+            {
+              "ruleId": "P-SIZE-MAX",
+              "message": "Passed.",
+              "outcome": "pass",
+              "severity": "deny"
+            },
+            {
+              "ruleId": "P-SPOT-INTERRUPTION",
+              "message": "Not applicable: target is not aws.",
+              "outcome": "pass",
+              "severity": "warn"
+            },
+            {
+              "ruleId": "P-TARGET-KIND-ALLOWED",
+              "message": "Passed.",
+              "outcome": "pass",
+              "severity": "deny"
+            },
+            {
+              "ruleId": "P-TRUSTED-BUILD",
+              "message": "Not applicable: no component has a build.",
+              "outcome": "pass",
+              "severity": "deny"
+            },
+            {
+              "ruleId": "P-TTL-MAX",
+              "message": "Passed.",
+              "outcome": "pass",
+              "severity": "deny"
+            }
+          ],
+          "scores": {
+            "parity": null,
+            "isolation": 100,
+            "costPerHourUsd": "0",
+            "estimatedReadySeconds": 2
+          },
+          "profile": "balanced",
+          "feasible": false,
+          "resolvedSizes": {
+            "web": "s"
+          },
+          "infeasibleReasons": ["P-IMAGE-ALLOWLIST"]
+        }
+      ],
+      "explanations": [
+        {
+          "code": "cost.local",
+          "text": "Local targets incur no cloud charges.",
+          "subject": "environment"
+        },
+        {
+          "code": "isolation.network",
+          "text": "All components run in the simulated environment cf-cf059-915144-bad-1be9e2; no real ports are opened.",
+          "subject": "environment"
+        },
+        {
+          "code": "order",
+          "text": "Deploy order: web (dependencies first).",
+          "subject": "environment"
+        },
+        {
+          "code": "size.auto",
+          "text": "web: size auto → xs (profile minimal-cost).",
+          "subject": "web"
+        }
+      ],
+      "policyVersion": "1.0.0+org.1",
+      "catalogVersion": "2026.12.1",
+      "pricingVersion": "local.2026-12-09",
+      "compilerVersion": "1.0.0"
+    },
+    "executionPlan": null,
+    "activeApproval": null,
+    "createdBy": {
+      "kind": "user",
+      "id": "01a28fa6-61e0-7263-b97f-772c02dc0134",
+      "displayName": "Carol"
+    },
+    "updatedAt": "2026-12-20T07:29:10.786Z"
+  }
+}

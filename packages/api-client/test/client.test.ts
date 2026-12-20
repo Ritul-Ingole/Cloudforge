@@ -592,6 +592,27 @@ describe('createApiClient operations', () => {
     expect(url.searchParams.has('cursor')).toBe(false);
   });
 
+  it('applyPlan posts the approval id with an idempotency key and parses the 202 body', async () => {
+    const applying = {
+      ...operation,
+      type: 'apply',
+      status: 'queued',
+      phase: null,
+      planId: '0193f6a2-7c1e-7b11-9d7e-2f4f0c1a9e30',
+    };
+    const { f, client } = make({ operation: applying }, 202);
+    const approvalId = '0193f6a2-7c1e-7b11-9d7e-2f4f0c1a9e31';
+    const result = await client.applyPlan(ORG, applying.planId, { approvalId });
+    expect(result.operation.type).toBe('apply');
+    expect(new URL(f.calls[0]?.url ?? '').pathname).toBe(`/v1/orgs/${ORG}/plans/${applying.planId}/apply`);
+    expect(f.calls[0]?.init.method).toBe('POST');
+    expect(JSON.parse(f.calls[0]?.init.body as string)).toEqual({ approvalId });
+    expect(headersOf(f.calls[0]).get('idempotency-key')).toBeTruthy();
+    expect(headersOf(f.calls[0]).get('x-csrf-token')).toBe('tok');
+    const bad = make({ operation: applying, extra: 1 }, 202);
+    await expect(bad.client.applyPlan(ORG, applying.planId, { approvalId })).rejects.toBeInstanceOf(ApiError);
+  });
+
   it('rejects an operation that does not match the DTO', async () => {
     const { client } = make({ ...operation, extra: true });
     await expect(client.getOperation(ORG, OPERATION)).rejects.toBeInstanceOf(ApiError);

@@ -150,6 +150,10 @@ export type OperationListQuery = PageParams & {
   status?: OperationStatus[] | undefined;
 };
 
+/** `202` body of `applyPlan` (API section 9). */
+const ApplyPlanResponseSchema = z.strictObject({ operation: OperationDtoSchema });
+export type ApplyPlanResponse = z.infer<typeof ApplyPlanResponseSchema>;
+
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 function pageQuery(page: PageParams): Record<string, string | undefined> {
@@ -597,6 +601,11 @@ export function createApiClient(o: ApiClientOptions) {
       typed(PlanDtoSchema, 'POST', `${org(orgId)}/plans/${part(planId)}/cancel`),
     approvePlan: (orgId: string, planId: string, body: ApprovePlanRequest): Promise<ApprovePlanResponse> =>
       typed(ApprovePlanResponseSchema, 'POST', `${org(orgId)}/plans/${part(planId)}/approvals`, {
+        body,
+        idempotent: true,
+      }),
+    applyPlan: (orgId: string, planId: string, body: { approvalId: string }): Promise<ApplyPlanResponse> =>
+      typed(ApplyPlanResponseSchema, 'POST', `${org(orgId)}/plans/${part(planId)}/apply`, {
         body,
         idempotent: true,
       }),
