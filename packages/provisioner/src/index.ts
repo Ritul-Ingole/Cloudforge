@@ -51,3 +51,16 @@ export {
   REQUIRED_TERRAFORM,
 } from './local-docker/generate.js';
 export type { ConfigFileName, GenerateInput } from './local-docker/generate.js';
+export { createLocalDockerBuildExecutor, buildDockerEnv } from './build/local-docker.js';
+export type { LocalDockerDeps } from './build/local-docker.js';
+export { BuildError, LOG_TAIL_LINES } from './build/types.js';
+export type {
+  BuildExecutor,
+  BuildRequest,
+  BuildResult,
+  ContainerBuildRequest,
+  PostgresBuildRequest,
+} from './build/types.js';
+export { imageLabels, checkLabels } from './build/labels.js';
+export { generatePostgresContext, PINNED_BASE, SEED_MAX_BYTES } from './build/postgres-image.js';
+export { OUTPUT_CAP_BYTES } from './build/docker-cli.js';
