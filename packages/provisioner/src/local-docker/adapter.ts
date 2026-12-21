@@ -35,7 +35,7 @@ import {
 } from '../types.js';
 import { checkLocalDockerAvailability } from './availability.js';
 import { GenerateError, generateEmptyConfig, generateTerraformConfig, serializeConfig } from './generate.js';
-import { dockerRun, discoverHost, assertDockerOk, listIds, observeEnvironment } from './observe.js';
+import { discoverHost, observeEnvironment, removeOwned, type Owner } from './observe.js';
 import { healthTargetsOf, runHealthChecks } from './health.js';
 import {
   copyLock,
@@ -53,6 +53,7 @@ import {
   savePlan,
   secretsDigest,
   secretsJsonOf,
+  trackedDockerIds,
   writeConfig,
   type Layout,
   type Sidecar,
@@ -268,7 +269,11 @@ export function createLocalDockerAdapter(s: Settings): ProvisionerAdapter {
     async destroy(input: DestroyInput, ctx: AdapterContext): Promise<void> {
       await requireAvailable();
       const layout = layoutOf(s.dataDir, ctx.organizationId, ctx.environmentId);
+      const owner: Owner = { organizationId: ctx.organizationId, environmentId: ctx.environmentId };
       if (!(await exists(layout.stateFile))) {
+        // No state records anything, so every object that carries this environment's labels is untracked.
+        await sweepOwned(s, owner, 'container', new Set(), NOT_IN_STATE, ctx);
+        await sweepOwned(s, owner, 'network', new Set(), NOT_IN_STATE, ctx);
         await removePlan(layout);
         return;
       }
@@ -292,8 +297,23 @@ export function createLocalDockerAdapter(s: Settings): ProvisionerAdapter {
         await copyWithMode(layout.planFile, join(work, 'tfplan'), 0o600);
         const env = tfEnv(s, layout, secretsJsonOf(destroy.secrets));
 
+        // A crash can leave a container that Terraform never recorded. It would keep its network in use and the
+        // destroy would time out, so containers that are not in the state go first (FR-ENV-03).
+        const before = await trackedDockerIds(layout);
+        if (before === null) {
+          throw new AdapterError(
+            'TF_DESTROY_FAILED',
+            'The Terraform state cannot be read, so containers it does not record cannot be told apart. Nothing was removed.',
+          );
+        }
+        await sweepOwned(s, owner, 'container', before, NOT_IN_STATE, ctx);
+
         await terraform(s, 'init', work, env, ctx);
         await terraform(s, 'apply-plan', work, env, ctx, 'destroy');
+
+        // A network the state no longer records and the destroy therefore did not remove.
+        const after = await trackedDockerIds(layout);
+        if (after !== null) await sweepOwned(s, owner, 'network', after, NOT_IN_STATE, ctx);
         if (await stateIsEmpty(layout)) await removeDir(layout.stateDir);
         else await restrictState(layout);
         await removePlan(layout);
@@ -322,24 +342,45 @@ export function createLocalDockerAdapter(s: Settings): ProvisionerAdapter {
 
     async removeLeftovers(input, ctx) {
       await requireAvailable();
-      const filters = [
-        `label=cloudforge.org=${input.organizationId}`,
-        `label=cloudforge.env=${input.environmentId}`,
-      ];
-      const containers = await listIds(s, 'container', filters, ctx.signal);
-      const networks = await listIds(s, 'network', filters, ctx.signal);
-      if (containers.length > 0) {
-        const rm = await dockerRun(s, ['rm', '-f', ...containers], ctx.signal, false);
-        assertDockerOk(rm, 'remove containers');
-      }
-      if (networks.length > 0) {
-        const rm = await dockerRun(s, ['network', 'rm', ...networks], ctx.signal, false);
-        assertDockerOk(rm, 'remove networks');
-      }
+      const owner: Owner = { organizationId: input.organizationId, environmentId: input.environmentId };
+      const containers = await sweepOwned(s, owner, 'container', new Set(), NO_DATABASE_ROW, ctx);
+      const networks = await sweepOwned(s, owner, 'network', new Set(), NO_DATABASE_ROW, ctx);
       await removeDir(layoutOf(s.dataDir, input.organizationId, input.environmentId).envRoot);
-      return { removed: containers.length + networks.length };
+      return { removed: containers + networks };
     },
   };
+}
+
+const NOT_IN_STATE = 'that the Terraform state does not record';
+const NO_DATABASE_ROW = 'of an environment that no database row owns';
+
+/**
+ * Removes this environment's objects of one kind that are not in `keep` (see `removeOwned`) and writes one
+ * operation-log line per outcome: a count and short ids, never label values. Returns the number removed.
+ */
+async function sweepOwned(
+  s: Settings,
+  owner: Owner,
+  kind: 'container' | 'network',
+  keep: ReadonlySet<string>,
+  why: string,
+  ctx: AdapterContext,
+): Promise<number> {
+  const result = await removeOwned(s, kind, owner, keep, ctx.signal);
+  const shortIds = (ids: string[]): string => ids.map((id) => id.slice(0, 12)).join(', ');
+  if (result.removed.length > 0) {
+    await ctx.log(
+      'info',
+      `Removed ${String(result.removed.length)} ${kind}(s) ${why}: ${shortIds(result.removed)}.`,
+    );
+  }
+  if (result.skipped.length > 0) {
+    await ctx.log(
+      'warn',
+      `Left ${String(result.skipped.length)} ${kind}(s) alone because their labels did not match this environment: ${shortIds(result.skipped)}.`,
+    );
+  }
+  return result.removed.length;
 }
 
 /** Runs one allowlisted Terraform command and maps a failure to an adapter error. */

@@ -170,6 +170,32 @@ export async function exists(path: string): Promise<boolean> {
 }
 
 /**
+ * The ids of the Docker containers and networks that the Terraform state records. An empty set when there is no
+ * state file. `null` when the file exists but cannot be read as a state: the caller must then remove nothing,
+ * because it cannot tell tracked objects from untracked ones. Only ids are read; no attribute value leaves this
+ * function.
+ */
+export async function trackedDockerIds(layout: Layout): Promise<Set<string> | null> {
+  if (!(await exists(layout.stateFile))) return new Set();
+  try {
+    const parsed = JSON.parse(await readFile(layout.stateFile, 'utf8')) as {
+      resources?: { type?: unknown; instances?: { attributes?: { id?: unknown } }[] }[];
+    };
+    const ids = new Set<string>();
+    for (const resource of parsed.resources ?? []) {
+      if (resource.type !== 'docker_container' && resource.type !== 'docker_network') continue;
+      for (const instance of resource.instances ?? []) {
+        const id = instance.attributes?.id;
+        if (typeof id === 'string' && id !== '') ids.add(id);
+      }
+    }
+    return ids;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Stores the saved plan and its sidecar. Each file is written to a temporary name and then renamed, so a
  * reader never sees half a file.
  */

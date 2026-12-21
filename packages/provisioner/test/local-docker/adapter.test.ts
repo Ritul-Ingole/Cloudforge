@@ -319,20 +319,35 @@ describe('local_docker adapter', () => {
 
   it('removes the containers and networks of one environment with its labels', async () => {
     const dataDir = tempDataDir();
+    const labels = (env: string): Record<string, string> => ({
+      'cloudforge.managed': 'true',
+      'cloudforge.org': ORG,
+      'cloudforge.env': env,
+    });
     const f = fakes({
       docker: {
-        ps: { stdout: `${'a'.repeat(64)}\n` },
-        network: { stdout: `${'b'.repeat(64)}\n` },
-        rm: {},
-        'network-rm': {},
+        objects: [
+          { kind: 'container', id: 'a'.repeat(64), name: 'mine', labels: labels(ENV) },
+          { kind: 'network', id: 'b'.repeat(64), name: 'mine-net', labels: labels(ENV) },
+          { kind: 'container', id: 'c'.repeat(64), name: 'other', labels: labels('other-env') },
+        ],
       },
     });
     const adapter = createLocalDockerAdapter(settingsFor(f, dataDir));
     const { ctx } = makeCtx(dataDir);
     const result = await adapter.removeLeftovers?.({ organizationId: ORG, environmentId: ENV }, ctx);
     expect(result?.removed).toBe(2);
-    const rm = f.docker.calls().find((c) => c.event === 'start' && c.args?.[0] === 'rm');
-    expect(rm?.args).toEqual(['rm', '-f', 'a'.repeat(64)]);
+    const starts = f.docker.calls().filter((c) => c.event === 'start');
+    const rm = starts.find((c) => c.args?.[0] === 'rm');
+    expect(rm?.args).toEqual(['rm', '-f', '-v', 'a'.repeat(64)]);
+    const networkRm = starts.find((c) => c.args?.[0] === 'network' && c.args[1] === 'rm');
+    expect(networkRm?.args).toEqual(['network', 'rm', 'b'.repeat(64)]);
+    const listing = starts.find((c) => c.args?.[0] === 'ps')?.args ?? [];
+    expect(listing.filter((_, i) => listing[i - 1] === '--filter')).toEqual([
+      'label=cloudforge.managed=true',
+      `label=cloudforge.org=${ORG}`,
+      `label=cloudforge.env=${ENV}`,
+    ]);
   });
 
   describe('availability', () => {

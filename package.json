@@ -21,6 +21,7 @@
     "build": "pnpm db:generate && pnpm -r --if-present run build",
     "dev": "node scripts/dev.mjs",
     "dev:web": "pnpm --filter @cloudforge/web dev",
+    "demo:local": "node scripts/demo-local.mjs",
     "dev:api": "tsx watch --inspect=9229 --env-file-if-exists=.env apps/api/src/main.ts",
     "dev:worker": "tsx watch --inspect=9230 --env-file-if-exists=.env apps/worker/src/main.ts",
     "db:generate": "pnpm --filter @cloudforge/db exec prisma generate",
