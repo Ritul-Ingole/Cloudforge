@@ -3,6 +3,7 @@ import type { ApiDeps } from '../../deps.js';
 import { route } from '../../http/route.js';
 import type { RouteDef } from '../../http/route.js';
 import { githubWebhookHandler } from './handlers.js';
+import { GithubWebhookAcceptedSchema, GithubWebhookSeenSchema } from '@cloudforge/contracts';
 
 /**
  * `POST /v1/webhooks/github`: public (GitHub authenticates with the HMAC signature, not a session),
@@ -19,6 +20,10 @@ export function githubWebhookRoutes(
     route({
       method: 'post',
       path: '/v1/webhooks/github',
+      operationId: 'receiveGithubWebhook',
+      summary: 'Receive github webhook',
+      responses: { 202: GithubWebhookAcceptedSchema, 200: GithubWebhookSeenSchema },
+      errors: [401, 413],
       permission: 'public',
       handler: (req, res) => handle(req, res),
     }),

@@ -10,6 +10,7 @@ import {
 import { COST_STATUSES, DELETE_REASONS, ENVIRONMENT_STATUSES, TARGET_KINDS } from '../enums.js';
 import { EventEnvelopeSchema } from '../events.js';
 import { PageQuerySchema } from '../pagination.js';
+import { OperationDtoSchema } from './plans.js';
 
 /** @see docs/specs/API.md#8-environments */
 export const EnvironmentRefSchema = z.strictObject({
@@ -103,3 +104,21 @@ export const EnvironmentEventsDtoSchema = z.strictObject({
   nextAfterSeq: z.number().int().nullable(),
 });
 export type EnvironmentEventsDto = z.infer<typeof EnvironmentEventsDtoSchema>;
+
+/** `DELETE /environments/{envId}` answers 202. `operation` is null when no work was needed. */
+export const DeleteEnvironmentResponseSchema = z.strictObject({
+  environment: EnvironmentDtoSchema,
+  operation: OperationDtoSchema.nullable(),
+});
+export type DeleteEnvironmentResponse = z.infer<typeof DeleteEnvironmentResponseSchema>;
+
+/** `POST /environments/{envId}/force-destroy` answers 202 with the destroy operation. */
+export const ForceDestroyEnvironmentResponseSchema = z.strictObject({
+  environment: EnvironmentDtoSchema,
+  operation: OperationDtoSchema,
+});
+export type ForceDestroyEnvironmentResponse = z.infer<typeof ForceDestroyEnvironmentResponseSchema>;
+
+/** `POST /environments/{envId}/reconcile` answers 202 with the reconcile operation. */
+export const ReconcileEnvironmentResponseSchema = z.strictObject({ operation: OperationDtoSchema });
+export type ReconcileEnvironmentResponse = z.infer<typeof ReconcileEnvironmentResponseSchema>;

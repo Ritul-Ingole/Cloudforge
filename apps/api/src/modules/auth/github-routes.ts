@@ -64,6 +64,10 @@ export function githubRoutes(
     route({
       method: 'get',
       path: '/v1/auth/github/start',
+      operationId: 'startGithubLogin',
+      summary: 'Start github login',
+      responses: { 302: null },
+      errors: [503],
       permission: 'public',
       rateLimit: 'auth',
       query: StartQuery,
@@ -86,6 +90,10 @@ export function githubRoutes(
     route({
       method: 'get',
       path: '/v1/auth/github/callback',
+      operationId: 'completeGithubLogin',
+      summary: 'Complete github login',
+      responses: { 302: null },
+      errors: [302],
       permission: 'public',
       rateLimit: 'auth',
       query: CallbackQuery,

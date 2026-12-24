@@ -6,6 +6,7 @@ import type { ApiDeps } from '../../deps.js';
 import { respond } from '../../http/respond.js';
 import { route } from '../../http/route.js';
 import type { RouteDef } from '../../http/route.js';
+import { HealthDtoSchema, MetaDtoSchema, ReadinessDtoSchema } from '@cloudforge/contracts';
 
 // Replaced by esbuild `define` in the production bundle (scripts/build.mjs); undefined under tsx.
 declare const __CF_BUILD_COMMIT__: string | undefined;
@@ -46,6 +47,9 @@ export function metaRoutes(deps: ApiDeps): RouteDef<unknown, unknown>[] {
     route({
       method: 'get',
       path: '/healthz',
+      operationId: 'getHealth',
+      summary: 'Get health',
+      responses: { 200: HealthDtoSchema },
       permission: 'public',
       handler: (_req, res) => {
         respond(res, 200, { status: 'ok' });
@@ -55,6 +59,9 @@ export function metaRoutes(deps: ApiDeps): RouteDef<unknown, unknown>[] {
     route({
       method: 'get',
       path: '/readyz',
+      operationId: 'getReadiness',
+      summary: 'Get readiness',
+      responses: { 200: ReadinessDtoSchema },
       permission: 'public',
       handler: async (_req, res) => {
         const checks = { db: await checkDb(deps), queue: await deps.readiness.queue() };
@@ -73,6 +80,9 @@ export function metaRoutes(deps: ApiDeps): RouteDef<unknown, unknown>[] {
     route({
       method: 'get',
       path: '/v1/meta',
+      operationId: 'getMeta',
+      summary: 'Get meta',
+      responses: { 200: MetaDtoSchema },
       permission: 'public',
       handler: (_req, res) => {
         respond(res, 200, {

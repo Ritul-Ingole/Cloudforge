@@ -13,6 +13,12 @@ import { validate } from './validate.js';
 export type TypedRequest<B, Q> = Omit<Request, 'body' | 'query'> & { body: B; query: Q; ctx: RequestContext };
 
 /**
+ * What a route answers for one status. A Zod schema is a JSON body, `null` is no body (204, redirects) and `stream` is
+ * a server-sent event stream.
+ */
+export type ResponseSpec = z.ZodType | null | { stream: 'text/event-stream' };
+
+/**
  * A `/v1` route. Every route declares the permission it needs (`public` and `authenticated` are the
  * only non-permission values). `handler` uses method syntax so routes with different body and query
  * types fit in one `RouteDef[]`.
@@ -30,6 +36,16 @@ export type RouteDef<B, Q> = {
    * `[shown-once]` in the stored copy only, so a replay never reveals them.
    */
   shownOnce?: readonly string[];
+  /**
+   * OpenAPI facts (API.md operation tables). All optional in the type: the document generator throws for a route that
+   * has no `operationId`, so a route that is not documented yet cannot reach the document by mistake.
+   */
+  operationId?: string;
+  summary?: string;
+  /** Success responses by status. A redirect is a `302` with `null`. */
+  responses?: Readonly<Record<number, ResponseSpec>>;
+  /** Error statuses the operation can return beyond those every route has (400, 401, 403, 404, 429, 500). */
+  errors?: readonly number[];
   /** Marker for the rate limiter (CF-021); not enforced yet. */
   rateLimit?: 'auth';
   handler(req: TypedRequest<B, Q>, res: Response): Promise<void>;

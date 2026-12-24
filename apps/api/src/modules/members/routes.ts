@@ -1,9 +1,10 @@
 import type { MemberService } from '@cloudforge/application';
-import { UpdateMemberRoleRequestSchema } from '@cloudforge/contracts';
+import { MemberDtoSchema, UpdateMemberRoleRequestSchema } from '@cloudforge/contracts';
 import { route } from '../../http/route.js';
 import type { RouteDef } from '../../http/route.js';
 import type { Authorizer } from '../../middleware/authorize.js';
 import { listMembers, removeMember, updateMemberRole } from './handlers.js';
+import { z } from 'zod';
 
 /**
  * Member endpoints. `DELETE` declares `org.read` because any member may leave; removing someone else
@@ -16,12 +17,19 @@ export function memberRoutes(members: MemberService, authz: Authorizer): RouteDe
     route({
       method: 'get',
       path: '/v1/orgs/:orgId/members',
+      operationId: 'listMembers',
+      summary: 'List members',
+      responses: { 200: z.array(MemberDtoSchema) },
       permission: 'members.read',
       handler: listMembers(members),
     }),
     route({
       method: 'patch',
       path: '/v1/orgs/:orgId/members/:userId',
+      operationId: 'updateMemberRole',
+      summary: 'Update member role',
+      responses: { 200: MemberDtoSchema },
+      errors: [403, 409],
       permission: 'members.manage',
       body: UpdateMemberRoleRequestSchema,
       handler: updateMemberRole(members, authz),
@@ -29,6 +37,10 @@ export function memberRoutes(members: MemberService, authz: Authorizer): RouteDe
     route({
       method: 'delete',
       path: '/v1/orgs/:orgId/members/:userId',
+      operationId: 'removeMember',
+      summary: 'Remove member',
+      responses: { 204: null },
+      errors: [409],
       permission: 'org.read',
       handler: removeMember(members, authz),
     }),

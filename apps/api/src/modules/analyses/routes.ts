@@ -1,8 +1,12 @@
 import type { AnalysisService, ComponentOverridesService } from '@cloudforge/application';
 import {
+  AnalysisDtoSchema,
+  ComponentOverridesDtoSchema,
   CreateAnalysisRequestSchema,
+  CreateAnalysisResponseSchema,
   ListAnalysesQuerySchema,
   PutComponentOverridesRequestSchema,
+  pageSchema,
 } from '@cloudforge/contracts';
 import { route } from '../../http/route.js';
 import type { RouteDef } from '../../http/route.js';
@@ -25,6 +29,10 @@ export function analysisRoutes(
     route({
       method: 'post',
       path: '/v1/orgs/:orgId/projects/:projectId/analyses',
+      operationId: 'createAnalysis',
+      summary: 'Create analysis',
+      responses: { 202: CreateAnalysisResponseSchema },
+      errors: [422, 502],
       permission: 'analyses.create',
       idempotent: true,
       body: CreateAnalysisRequestSchema,
@@ -33,6 +41,9 @@ export function analysisRoutes(
     route({
       method: 'get',
       path: '/v1/orgs/:orgId/projects/:projectId/analyses',
+      operationId: 'listAnalyses',
+      summary: 'List analyses',
+      responses: { 200: pageSchema(AnalysisDtoSchema) },
       permission: 'projects.read',
       query: ListAnalysesQuerySchema,
       handler: listAnalyses(analyses, authz),
@@ -40,18 +51,28 @@ export function analysisRoutes(
     route({
       method: 'get',
       path: '/v1/orgs/:orgId/analyses/:analysisId',
+      operationId: 'getAnalysis',
+      summary: 'Get analysis',
+      responses: { 200: AnalysisDtoSchema },
       permission: 'projects.read',
       handler: getAnalysis(analyses, authz),
     }),
     route({
       method: 'get',
       path: '/v1/orgs/:orgId/projects/:projectId/component-overrides',
+      operationId: 'getComponentOverrides',
+      summary: 'Get component overrides',
+      responses: { 200: ComponentOverridesDtoSchema },
       permission: 'projects.read',
       handler: getComponentOverrides(overrides, authz),
     }),
     route({
       method: 'put',
       path: '/v1/orgs/:orgId/projects/:projectId/component-overrides',
+      operationId: 'putComponentOverrides',
+      summary: 'Put component overrides',
+      responses: { 200: ComponentOverridesDtoSchema },
+      errors: [409],
       permission: 'projects.write',
       body: PutComponentOverridesRequestSchema,
       handler: putComponentOverrides(overrides, authz),

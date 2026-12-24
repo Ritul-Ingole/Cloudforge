@@ -1,5 +1,9 @@
 import type { ApprovalService } from '@cloudforge/application';
-import { ApprovePlanRequestSchema } from '@cloudforge/contracts';
+import {
+  ApprovalDtoSchema,
+  ApprovePlanRequestSchema,
+  ApprovePlanResponseSchema,
+} from '@cloudforge/contracts';
 import { route } from '../../http/route.js';
 import type { RouteDef } from '../../http/route.js';
 import type { Authorizer } from '../../middleware/authorize.js';
@@ -11,6 +15,10 @@ export function approvalRoutes(approvals: ApprovalService, authz: Authorizer): R
     route({
       method: 'post',
       path: '/v1/orgs/:orgId/plans/:planId/approvals',
+      operationId: 'approvePlan',
+      summary: 'Approve plan',
+      responses: { 201: ApprovePlanResponseSchema },
+      errors: [403, 409, 422],
       permission: 'plans.approve_local',
       idempotent: true,
       body: ApprovePlanRequestSchema,
@@ -19,6 +27,10 @@ export function approvalRoutes(approvals: ApprovalService, authz: Authorizer): R
     route({
       method: 'delete',
       path: '/v1/orgs/:orgId/approvals/:approvalId',
+      operationId: 'revokeApproval',
+      summary: 'Revoke approval',
+      responses: { 200: ApprovalDtoSchema },
+      errors: [409],
       permission: 'authenticated',
       handler: revokeApproval(approvals, authz),
     }),

@@ -1,0 +1,459 @@
+{
+  "operations": [
+    {
+      "operationId": "acceptInvitation",
+      "method": "post",
+      "path": "/v1/invitations/accept"
+    },
+    {
+      "operationId": "applyPlan",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/plans/{planId}/apply"
+    },
+    {
+      "operationId": "approvePlan",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/plans/{planId}/approvals"
+    },
+    {
+      "operationId": "archiveProject",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/projects/{projectId}/archive"
+    },
+    {
+      "operationId": "archiveSpec",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/specs/{specId}/archive"
+    },
+    {
+      "operationId": "cancelOperation",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/operations/{operationId}/cancel"
+    },
+    {
+      "operationId": "cancelPlan",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/plans/{planId}/cancel"
+    },
+    {
+      "operationId": "completeGithubInstall",
+      "method": "get",
+      "path": "/v1/github/setup"
+    },
+    {
+      "operationId": "completeGithubLogin",
+      "method": "get",
+      "path": "/v1/auth/github/callback"
+    },
+    {
+      "operationId": "connectRepository",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/repositories"
+    },
+    {
+      "operationId": "createAnalysis",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/projects/{projectId}/analyses"
+    },
+    {
+      "operationId": "createApiKey",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/api-keys"
+    },
+    {
+      "operationId": "createArchitectProposal",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/ai/architect-proposals"
+    },
+    {
+      "operationId": "createDiagnosis",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/operations/{operationId}/diagnoses"
+    },
+    {
+      "operationId": "createEnvironment",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/environments"
+    },
+    {
+      "operationId": "createGithubInstallLink",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/github/install-links"
+    },
+    {
+      "operationId": "createInvitation",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/invitations"
+    },
+    {
+      "operationId": "createOrganization",
+      "method": "post",
+      "path": "/v1/orgs"
+    },
+    {
+      "operationId": "createPlan",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/environments/{envId}/plans"
+    },
+    {
+      "operationId": "createProject",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/projects"
+    },
+    {
+      "operationId": "createSpec",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/projects/{projectId}/specs"
+    },
+    {
+      "operationId": "createSpecRevision",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/specs/{specId}/revisions"
+    },
+    {
+      "operationId": "createTarget",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/targets"
+    },
+    {
+      "operationId": "deleteEnvironment",
+      "method": "delete",
+      "path": "/v1/orgs/{orgId}/environments/{envId}"
+    },
+    {
+      "operationId": "deleteSecret",
+      "method": "delete",
+      "path": "/v1/orgs/{orgId}/secrets/{name}"
+    },
+    {
+      "operationId": "devLogin",
+      "method": "post",
+      "path": "/v1/auth/dev-login"
+    },
+    {
+      "operationId": "disconnectRepository",
+      "method": "delete",
+      "path": "/v1/orgs/{orgId}/repositories/{repoId}"
+    },
+    {
+      "operationId": "extendEnvironment",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/environments/{envId}/extend"
+    },
+    {
+      "operationId": "forceDestroyEnvironment",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/environments/{envId}/force-destroy"
+    },
+    {
+      "operationId": "getAiUsage",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/ai/usage"
+    },
+    {
+      "operationId": "getAnalysis",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/analyses/{analysisId}"
+    },
+    {
+      "operationId": "getArchitectProposal",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/ai/architect-proposals/{proposalId}"
+    },
+    {
+      "operationId": "getComponentOverrides",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/projects/{projectId}/component-overrides"
+    },
+    {
+      "operationId": "getEnvironment",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/environments/{envId}"
+    },
+    {
+      "operationId": "getGithubAppInfo",
+      "method": "get",
+      "path": "/v1/github/app"
+    },
+    {
+      "operationId": "getHealth",
+      "method": "get",
+      "path": "/healthz"
+    },
+    {
+      "operationId": "getMeta",
+      "method": "get",
+      "path": "/v1/meta"
+    },
+    {
+      "operationId": "getOperation",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/operations/{operationId}"
+    },
+    {
+      "operationId": "getOperationLogs",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/operations/{operationId}/logs"
+    },
+    {
+      "operationId": "getOrgPolicy",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/policy"
+    },
+    {
+      "operationId": "getOrganization",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}"
+    },
+    {
+      "operationId": "getPlan",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/plans/{planId}"
+    },
+    {
+      "operationId": "getProject",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/projects/{projectId}"
+    },
+    {
+      "operationId": "getReadiness",
+      "method": "get",
+      "path": "/readyz"
+    },
+    {
+      "operationId": "getRepository",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/repositories/{repoId}"
+    },
+    {
+      "operationId": "getSession",
+      "method": "get",
+      "path": "/v1/session"
+    },
+    {
+      "operationId": "getSpec",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/specs/{specId}"
+    },
+    {
+      "operationId": "getSpecRevision",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/specs/{specId}/revisions/{revision}"
+    },
+    {
+      "operationId": "getTarget",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/targets/{targetId}"
+    },
+    {
+      "operationId": "listAnalyses",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/projects/{projectId}/analyses"
+    },
+    {
+      "operationId": "listApiKeys",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/api-keys"
+    },
+    {
+      "operationId": "listAuditEvents",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/audit-events"
+    },
+    {
+      "operationId": "listDiagnoses",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/operations/{operationId}/diagnoses"
+    },
+    {
+      "operationId": "listEnvironmentEvents",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/environments/{envId}/events"
+    },
+    {
+      "operationId": "listEnvironmentResources",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/environments/{envId}/resources"
+    },
+    {
+      "operationId": "listEnvironments",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/environments"
+    },
+    {
+      "operationId": "listFixtureRepositories",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/fixtures"
+    },
+    {
+      "operationId": "listGithubInstallations",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/github/installations"
+    },
+    {
+      "operationId": "listInstallationRepositories",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/github/installations/{installationRecordId}/repositories"
+    },
+    {
+      "operationId": "listInvitations",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/invitations"
+    },
+    {
+      "operationId": "listMembers",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/members"
+    },
+    {
+      "operationId": "listMyOrganizations",
+      "method": "get",
+      "path": "/v1/orgs"
+    },
+    {
+      "operationId": "listOperations",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/operations"
+    },
+    {
+      "operationId": "listPlans",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/environments/{envId}/plans"
+    },
+    {
+      "operationId": "listProjects",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/projects"
+    },
+    {
+      "operationId": "listRefs",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/repositories/{repoId}/refs"
+    },
+    {
+      "operationId": "listRepositories",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/repositories"
+    },
+    {
+      "operationId": "listSecrets",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/secrets"
+    },
+    {
+      "operationId": "listSpecRevisions",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/specs/{specId}/revisions"
+    },
+    {
+      "operationId": "listSpecs",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/projects/{projectId}/specs"
+    },
+    {
+      "operationId": "listTargets",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/targets"
+    },
+    {
+      "operationId": "logout",
+      "method": "post",
+      "path": "/v1/auth/logout"
+    },
+    {
+      "operationId": "preparePlan",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/plans/{planId}/prepare"
+    },
+    {
+      "operationId": "putComponentOverrides",
+      "method": "put",
+      "path": "/v1/orgs/{orgId}/projects/{projectId}/component-overrides"
+    },
+    {
+      "operationId": "putSecret",
+      "method": "put",
+      "path": "/v1/orgs/{orgId}/secrets/{name}"
+    },
+    {
+      "operationId": "receiveGithubWebhook",
+      "method": "post",
+      "path": "/v1/webhooks/github"
+    },
+    {
+      "operationId": "reconcileEnvironment",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/environments/{envId}/reconcile"
+    },
+    {
+      "operationId": "removeMember",
+      "method": "delete",
+      "path": "/v1/orgs/{orgId}/members/{userId}"
+    },
+    {
+      "operationId": "retryOperation",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/operations/{operationId}/retry"
+    },
+    {
+      "operationId": "revokeApiKey",
+      "method": "delete",
+      "path": "/v1/orgs/{orgId}/api-keys/{keyId}"
+    },
+    {
+      "operationId": "revokeApproval",
+      "method": "delete",
+      "path": "/v1/orgs/{orgId}/approvals/{approvalId}"
+    },
+    {
+      "operationId": "revokeInvitation",
+      "method": "delete",
+      "path": "/v1/orgs/{orgId}/invitations/{invitationId}"
+    },
+    {
+      "operationId": "startGithubLogin",
+      "method": "get",
+      "path": "/v1/auth/github/start"
+    },
+    {
+      "operationId": "streamEvents",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/stream"
+    },
+    {
+      "operationId": "updateMemberRole",
+      "method": "patch",
+      "path": "/v1/orgs/{orgId}/members/{userId}"
+    },
+    {
+      "operationId": "updateOrgPolicy",
+      "method": "put",
+      "path": "/v1/orgs/{orgId}/policy"
+    },
+    {
+      "operationId": "updateOrganization",
+      "method": "patch",
+      "path": "/v1/orgs/{orgId}"
+    },
+    {
+      "operationId": "updateProject",
+      "method": "patch",
+      "path": "/v1/orgs/{orgId}/projects/{projectId}"
+    },
+    {
+      "operationId": "updateRepository",
+      "method": "patch",
+      "path": "/v1/orgs/{orgId}/repositories/{repoId}"
+    },
+    {
+      "operationId": "updateTarget",
+      "method": "patch",
+      "path": "/v1/orgs/{orgId}/targets/{targetId}"
+    },
+    {
+      "operationId": "validateSpec",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/spec-validations"
+    }
+  ]
+}

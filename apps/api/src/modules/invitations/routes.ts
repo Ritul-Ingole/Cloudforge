@@ -1,9 +1,16 @@
 import type { InvitationService } from '@cloudforge/application';
-import { AcceptInvitationRequestSchema, CreateInvitationRequestSchema } from '@cloudforge/contracts';
+import {
+  AcceptInvitationRequestSchema,
+  CreateInvitationRequestSchema,
+  CreateInvitationResponseSchema,
+  InvitationDtoSchema,
+  OrganizationDtoSchema,
+} from '@cloudforge/contracts';
 import { route } from '../../http/route.js';
 import type { RouteDef } from '../../http/route.js';
 import type { Authorizer } from '../../middleware/authorize.js';
 import { acceptInvitation, createInvitation, listInvitations, revokeInvitation } from './handlers.js';
+import { z } from 'zod';
 
 /**
  * Invitation endpoints.
@@ -18,6 +25,10 @@ export function invitationRoutes(
     route({
       method: 'post',
       path: '/v1/orgs/:orgId/invitations',
+      operationId: 'createInvitation',
+      summary: 'Create invitation',
+      responses: { 201: CreateInvitationResponseSchema },
+      errors: [403],
       permission: 'invitations.manage',
       idempotent: true,
       shownOnce: ['token', 'acceptUrl'],
@@ -27,18 +38,29 @@ export function invitationRoutes(
     route({
       method: 'get',
       path: '/v1/orgs/:orgId/invitations',
+      operationId: 'listInvitations',
+      summary: 'List invitations',
+      responses: { 200: z.array(InvitationDtoSchema) },
       permission: 'invitations.manage',
       handler: listInvitations(invitations),
     }),
     route({
       method: 'delete',
       path: '/v1/orgs/:orgId/invitations/:invitationId',
+      operationId: 'revokeInvitation',
+      summary: 'Revoke invitation',
+      responses: { 204: null },
+      errors: [409],
       permission: 'invitations.manage',
       handler: revokeInvitation(invitations, authz),
     }),
     route({
       method: 'post',
       path: '/v1/invitations/accept',
+      operationId: 'acceptInvitation',
+      summary: 'Accept invitation',
+      responses: { 200: OrganizationDtoSchema },
+      errors: [409, 410, 422],
       permission: 'authenticated',
       rateLimit: 'auth',
       body: AcceptInvitationRequestSchema,

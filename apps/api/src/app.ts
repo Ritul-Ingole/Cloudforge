@@ -26,6 +26,7 @@ import {
   createSessionService,
   createUserService,
 } from '@cloudforge/application';
+import type { ApiKeyService, SessionService } from '@cloudforge/application';
 import { ANALYZER_VERSION } from '@cloudforge/repo-intel';
 import cors from 'cors';
 import express from 'express';
@@ -35,6 +36,7 @@ import { mountRoutes } from './http/route.js';
 import type { RouteDef } from './http/route.js';
 import { authenticate } from './middleware/authenticate.js';
 import { createAuthorizer } from './middleware/authorize.js';
+import type { Authorizer } from './middleware/authorize.js';
 import { csrf } from './middleware/csrf.js';
 import { idempotency } from './middleware/idempotency.js';
 import { createRateLimit } from './middleware/rate-limit.js';
@@ -93,41 +95,28 @@ const CORS_EXPOSED_HEADERS = [
   'RateLimit-Policy',
 ];
 
+/** What the route builder shares with the middleware that runs before it. */
+export type RouteParts = {
+  sessions: SessionService;
+  apiKeys: ApiKeyService;
+  authorizer: Authorizer;
+};
+
+/** The three services that `authenticate`, `csrf` and the routes share. */
+export function createRouteParts(deps: ApiDeps): RouteParts {
+  return {
+    sessions: createSessionService({ ...deps, sessionSecret: deps.config.secrets.sessionSecret }),
+    apiKeys: createApiKeyService({ ...deps, apiKeyPepper: deps.config.secrets.apiKeyPepper }),
+    authorizer: createAuthorizer(deps),
+  };
+}
+
 /**
- * Builds the Express app. Pure factory used by `main.ts` and tests. Middleware order follows
- * AUTH_AND_TENANCY section 1; `csrf` (CF-018) and `rateLimit` (CF-021) slot in after `authenticate`.
- * `extraRoutes` lets tests mount routes before the not-found and error handlers.
- *
- * @see docs/specs/AUTH_AND_TENANCY.md#1-request-context
+ * Every `/v1` route definition, in mount order. `buildApp` mounts them and the OpenAPI generator reads them; neither
+ * a request nor a handler runs here, so the services only need to exist.
  */
-export function buildApp(
-  deps: ApiDeps,
-  opts: { extraRoutes?: RouteDef<unknown, unknown>[] } = {},
-): express.Express {
-  const app = express();
-  app.disable('x-powered-by');
-
-  app.use(requestId(deps.ids));
-  app.use(requestLogging(deps.logger));
-  app.use(helmet());
-  app.use(
-    cors({
-      origin: deps.config.http.webOrigin,
-      credentials: true,
-      allowedHeaders: CORS_ALLOWED_HEADERS,
-      exposedHeaders: CORS_EXPOSED_HEADERS,
-    }),
-  );
-  app.use(requireJsonBody());
-  app.use(githubWebhookRawBody());
-  app.use(jsonParser());
-  const sessions = createSessionService({ ...deps, sessionSecret: deps.config.secrets.sessionSecret });
-  const apiKeys = createApiKeyService({ ...deps, apiKeyPepper: deps.config.secrets.apiKeyPepper });
-  app.use(authenticate(sessions, apiKeys, { cookieSecure: deps.config.http.cookieSecure }));
-  app.use(csrf(sessions, { webOrigin: deps.config.http.webOrigin }));
-  app.use(createRateLimit(deps));
-
-  const authorizer = createAuthorizer(deps);
+export function buildRouteDefs(deps: ApiDeps, parts: RouteParts): RouteDef<unknown, unknown>[] {
+  const { sessions, apiKeys, authorizer } = parts;
   const orgs = createOrganizationService({ ...deps, localDockerEnabled: deps.config.localDocker.enabled });
   const members = createMemberService(deps);
   const invitations = createInvitationService({ ...deps, webOrigin: deps.config.http.webOrigin });
@@ -199,42 +188,78 @@ export function buildApp(
     port: deps.modelProvider === null ? null : createDiagnosticsAdapter({ provider: deps.modelProvider }),
   });
 
+  return [
+    ...metaRoutes(deps),
+    ...devLoginRoutes(deps, sessions),
+    ...githubRoutes(deps, sessions, createUserService(deps)),
+    ...githubWebhookRoutes(deps, githubWebhooks),
+    ...githubInstallRoutes(deps, githubInstalls, authorizer),
+    ...fixtureRoutes(repositories, authorizer),
+    ...repositoryRoutes(repositories, authorizer),
+    ...projectRoutes(projects, authorizer),
+    ...specRoutes(specs, authorizer),
+    ...analysisRoutes(analyses, componentOverrides, authorizer),
+    ...environmentRoutes(environments, deps.environmentIntentService, reconciles, authorizer),
+    ...planRoutes(plans, approvals, authorizer),
+    ...approvalRoutes(approvals, authorizer),
+    ...operationRoutes(
+      operations,
+      environments,
+      { hub: deps.sseHub, db: deps.db, logger: deps.logger },
+      authorizer,
+    ),
+    ...sessionRoutes(deps, sessions),
+    ...orgRoutes(orgs),
+    ...memberRoutes(members, authorizer),
+    ...invitationRoutes(invitations, authorizer),
+    ...apiKeyRoutes(apiKeys),
+    ...auditRoutes(deps),
+    ...policyRoutes(policy, authorizer),
+    ...aiRoutes(deps.modelProvider, aiBudget, architect, diagnostics, authorizer),
+    ...targetRoutes(targets, authorizer),
+    ...secretRoutes(secrets, authorizer),
+  ];
+}
+
+/**
+ * Builds the Express app. Pure factory used by `main.ts` and tests. Middleware order follows
+ * AUTH_AND_TENANCY section 1; `csrf` (CF-018) and `rateLimit` (CF-021) slot in after `authenticate`.
+ * `extraRoutes` lets tests mount routes before the not-found and error handlers.
+ *
+ * @see docs/specs/AUTH_AND_TENANCY.md#1-request-context
+ */
+export function buildApp(
+  deps: ApiDeps,
+  opts: { extraRoutes?: RouteDef<unknown, unknown>[] } = {},
+): express.Express {
+  const app = express();
+  app.disable('x-powered-by');
+
+  app.use(requestId(deps.ids));
+  app.use(requestLogging(deps.logger));
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: deps.config.http.webOrigin,
+      credentials: true,
+      allowedHeaders: CORS_ALLOWED_HEADERS,
+      exposedHeaders: CORS_EXPOSED_HEADERS,
+    }),
+  );
+  app.use(requireJsonBody());
+  app.use(githubWebhookRawBody());
+  app.use(jsonParser());
+  const parts = createRouteParts(deps);
+  const { sessions, apiKeys, authorizer } = parts;
+  app.use(authenticate(sessions, apiKeys, { cookieSecure: deps.config.http.cookieSecure }));
+  app.use(csrf(sessions, { webOrigin: deps.config.http.webOrigin }));
+  app.use(createRateLimit(deps));
+
   const router = express.Router();
   router.use('/v1/orgs/:orgId', resolveOrg(deps));
   mountRoutes(
     router,
-    [
-      ...metaRoutes(deps),
-      ...devLoginRoutes(deps, sessions),
-      ...githubRoutes(deps, sessions, createUserService(deps)),
-      ...githubWebhookRoutes(deps, githubWebhooks),
-      ...githubInstallRoutes(deps, githubInstalls, authorizer),
-      ...fixtureRoutes(repositories, authorizer),
-      ...repositoryRoutes(repositories, authorizer),
-      ...projectRoutes(projects, authorizer),
-      ...specRoutes(specs, authorizer),
-      ...analysisRoutes(analyses, componentOverrides, authorizer),
-      ...environmentRoutes(environments, deps.environmentIntentService, reconciles, authorizer),
-      ...planRoutes(plans, approvals, authorizer),
-      ...approvalRoutes(approvals, authorizer),
-      ...operationRoutes(
-        operations,
-        environments,
-        { hub: deps.sseHub, db: deps.db, logger: deps.logger },
-        authorizer,
-      ),
-      ...sessionRoutes(deps, sessions),
-      ...orgRoutes(orgs),
-      ...memberRoutes(members, authorizer),
-      ...invitationRoutes(invitations, authorizer),
-      ...apiKeyRoutes(apiKeys),
-      ...auditRoutes(deps),
-      ...policyRoutes(policy, authorizer),
-      ...aiRoutes(deps.modelProvider, aiBudget, architect, diagnostics, authorizer),
-      ...targetRoutes(targets, authorizer),
-      ...secretRoutes(secrets, authorizer),
-      ...(opts.extraRoutes ?? []),
-    ],
+    [...buildRouteDefs(deps, parts), ...(opts.extraRoutes ?? [])],
     authorizer,
     idempotency(deps),
   );

@@ -134,8 +134,8 @@ export type {
 } from './dto/targets.js';
 export { PutSecretRequestSchema, SecretDtoSchema, SecretNameSchema } from './dto/secrets.js';
 export type { PutSecretRequest, SecretDto } from './dto/secrets.js';
-export { MetaDtoSchema, SessionDtoSchema } from './dto/session.js';
-export type { MetaDto, SessionDto } from './dto/session.js';
+export { HealthDtoSchema, MetaDtoSchema, ReadinessDtoSchema, SessionDtoSchema } from './dto/session.js';
+export type { HealthDto, MetaDto, ReadinessDto, SessionDto } from './dto/session.js';
 export {
   ConnectRepositoryRequestSchema,
   FIXTURE_CONNECTION_LABEL,
@@ -146,6 +146,8 @@ export {
   GithubInstallLinkDtoSchema,
   GithubInstallationDtoSchema,
   GithubRepositoryCandidateDtoSchema,
+  GithubWebhookAcceptedSchema,
+  GithubWebhookSeenSchema,
   ListCandidatesQuerySchema,
   ListRefsQuerySchema,
   ListRepositoriesQuerySchema,
@@ -160,6 +162,8 @@ export type {
   GithubInstallLinkDto,
   GithubInstallationDto,
   GithubRepositoryCandidateDto,
+  GithubWebhookAccepted,
+  GithubWebhookSeen,
   ListCandidatesQuery,
   ListRefsQuery,
   ListRepositoriesQuery,
@@ -231,22 +235,29 @@ export type {
 } from './dto/specs.js';
 export {
   CreateEnvironmentRequestSchema,
+  DeleteEnvironmentResponseSchema,
   EnvironmentDtoSchema,
   EnvironmentEventsDtoSchema,
   EnvironmentRefSchema,
+  ForceDestroyEnvironmentResponseSchema,
   ListEnvironmentEventsQuerySchema,
   ListEnvironmentsQuerySchema,
+  ReconcileEnvironmentResponseSchema,
   ResourceDtoSchema,
 } from './dto/environments.js';
 export type {
   CreateEnvironmentRequest,
+  DeleteEnvironmentResponse,
   EnvironmentDto,
   EnvironmentEventsDto,
+  ForceDestroyEnvironmentResponse,
   ListEnvironmentEventsQuery,
   ListEnvironmentsQuery,
+  ReconcileEnvironmentResponse,
   ResourceDto,
 } from './dto/environments.js';
 export {
+  ApplyPlanResponseSchema,
   ApprovalDtoSchema,
   ApprovePlanRequestSchema,
   ApprovePlanResponseSchema,
@@ -260,6 +271,7 @@ export {
   PreparePlanResponseSchema,
 } from './dto/plans.js';
 export type {
+  ApplyPlanResponse,
   ApprovalDto,
   ApprovePlanRequest,
   ApprovePlanResponse,

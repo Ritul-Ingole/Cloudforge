@@ -1,0 +1,37 @@
+# Lint rules for apps/api/openapi/openapi.json (CF-074). The recommended ruleset is the base. Every rule that it sets
+# to warn is listed here as error, or as off with the reason, so a warning cannot pile up unseen.
+extends:
+  - recommended
+rules:
+  # Errors the task asks for by name.
+  operation-operationId: error
+  no-unresolved-refs: error
+
+  # Recommended warnings that hold for this document and are kept as errors.
+  no-ambiguous-paths: error
+  no-duplicated-enum-values: error
+  no-duplicated-tag-names: error
+  no-illogical-composition-keywords: error
+  no-invalid-media-type-examples: error
+  no-invalid-parameter-examples: error
+  no-invalid-schema-examples: error
+  no-mixed-number-range-constraints: error
+  no-required-schema-properties-undefined: error
+  no-unsafe-markdown: error
+  operation-4xx-response: error
+  security-scopes-defined: error
+  spec-no-invalid-parameter-combinations: error
+  spec-ref-siblings: error
+  tag-description: error
+
+  # Off, with the reason.
+  # CloudForge is not published under an open licence, so there is no licence to name.
+  info-license: off
+  info-license-strict: off
+  # The task fixes the server at http://localhost:4000 (the local product).
+  no-server-example.com: off
+  # Components are the published contract set. The SDK and webhook receivers use the EventData and CostEstimate
+  # schemas although no route returns them as a whole.
+  no-unused-components: off
+  # Three operations answer 302 only (GitHub sign-in start and callback, GitHub App setup). They have no 2xx.
+  operation-2xx-response: off

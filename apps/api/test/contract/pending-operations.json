@@ -1,0 +1,10 @@
+[
+  "createWebhookSubscription",
+  "deleteWebhookSubscription",
+  "getWebhookSubscription",
+  "listWebhookDeliveries",
+  "listWebhookSubscriptions",
+  "rotateWebhookSecret",
+  "testWebhookSubscription",
+  "updateWebhookSubscription"
+]

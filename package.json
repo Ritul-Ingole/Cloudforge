@@ -36,6 +36,8 @@
     "queue:dlq": "tsx --env-file-if-exists=.env scripts/queue-dlq.ts",
     "catalog:digests": "pnpm --filter @cloudforge/compiler catalog:digests",
     "tf:check": "tsx scripts/tf-check.mjs",
+    "openapi:generate": "pnpm db:generate && tsx apps/api/scripts/openapi.ts",
+    "openapi:check": "pnpm db:generate && tsx apps/api/scripts/openapi.ts --check",
     "test:ai-eval": "tsx packages/ai/eval/run.ts --provider mock"
   },
   "devDependencies": {
@@ -47,6 +49,7 @@
     "@eslint/js": "10.0.1",
     "@next/eslint-plugin-next": "16.5.1",
     "@playwright/test": "1.65.2",
+    "@redocly/cli": "2.89.0",
     "@types/node": "24.19.4",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.16.0",

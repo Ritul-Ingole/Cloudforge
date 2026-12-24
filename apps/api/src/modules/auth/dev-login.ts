@@ -8,6 +8,7 @@ import type { RouteDef } from '../../http/route.js';
 import { respond } from '../../http/respond.js';
 import { setSessionCookie } from '../../middleware/authenticate.js';
 import { toSessionDto } from '../session/mappers.js';
+import { SessionDtoSchema } from '@cloudforge/contracts';
 
 const DevLoginBody = z.strictObject({ email: z.string().min(1).max(254) });
 
@@ -28,6 +29,10 @@ export function devLoginRoutes(deps: ApiDeps, sessions: SessionService): RouteDe
     route({
       method: 'post',
       path: '/v1/auth/dev-login',
+      operationId: 'devLogin',
+      summary: 'Dev login',
+      responses: { 200: SessionDtoSchema },
+      errors: [404, 429],
       permission: 'public',
       rateLimit: 'auth',
       body: DevLoginBody,

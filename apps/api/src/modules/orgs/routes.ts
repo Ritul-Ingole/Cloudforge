@@ -1,8 +1,13 @@
 import type { OrganizationService } from '@cloudforge/application';
-import { CreateOrganizationRequestSchema, UpdateOrganizationRequestSchema } from '@cloudforge/contracts';
+import {
+  CreateOrganizationRequestSchema,
+  OrganizationDtoSchema,
+  UpdateOrganizationRequestSchema,
+} from '@cloudforge/contracts';
 import { route } from '../../http/route.js';
 import type { RouteDef } from '../../http/route.js';
 import { createOrganization, getOrganization, listMyOrganizations, updateOrganization } from './handlers.js';
+import { z } from 'zod';
 
 /**
  * Organization endpoints.
@@ -14,21 +19,40 @@ export function orgRoutes(orgs: OrganizationService): RouteDef<unknown, unknown>
     route({
       method: 'get',
       path: '/v1/orgs',
+      operationId: 'listMyOrganizations',
+      summary: 'List my organizations',
+      responses: { 200: z.array(OrganizationDtoSchema) },
       permission: 'authenticated',
       handler: listMyOrganizations(orgs),
     }),
     route({
       method: 'post',
       path: '/v1/orgs',
+      operationId: 'createOrganization',
+      summary: 'Create organization',
+      responses: { 201: OrganizationDtoSchema },
+      errors: [409],
       permission: 'authenticated',
       idempotent: true,
       body: CreateOrganizationRequestSchema,
       handler: createOrganization(orgs),
     }),
-    route({ method: 'get', path: '/v1/orgs/:orgId', permission: 'org.read', handler: getOrganization(orgs) }),
+    route({
+      method: 'get',
+      path: '/v1/orgs/:orgId',
+      operationId: 'getOrganization',
+      summary: 'Get organization',
+      responses: { 200: OrganizationDtoSchema },
+      errors: [404],
+      permission: 'org.read',
+      handler: getOrganization(orgs),
+    }),
     route({
       method: 'patch',
       path: '/v1/orgs/:orgId',
+      operationId: 'updateOrganization',
+      summary: 'Update organization',
+      responses: { 200: OrganizationDtoSchema },
       permission: 'org.update',
       body: UpdateOrganizationRequestSchema,
       handler: updateOrganization(orgs),

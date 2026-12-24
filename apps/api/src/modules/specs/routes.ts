@@ -1,10 +1,15 @@
 import type { SpecService } from '@cloudforge/application';
 import {
   CreateSpecRequestSchema,
+  CreateSpecResponseSchema,
   CreateSpecRevisionRequestSchema,
   ListSpecRevisionsQuerySchema,
   ListSpecsQuerySchema,
+  SpecDtoSchema,
+  SpecRevisionDtoSchema,
+  SpecValidationResultDtoSchema,
   ValidateSpecRequestSchema,
+  pageSchema,
 } from '@cloudforge/contracts';
 import { route } from '../../http/route.js';
 import type { RouteDef } from '../../http/route.js';
@@ -26,6 +31,10 @@ export function specRoutes(specs: SpecService, authz: Authorizer): RouteDef<unkn
     route({
       method: 'post',
       path: '/v1/orgs/:orgId/projects/:projectId/specs',
+      operationId: 'createSpec',
+      summary: 'Create spec',
+      responses: { 201: CreateSpecResponseSchema },
+      errors: [409, 422],
       permission: 'specs.write',
       idempotent: true,
       body: CreateSpecRequestSchema,
@@ -34,6 +43,9 @@ export function specRoutes(specs: SpecService, authz: Authorizer): RouteDef<unkn
     route({
       method: 'get',
       path: '/v1/orgs/:orgId/projects/:projectId/specs',
+      operationId: 'listSpecs',
+      summary: 'List specs',
+      responses: { 200: pageSchema(SpecDtoSchema) },
       permission: 'specs.read',
       query: ListSpecsQuerySchema,
       handler: listSpecs(specs, authz),
@@ -41,12 +53,18 @@ export function specRoutes(specs: SpecService, authz: Authorizer): RouteDef<unkn
     route({
       method: 'get',
       path: '/v1/orgs/:orgId/specs/:specId',
+      operationId: 'getSpec',
+      summary: 'Get spec',
+      responses: { 200: SpecDtoSchema },
       permission: 'specs.read',
       handler: getSpec(specs, authz),
     }),
     route({
       method: 'get',
       path: '/v1/orgs/:orgId/specs/:specId/revisions',
+      operationId: 'listSpecRevisions',
+      summary: 'List spec revisions',
+      responses: { 200: pageSchema(SpecRevisionDtoSchema) },
       permission: 'specs.read',
       query: ListSpecRevisionsQuerySchema,
       handler: listSpecRevisions(specs, authz),
@@ -54,12 +72,19 @@ export function specRoutes(specs: SpecService, authz: Authorizer): RouteDef<unkn
     route({
       method: 'get',
       path: '/v1/orgs/:orgId/specs/:specId/revisions/:revision',
+      operationId: 'getSpecRevision',
+      summary: 'Get spec revision',
+      responses: { 200: SpecRevisionDtoSchema },
       permission: 'specs.read',
       handler: getSpecRevision(specs, authz),
     }),
     route({
       method: 'post',
       path: '/v1/orgs/:orgId/specs/:specId/revisions',
+      operationId: 'createSpecRevision',
+      summary: 'Create spec revision',
+      responses: { 201: SpecRevisionDtoSchema },
+      errors: [409, 422],
       permission: 'specs.write',
       idempotent: true,
       body: CreateSpecRevisionRequestSchema,
@@ -68,12 +93,20 @@ export function specRoutes(specs: SpecService, authz: Authorizer): RouteDef<unkn
     route({
       method: 'post',
       path: '/v1/orgs/:orgId/specs/:specId/archive',
+      operationId: 'archiveSpec',
+      summary: 'Archive spec',
+      responses: { 200: SpecDtoSchema },
+      errors: [409],
       permission: 'specs.write',
       handler: archiveSpec(specs, authz),
     }),
     route({
       method: 'post',
       path: '/v1/orgs/:orgId/spec-validations',
+      operationId: 'validateSpec',
+      summary: 'Validate spec',
+      responses: { 200: SpecValidationResultDtoSchema },
+      errors: [413],
       permission: 'specs.read',
       body: ValidateSpecRequestSchema,
       handler: validateSpec(specs, authz),

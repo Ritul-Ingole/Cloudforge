@@ -1,5 +1,5 @@
 import type { OrgPolicyService } from '@cloudforge/application';
-import { UpdateOrgPolicyRequestSchema } from '@cloudforge/contracts';
+import { OrgPolicyDtoSchema, UpdateOrgPolicyRequestSchema } from '@cloudforge/contracts';
 import { route } from '../../http/route.js';
 import type { RouteDef } from '../../http/route.js';
 import type { Authorizer } from '../../middleware/authorize.js';
@@ -11,12 +11,19 @@ export function policyRoutes(policy: OrgPolicyService, authz: Authorizer): Route
     route({
       method: 'get',
       path: '/v1/orgs/:orgId/policy',
+      operationId: 'getOrgPolicy',
+      summary: 'Get org policy',
+      responses: { 200: OrgPolicyDtoSchema },
       permission: 'policy.read',
       handler: getOrgPolicy(policy, authz),
     }),
     route({
       method: 'put',
       path: '/v1/orgs/:orgId/policy',
+      operationId: 'updateOrgPolicy',
+      summary: 'Update org policy',
+      responses: { 200: OrgPolicyDtoSchema },
+      errors: [400, 409],
       permission: 'policy.update',
       body: UpdateOrgPolicyRequestSchema,
       handler: updateOrgPolicy(policy, authz),

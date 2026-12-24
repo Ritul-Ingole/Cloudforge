@@ -98,3 +98,11 @@ export const ListCandidatesQuerySchema = PageQuerySchema.extend({
   cursor: z.string().min(1).max(2048).optional(),
 });
 export type ListCandidatesQuery = z.infer<typeof ListCandidatesQuerySchema>;
+
+/** `POST /webhooks/github` answers 202 for a delivery that was accepted. */
+export const GithubWebhookAcceptedSchema = z.strictObject({ status: z.literal('accepted') });
+export type GithubWebhookAccepted = z.infer<typeof GithubWebhookAcceptedSchema>;
+
+/** `POST /webhooks/github` answers 200 for a delivery seen before or one that needs no action. */
+export const GithubWebhookSeenSchema = z.strictObject({ status: z.enum(['duplicate', 'ignored']) });
+export type GithubWebhookSeen = z.infer<typeof GithubWebhookSeenSchema>;

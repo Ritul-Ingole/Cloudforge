@@ -38,3 +38,14 @@ export const MetaDtoSchema = z.strictObject({
   }),
 });
 export type MetaDto = z.infer<typeof MetaDtoSchema>;
+
+/** `GET /healthz`. Liveness only; no dependency is checked. */
+export const HealthDtoSchema = z.strictObject({ status: z.literal('ok') });
+export type HealthDto = z.infer<typeof HealthDtoSchema>;
+
+/** `GET /readyz` when every dependency is up. A failing check answers `503 SERVICE_UNAVAILABLE` instead. */
+export const ReadinessDtoSchema = z.strictObject({
+  status: z.literal('ready'),
+  checks: z.strictObject({ db: z.literal('ok'), queue: z.enum(['ok', 'skipped']) }),
+});
+export type ReadinessDto = z.infer<typeof ReadinessDtoSchema>;

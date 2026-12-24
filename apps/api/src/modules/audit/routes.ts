@@ -1,4 +1,4 @@
-import { AuditEventsQuerySchema } from '@cloudforge/contracts';
+import { AuditEventDtoSchema, AuditEventsQuerySchema, pageSchema } from '@cloudforge/contracts';
 import type { ApiDeps } from '../../deps.js';
 import { route } from '../../http/route.js';
 import type { RouteDef } from '../../http/route.js';
@@ -14,6 +14,9 @@ export function auditRoutes(deps: ApiDeps): RouteDef<unknown, unknown>[] {
     route({
       method: 'get',
       path: '/v1/orgs/:orgId/audit-events',
+      operationId: 'listAuditEvents',
+      summary: 'List audit events',
+      responses: { 200: pageSchema(AuditEventDtoSchema) },
       permission: 'audit.read',
       query: AuditEventsQuerySchema,
       handler: listAuditEvents(deps),

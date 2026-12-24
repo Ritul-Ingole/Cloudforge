@@ -161,3 +161,7 @@ export const ApprovePlanResponseSchema = z.strictObject({
   operation: OperationDtoSchema.nullable(),
 });
 export type ApprovePlanResponse = z.infer<typeof ApprovePlanResponseSchema>;
+
+/** `POST /plans/{planId}/apply` answers 202 with the apply operation. */
+export const ApplyPlanResponseSchema = z.strictObject({ operation: OperationDtoSchema });
+export type ApplyPlanResponse = z.infer<typeof ApplyPlanResponseSchema>;
