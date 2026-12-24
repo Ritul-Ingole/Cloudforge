@@ -81,3 +81,53 @@ export const AiProposalDtoSchema = z.strictObject({
   expiresAt: IsoDateTimeSchema,
 });
 export type AiProposalDto = z.infer<typeof AiProposalDtoSchema>;
+
+const EvidenceIdSchema = z.string().regex(/^(L\d+|F:[a-zA-Z.]+)$/);
+
+/**
+ * The Diagnostics output (AI.md section 5.3). Evidence IDs are `L<seq>` for a log line of the input, or `F:<path>` for
+ * a field of the input.
+ *
+ * @see docs/specs/AI.md#53-output
+ */
+export const DiagnosisReportSchema = z.strictObject({
+  summary: z.string().max(500),
+  knownFacts: z
+    .array(z.strictObject({ text: z.string().max(300), evidence: z.array(EvidenceIdSchema).min(1).max(5) }))
+    .max(10),
+  hypotheses: z
+    .array(
+      z.strictObject({
+        title: z.string().max(120),
+        explanation: z.string().max(600),
+        likelihood: z.enum(['high', 'medium', 'low']),
+        evidence: z.array(EvidenceIdSchema).min(1).max(8),
+        suggestedChecks: z.array(z.string().max(200)).max(5),
+      }),
+    )
+    .max(5),
+  suggestedActions: z
+    .array(
+      z.strictObject({
+        kind: z.enum(['edit_spec', 'check_logs', 'create_new_plan', 'retry', 'contact_admin', 'other']),
+        description: z.string().max(300),
+      }),
+    )
+    .max(5),
+});
+export type DiagnosisReport = z.infer<typeof DiagnosisReportSchema>;
+
+/** The text the API adds to every diagnosis (AI.md section 5.3). S-15 of SCREENS.md words it without "only". */
+export const DIAGNOSIS_DISCLAIMER = 'Advisory only \u2014 not a verified diagnosis.';
+
+/** `AiDiagnosisDto` of API.md section 11, plus the top-level `disclaimer`. */
+export const AiDiagnosisDtoSchema = z.strictObject({
+  id: UuidSchema,
+  operationId: UuidSchema,
+  report: DiagnosisReportSchema,
+  disclaimer: z.string(),
+  provider: z.string(),
+  modelId: z.string().nullable(),
+  createdAt: IsoDateTimeSchema,
+});
+export type AiDiagnosisDto = z.infer<typeof AiDiagnosisDtoSchema>;

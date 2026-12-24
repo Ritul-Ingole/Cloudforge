@@ -50,10 +50,16 @@ export function createArchitectProposal(
   };
 }
 
-/** `GET /v1/orgs/{orgId}/ai/architect-proposals/{proposalId}`. Permission `projects.read`. */
-export function getArchitectProposal(architect: ArchitectService, authz: Authorizer) {
+/** `GET /v1/orgs/{orgId}/ai/architect-proposals/{proposalId}`. Permission `projects.read`; AI_DISABLED comes after it. */
+export function getArchitectProposal(
+  provider: ModelProvider | null,
+  budget: AiBudgetService,
+  architect: ArchitectService,
+  authz: Authorizer,
+) {
   return async (req: TypedRequest<unknown, unknown>, res: Response): Promise<void> => {
     const proposalId = pathUuid(req.params['proposalId'], 'proposalId');
+    await assertAiEnabled(provider, budget, orgId(req));
     const view = await architect.get(orgId(req), await authz.subject(req), proposalId);
     respond(res, 200, toAiProposalDto(view));
   };

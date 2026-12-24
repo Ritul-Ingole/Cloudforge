@@ -3,10 +3,11 @@ import path from 'node:path';
 import { AiProviderError, createMockProvider } from '@cloudforge/ai';
 import type { ModelProvider, StructuredRequest } from '@cloudforge/ai';
 import { createAiBudgetService } from '@cloudforge/application';
-import { AiProposalDtoSchema, ErrorEnvelopeSchema } from '@cloudforge/contracts';
+import { AiProposalDtoSchema, DEFAULT_ORG_POLICY, ErrorEnvelopeSchema } from '@cloudforge/contracts';
 import type { AnalysisResult } from '@cloudforge/contracts';
 import { newId } from '@cloudforge/core';
 import { factories } from '@cloudforge/test-utils';
+import request from 'supertest';
 import type { Response } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -468,5 +469,67 @@ describe('the usage window with rejected requests', () => {
     expect(rejected).toHaveLength(1);
     const usage = await b.t.developer.agent.call('get', `/v1/orgs/${b.t.org.id}/ai/usage`);
     expect(usage.body).toMatchObject({ requests: 20 });
+  });
+});
+
+describe('idempotency of the architect request (CF-069 defect found in CF-072)', () => {
+  it('replays the stored 201 with one provider call for the same Idempotency-Key and body', async () => {
+    const calls = use(recording(createMockProvider({})));
+    const key = `arch-${newId().slice(0, 12)}`;
+    const body = { projectId: s.projectId, prompt: 'a web app with an api' };
+    const first = await s.propose(body).set('Idempotency-Key', key);
+    const second = await s.propose(body).set('Idempotency-Key', key);
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    expect(second.body).toEqual(first.body);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('answers 422 IDEMPOTENCY_KEY_REUSED for the same key with a different body', async () => {
+    use(recording(createMockProvider({})));
+    const key = `arch-${newId().slice(0, 12)}`;
+    const first = await s
+      .propose({ projectId: s.projectId, prompt: 'a web app' })
+      .set('Idempotency-Key', key);
+    expect(first.status).toBe(201);
+    const other = await s
+      .propose({ projectId: s.projectId, prompt: 'a different request' })
+      .set('Idempotency-Key', key);
+    expect(other.status).toBe(422);
+    expect(errorOf(other).code).toBe('IDEMPOTENCY_KEY_REUSED');
+  });
+});
+
+describe('AI_DISABLED for GET architect-proposals', () => {
+  it('answers 403 AI_DISABLED when the deployment has no provider, after authentication and permission', async () => {
+    const t = await setupOrg(off, 'arch-get-off');
+    const path = `/v1/orgs/${t.org.id}/ai/architect-proposals/${newId()}`;
+    const res = await t.developer.agent.call('get', path);
+    expect(res.status).toBe(403);
+    expect(errorOf(res).code).toBe('AI_DISABLED');
+    expect((await request(off.app).get(path)).status).toBe(401);
+    expect((await t.stranger.agent.call('get', path)).status).toBe(404);
+  });
+
+  it('answers AI_DISABLED for an organization that turned AI off, and still serves another one', async () => {
+    use(recording(createMockProvider({})));
+    const a = await setupOrg(h, 'arch-get-a');
+    const policy = await a.owner.agent.call('get', `/v1/orgs/${a.org.id}/policy`);
+    const put = await a.owner.agent
+      .call('put', `/v1/orgs/${a.org.id}/policy`, {
+        settings: { ...DEFAULT_ORG_POLICY, ai: { ...DEFAULT_ORG_POLICY.ai, enabled: false } },
+      })
+      .set('If-Match', String(policy.headers['etag']));
+    expect(put.status).toBe(200);
+    const disabled = await a.developer.agent.call(
+      'get',
+      `/v1/orgs/${a.org.id}/ai/architect-proposals/${newId()}`,
+    );
+    expect(disabled.status).toBe(403);
+    expect(errorOf(disabled).code).toBe('AI_DISABLED');
+
+    const created = await s.propose({ projectId: s.projectId, prompt: 'a web app' });
+    const id = AiProposalDtoSchema.parse(created.body).id;
+    expect((await s.t.developer.agent.call('get', `${P}/${id}`)).status).toBe(200);
   });
 });

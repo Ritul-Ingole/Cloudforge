@@ -1,13 +1,25 @@
 import {
+  DIAGNOSTICS_TEMPLATE_VERSION,
   buildArchitectContext,
+  buildDiagnosisInput,
+  estimateDiagnosisTokens,
   estimateInputTokens,
+  fitDiagnosisInput,
   fitToTokenBudget,
   runArchitectPipeline,
+  runDiagnosticsPipeline,
   TEMPLATE_VERSION,
 } from '@cloudforge/ai';
 import type { ModelProvider } from '@cloudforge/ai';
 import { assembleCompileInput } from '@cloudforge/application';
-import type { ArchitectOutcome, ArchitectPort, ArchitectRequest } from '@cloudforge/application';
+import type {
+  ArchitectOutcome,
+  ArchitectPort,
+  ArchitectRequest,
+  DiagnosticsOutcome,
+  DiagnosticsPort,
+  DiagnosticsRequest,
+} from '@cloudforge/application';
 import { compile } from '@cloudforge/compiler';
 import type { CompileInput } from '@cloudforge/compiler';
 
@@ -70,6 +82,54 @@ export function createArchitectAdapter(deps: { provider: ModelProvider }): Archi
             });
           },
         },
+      );
+      if (result.kind === 'provider_error') {
+        // `invalid_response` never reaches here: the pipeline sends it down the repair path.
+        const code = result.code === 'invalid_response' ? 'unavailable' : result.code;
+        return { kind: 'provider_error', code, usage: result.usage, latencyMs: result.latencyMs };
+      }
+      return result;
+    },
+  };
+}
+
+/**
+ * The Diagnostics port backed by `@cloudforge/ai`. It builds the sanitized input from the plain data the service loads
+ * (health results are not stored, so the health list is empty), fits it to the input budget and runs the pipeline.
+ */
+export function createDiagnosticsAdapter(deps: { provider: ModelProvider }): DiagnosticsPort {
+  const { provider } = deps;
+
+  function inputOf(req: DiagnosticsRequest) {
+    const built = buildDiagnosisInput({
+      operation: req.operation,
+      attempt: req.attempt,
+      targetKind: req.targetKind,
+      plan: req.plan,
+      health: [],
+      logLines: req.logLines,
+    });
+    return fitDiagnosisInput(built);
+  }
+
+  return {
+    prepare(req) {
+      const input = inputOf(req);
+      if (input === null) return null;
+      return {
+        estimatedInputTokens: estimateDiagnosisTokens(input),
+        templateVersion: DIAGNOSTICS_TEMPLATE_VERSION,
+        provider: provider.id,
+        modelId: provider.modelId,
+      };
+    },
+
+    async run(req): Promise<DiagnosticsOutcome> {
+      const input = inputOf(req);
+      if (input === null) throw new Error('The input does not fit the budget; call prepare first.');
+      const result = await runDiagnosticsPipeline(
+        { provider },
+        { organizationId: req.organizationId, diagnosis: input },
       );
       if (result.kind === 'provider_error') {
         // `invalid_response` never reaches here: the pipeline sends it down the repair path.

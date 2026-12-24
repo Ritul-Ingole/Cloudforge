@@ -25,6 +25,14 @@ export { createAiBudgetService, aiBudgetError } from './services/ai-budget.js';
 export { retryAfterError } from './services/ai-errors.js';
 export { createArchitectService, MAX_PROMPT_CHARS } from './services/architect.js';
 export type { AiProposalView, ArchitectService } from './services/architect.js';
+export { createDiagnosticsService } from './services/diagnostics.js';
+export type { AiDiagnosisView, DiagnosticsService } from './services/diagnostics.js';
+export type {
+  DiagnosticsOutcome,
+  DiagnosticsPort,
+  DiagnosticsPrepared,
+  DiagnosticsRequest,
+} from './ports/ai.js';
 export type {
   ArchitectOutcome,
   ArchitectPort,

@@ -9,6 +9,7 @@ import { organizationsRepository } from './repositories/global/organizations.js'
 import { sessionsRepository } from './repositories/global/sessions.js';
 import { usersRepository } from './repositories/global/users.js';
 import { aiRequestsRepository } from './repositories/tenant/ai-requests.js';
+import { aiDiagnosesRepository } from './repositories/tenant/ai-diagnoses.js';
 import { aiProposalsRepository } from './repositories/tenant/ai-proposals.js';
 import { apiKeysRepository } from './repositories/tenant/api-keys.js';
 import { idempotencyRepository } from './repositories/tenant/idempotency.js';
@@ -99,6 +100,7 @@ function tenantRepositories(c: Client, organizationId: string): TenantRepositori
     projects: projectsRepository(c, organizationId),
     aiRequests: aiRequestsRepository(c, organizationId),
     aiProposals: aiProposalsRepository(c, organizationId),
+    aiDiagnoses: aiDiagnosesRepository(c, organizationId),
   };
 }
 

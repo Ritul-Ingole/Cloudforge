@@ -29,6 +29,15 @@ export function operationLogsRepository(c: Client, organizationId: string) {
     list(operationId: string) {
       return c.operationLogLine.findMany({ where: { organizationId, operationId }, orderBy: { seq: 'asc' } });
     },
+    /** The last `take` lines of one attempt, oldest first (the input of a diagnosis). */
+    async tail(operationId: string, attemptNumber: number, take: number) {
+      const rows = await c.operationLogLine.findMany({
+        where: { organizationId, operationId, attemptNumber },
+        orderBy: { seq: 'desc' },
+        take,
+      });
+      return rows.reverse();
+    },
     /** Lines with `seq > afterSeq`, oldest first, at most `take`; `attempt` keeps one attempt's lines. */
     page(operationId: string, afterSeq: number, take: number, attempt?: number) {
       return c.operationLogLine.findMany({

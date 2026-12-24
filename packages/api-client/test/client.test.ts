@@ -292,6 +292,33 @@ describe('createApiClient administration calls', () => {
     expect(headersOf(g.calls[0]).get('idempotency-key')).toBeTruthy();
   });
 
+  it('sends a fresh Idempotency-Key for createArchitectProposal and createDiagnosis, and none for the reads', async () => {
+    const f = fakeFetch(() => json({}, 500));
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      getCsrfToken: () => 'tok',
+      fetchImpl: f.fetchImpl,
+    });
+    const body = { projectId: '0193f6a2-7c1e-7b11-9d7e-2f4f0c1a9e11', prompt: 'a web app' };
+    await client.createArchitectProposal(orgId, body).catch(() => undefined);
+    await client.createArchitectProposal(orgId, body).catch(() => undefined);
+    await client.createDiagnosis(orgId, 'op1').catch(() => undefined);
+    await client.getArchitectProposal(orgId, 'p1').catch(() => undefined);
+    await client.listDiagnoses(orgId, 'op1').catch(() => undefined);
+    expect(f.calls.map((c) => [c.init.method, new URL(c.url).pathname])).toEqual([
+      ['POST', `/v1/orgs/${orgId}/ai/architect-proposals`],
+      ['POST', `/v1/orgs/${orgId}/ai/architect-proposals`],
+      ['POST', `/v1/orgs/${orgId}/operations/op1/diagnoses`],
+      ['GET', `/v1/orgs/${orgId}/ai/architect-proposals/p1`],
+      ['GET', `/v1/orgs/${orgId}/operations/op1/diagnoses`],
+    ]);
+    const keys = f.calls.slice(0, 3).map((c) => headersOf(c).get('idempotency-key'));
+    expect(keys.every((k) => typeof k === 'string' && k.length > 0)).toBe(true);
+    expect(new Set(keys).size).toBe(3);
+    expect(headersOf(f.calls[3]).has('idempotency-key')).toBe(false);
+    expect(headersOf(f.calls[4]).has('idempotency-key')).toBe(false);
+  });
+
   it('sends the audit cursor and filters as query parameters and omits empty ones', async () => {
     const f = fakeFetch(() => json({ items: [], nextCursor: null }));
     const client = createApiClient({

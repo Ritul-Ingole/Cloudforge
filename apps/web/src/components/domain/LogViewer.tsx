@@ -202,7 +202,13 @@ function LogStream({
           </p>
         ) : (
           shown.map((line) => (
-            <div key={line.seq} data-level={line.level} className="whitespace-pre-wrap break-all">
+            <div
+              key={line.seq}
+              id={`log-line-${String(line.seq)}`}
+              tabIndex={-1}
+              data-level={line.level}
+              className="whitespace-pre-wrap break-all"
+            >
               <span className="text-text-muted">{line.ts.replace('T', ' ').slice(0, 19)}</span>{' '}
               <span
                 className={

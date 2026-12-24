@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { DiagnosisPanel } from '../../../../../components/domain/DiagnosisPanel';
 import { LogViewer } from '../../../../../components/domain/LogViewer';
 import {
   NOT_INTERRUPTIBLE,
@@ -53,6 +54,10 @@ function Detail({ operation }: { operation: OperationDto }) {
       await refresh();
     },
   });
+
+  // The diagnosis panel needs a provider; with AI disabled for the deployment it is not shown and not requested.
+  const meta = useQuery({ queryKey: qk.meta, queryFn: () => api.client.getMeta() });
+  const aiOn = meta.data !== undefined && meta.data.features.aiProvider !== 'disabled';
 
   const cancelling = cancelState(operation);
   const showCancel = roleCan(org.role, 'operations.cancel') && cancelling !== 'hidden';
@@ -214,6 +219,16 @@ function Detail({ operation }: { operation: OperationDto }) {
         </h2>
         <OperationTimeline operation={operation} />
       </section>
+
+      {aiOn ? (
+        <DiagnosisPanel
+          operationId={operation.id}
+          canDiagnose={
+            roleCan(org.role, 'ai.use') &&
+            (operation.status === 'failed' || operation.status === 'outcome_unknown')
+          }
+        />
+      ) : null}
 
       <LogViewer operation={operation} />
     </div>

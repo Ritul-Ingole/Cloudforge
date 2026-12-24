@@ -1,4 +1,5 @@
 import {
+  AiDiagnosisDtoSchema,
   AiProposalDtoSchema,
   AiUsageDtoSchema,
   AnalysisDtoSchema,
@@ -68,6 +69,7 @@ import type {
   GithubAppInfoDto,
   GithubInstallLinkDto,
   GithubInstallationDto,
+  AiDiagnosisDto,
   AiProposalDto,
   AiUsageDto,
   CreateArchitectProposalRequest,
@@ -346,6 +348,17 @@ export function createApiClient(o: ApiClientOptions) {
     ): Promise<AiProposalDto> =>
       typed(AiProposalDtoSchema, 'POST', `${org(orgId)}/ai/architect-proposals`, {
         body,
+        idempotent: true,
+        ...(signal === undefined ? {} : { signal }),
+      }),
+    /** `POST /operations/{id}/diagnoses`. Advisory only; it changes no operation or environment. */
+    createDiagnosis: (orgId: string, operationId: string, signal?: AbortSignal): Promise<AiDiagnosisDto> =>
+      typed(AiDiagnosisDtoSchema, 'POST', `${org(orgId)}/operations/${part(operationId)}/diagnoses`, {
+        idempotent: true,
+        ...(signal === undefined ? {} : { signal }),
+      }),
+    listDiagnoses: (orgId: string, operationId: string, signal?: AbortSignal): Promise<AiDiagnosisDto[]> =>
+      typed(z.array(AiDiagnosisDtoSchema), 'GET', `${org(orgId)}/operations/${part(operationId)}/diagnoses`, {
         ...(signal === undefined ? {} : { signal }),
       }),
     getArchitectProposal: (orgId: string, proposalId: string, signal?: AbortSignal): Promise<AiProposalDto> =>

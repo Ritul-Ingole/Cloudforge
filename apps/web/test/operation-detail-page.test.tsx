@@ -7,7 +7,7 @@ import { canRetryOperation, cancelState, phaseStates } from '../src/components/d
 import { resetNavigation, setParams } from './navigation-mock';
 import { base, makeOperation, uuid } from './projects-fixtures';
 import { renderAs } from './settings-fixtures';
-import { errorBody } from './test-utils';
+import { errorBody, makeMeta } from './test-utils';
 
 vi.mock('next/navigation', () => import('./navigation-mock'));
 
@@ -35,6 +35,8 @@ function routes(operation: OperationDto, over: Record<string, unknown> = {}) {
   return {
     [`GET ${base}/operations/${OP_ID}`]: { body: operation },
     [`GET ${base}/operations/${OP_ID}/logs`]: { body: { items: [], nextAfterSeq: null } },
+    'GET /v1/meta': { body: makeMeta() },
+    [`GET ${base}/operations/${OP_ID}/diagnoses`]: { body: [] },
     ...over,
   } as never;
 }
@@ -261,6 +263,82 @@ describe('S-15 operation detail', () => {
     );
     await waitFor(() => {
       expect(screen.getByText('Not found')).toBeTruthy();
+    });
+  });
+});
+
+describe('S-15 AI diagnosis', () => {
+  const failed = (over: Partial<OperationDto> = {}) =>
+    op({
+      status: 'failed',
+      failure: { code: 'HEALTH_CHECK_FAILED', class: 'non_retryable', message: 'm' },
+      ...over,
+    });
+  const disabledMeta = () => {
+    const meta = makeMeta();
+    return { body: { ...meta, features: { ...meta.features, aiProvider: 'disabled' } } };
+  };
+
+  it.each(['failed', 'outcome_unknown'] as const)(
+    'offers "Diagnose with AI" for a %s operation to a developer',
+    async (status) => {
+      await show('developer', failed({ status }));
+      expect(await screen.findByRole('button', { name: 'Diagnose with AI' })).toBeTruthy();
+    },
+  );
+
+  it.each(['succeeded', 'running', 'queued', 'cancelled'] as const)(
+    'offers no "Diagnose with AI" for a %s operation',
+    async (status) => {
+      await show('developer', failed({ status }));
+      await waitFor(() => {
+        expect(screen.queryByRole('button', { name: 'Diagnose with AI' })).toBeNull();
+      });
+    },
+  );
+
+  it('offers no button to a viewer (no ai.use) but still lists diagnoses', async () => {
+    const diagnosis = {
+      id: uuid(960),
+      operationId: OP_ID,
+      report: { summary: 'Stored summary.', knownFacts: [], hypotheses: [], suggestedActions: [] },
+      disclaimer: 'Advisory only — not a verified diagnosis.',
+      provider: 'mock',
+      modelId: null,
+      createdAt: '2027-01-05T10:00:00.000Z',
+    };
+    await show('viewer', failed(), { [`GET ${base}/operations/${OP_ID}/diagnoses`]: { body: [diagnosis] } });
+    expect(await screen.findByText('Stored summary.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Diagnose with AI' })).toBeNull();
+  });
+
+  it('does not show the panel or request the list when the deployment has AI disabled', async () => {
+    const view = await show('developer', failed(), { 'GET /v1/meta': disabledMeta() });
+    await waitFor(() => {
+      expect(view.calls.some((c) => c.path === '/v1/meta')).toBe(true);
+    });
+    expect(screen.queryByRole('heading', { name: 'AI diagnosis' })).toBeNull();
+    expect(view.calls.some((c) => c.path.endsWith('/diagnoses'))).toBe(false);
+  });
+
+  it('sends the diagnosis request when the button is pressed', async () => {
+    const view = await show('developer', failed(), {
+      [`POST ${base}/operations/${OP_ID}/diagnoses`]: {
+        status: 201,
+        body: {
+          id: uuid(961),
+          operationId: OP_ID,
+          report: { summary: 'New.', knownFacts: [], hypotheses: [], suggestedActions: [] },
+          disclaimer: 'Advisory only — not a verified diagnosis.',
+          provider: 'mock',
+          modelId: null,
+          createdAt: '2027-01-05T10:00:00.000Z',
+        },
+      },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Diagnose with AI' }));
+    await waitFor(() => {
+      expect(view.calls.some((c) => c.method === 'POST' && c.path.endsWith('/diagnoses'))).toBe(true);
     });
   });
 });

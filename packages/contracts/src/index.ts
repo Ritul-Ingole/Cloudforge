@@ -102,16 +102,21 @@ export {
 } from './target-config.js';
 export type { SimulatorFault, TargetConfig } from './target-config.js';
 export {
+  AiDiagnosisDtoSchema,
   AiProposalDtoSchema,
   AiUsageDtoSchema,
   ArchitectProposalSchema,
   CreateArchitectProposalRequestSchema,
+  DIAGNOSIS_DISCLAIMER,
+  DiagnosisReportSchema,
 } from './dto/ai.js';
 export type {
+  AiDiagnosisDto,
   AiProposalDto,
   AiUsageDto,
   ArchitectProposal,
   CreateArchitectProposalRequest,
+  DiagnosisReport,
 } from './dto/ai.js';
 export { OrgPolicyDtoSchema, UpdateOrgPolicyRequestSchema } from './dto/policy.js';
 export type { OrgPolicyDto, UpdateOrgPolicyRequest } from './dto/policy.js';
