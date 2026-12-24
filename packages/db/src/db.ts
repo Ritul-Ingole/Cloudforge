@@ -1,4 +1,5 @@
 import { AppError, isUuid } from '@cloudforge/core';
+import { aiUsageRepository } from './repositories/global/ai-usage.js';
 import { eventCursorsRepository } from './repositories/global/event-cursors.js';
 import { apiKeysLookupRepository } from './repositories/global/api-keys-lookup.js';
 import { githubInstallationsLookupRepository } from './repositories/global/github-installations-lookup.js';
@@ -7,6 +8,7 @@ import { invitationsLookupRepository } from './repositories/global/invitations-l
 import { organizationsRepository } from './repositories/global/organizations.js';
 import { sessionsRepository } from './repositories/global/sessions.js';
 import { usersRepository } from './repositories/global/users.js';
+import { aiRequestsRepository } from './repositories/tenant/ai-requests.js';
 import { apiKeysRepository } from './repositories/tenant/api-keys.js';
 import { idempotencyRepository } from './repositories/tenant/idempotency.js';
 import { auditRepository } from './repositories/tenant/audit.js';
@@ -61,6 +63,7 @@ function globalRepositories(c: Client): GlobalRepositories {
     invitationsLookup: invitationsLookupRepository(c),
     apiKeysLookup: apiKeysLookupRepository(c),
     eventCursors: eventCursorsRepository(c),
+    aiUsage: aiUsageRepository(c),
   };
 }
 
@@ -93,6 +96,7 @@ function tenantRepositories(c: Client, organizationId: string): TenantRepositori
     domainEvents: domainEventsRepository(c, organizationId),
     githubInstallations: githubInstallationsTenantRepository(c, organizationId),
     projects: projectsRepository(c, organizationId),
+    aiRequests: aiRequestsRepository(c, organizationId),
   };
 }
 

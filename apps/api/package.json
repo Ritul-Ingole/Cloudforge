@@ -9,6 +9,7 @@
     "test": "vitest run --root ../.. --project unit apps/api"
   },
   "dependencies": {
+    "@cloudforge/ai": "workspace:*",
     "@cloudforge/application": "workspace:*",
     "@cloudforge/config": "workspace:*",
     "@cloudforge/contracts": "workspace:*",

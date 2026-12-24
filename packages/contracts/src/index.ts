@@ -101,6 +101,8 @@ export {
   TargetConfigSchema,
 } from './target-config.js';
 export type { SimulatorFault, TargetConfig } from './target-config.js';
+export { AiUsageDtoSchema } from './dto/ai.js';
+export type { AiUsageDto } from './dto/ai.js';
 export { OrgPolicyDtoSchema, UpdateOrgPolicyRequestSchema } from './dto/policy.js';
 export type { OrgPolicyDto, UpdateOrgPolicyRequest } from './dto/policy.js';
 export {

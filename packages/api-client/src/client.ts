@@ -1,4 +1,5 @@
 import {
+  AiUsageDtoSchema,
   AnalysisDtoSchema,
   ApiKeyDtoSchema,
   ComponentOverridesDtoSchema,
@@ -66,6 +67,7 @@ import type {
   GithubAppInfoDto,
   GithubInstallLinkDto,
   GithubInstallationDto,
+  AiUsageDto,
   GithubRepositoryCandidateDto,
   InvitationDto,
   MemberDto,
@@ -328,6 +330,10 @@ export function createApiClient(o: ApiClientOptions) {
       });
       return { policy: data, etag: etag ?? `"${String(data.version)}"` };
     },
+
+    /** AI usage of the organization: requests this UTC hour, tokens and cost this UTC day, and the limits. */
+    getAiUsage: (orgId: string): Promise<AiUsageDto> =>
+      typed(AiUsageDtoSchema, 'GET', `${org(orgId)}/ai/usage`),
 
     listTargets: (orgId: string): Promise<TargetDto[]> =>
       typed(z.array(TargetDtoSchema), 'GET', `${org(orgId)}/targets`),

@@ -14,6 +14,7 @@ import {
   createRepositoryService,
   createInvitationService,
   createMemberService,
+  createAiBudgetService,
   createOrgPolicyService,
   createOrganizationService,
   createSecretService,
@@ -59,6 +60,7 @@ import { orgRoutes } from './modules/orgs/routes.js';
 import { operationRoutes } from './modules/operations/routes.js';
 import { approvalRoutes } from './modules/approvals/routes.js';
 import { planRoutes } from './modules/plans/routes.js';
+import { aiRoutes } from './modules/ai/routes.js';
 import { policyRoutes } from './modules/policy/routes.js';
 import { secretRoutes } from './modules/secrets/routes.js';
 import { targetRoutes } from './modules/targets/routes.js';
@@ -171,6 +173,15 @@ export function buildApp(
   const operations = createOperationService(deps);
   const reconciles = createReconcileRequestService(deps);
   const githubWebhooks = createGithubWebhookService({ ...deps, intents: deps.environmentIntents });
+  const aiBudget = createAiBudgetService({
+    ...deps,
+    ai: {
+      provider: deps.config.ai.provider,
+      maxDailyCostUsd: deps.config.ai.maxDailyCostUsd,
+      priceInputPer1kUsd: deps.config.ai.priceInputPer1kUsd,
+      priceOutputPer1kUsd: deps.config.ai.priceOutputPer1kUsd,
+    },
+  });
 
   const router = express.Router();
   router.use('/v1/orgs/:orgId', resolveOrg(deps));
@@ -203,6 +214,7 @@ export function buildApp(
       ...apiKeyRoutes(apiKeys),
       ...auditRoutes(deps),
       ...policyRoutes(policy, authorizer),
+      ...aiRoutes(deps.modelProvider, aiBudget),
       ...targetRoutes(targets, authorizer),
       ...secretRoutes(secrets, authorizer),
       ...(opts.extraRoutes ?? []),

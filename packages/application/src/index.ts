@@ -21,6 +21,15 @@ export type { InvitationService, InvitationView } from './services/invitations.j
 export { actorOf } from './services/audit-actor.js';
 export { createApiKeyService, parseApiKey } from './services/api-keys.js';
 export type { ApiKeyService } from './services/api-keys.js';
+export { createAiBudgetService } from './services/ai-budget.js';
+export type {
+  AiBudgetCheck,
+  AiBudgetConfig,
+  AiBudgetLimit,
+  AiBudgetService,
+  AiRequestRecord,
+  AiRequestStatus,
+} from './services/ai-budget.js';
 export { createOrgPolicyService } from './services/org-policy.js';
 export type { OrgPolicyService } from './services/org-policy.js';
 export { createTargetService } from './services/targets.js';

@@ -1,3 +1,5 @@
+import { createModelProvider, loadMockResponses } from '@cloudforge/ai';
+import type { ModelProvider } from '@cloudforge/ai';
 import { createEnvironmentIntentService } from '@cloudforge/application';
 import type {
   AnalysisToolsPort,
@@ -70,6 +72,8 @@ export type ApiDeps = ServiceDeps & {
   repoProvider: RepoProviderPort;
   /** Overrides and draft specs from analyses (CF-042). */
   analysisTools: AnalysisToolsPort;
+  /** The AI model provider; null when `AI_PROVIDER=disabled` (CF-068). */
+  modelProvider: ModelProvider | null;
 };
 
 /**
@@ -133,6 +137,15 @@ export function createDeps(config: Readonly<ApiConfig>): ApiDeps {
       maxConnections: config.http.sseMaxConnections,
     }),
     analysisTools: createAnalysisTools(),
+    modelProvider: createModelProvider(
+      {
+        provider: config.ai.provider,
+        liveCallsEnabled: config.ai.liveCallsEnabled,
+        bedrock: config.ai.bedrock,
+      },
+      // Canned mock responses are read when `evals/*.mock-responses.json` exists; absent files mean rules only.
+      { clock: systemClock, mockResponses: loadMockResponses(path.resolve('evals')) },
+    ),
     repoProvider: createRepoProvider({
       db,
       fixturesDir: path.resolve(config.fixtures.dir),

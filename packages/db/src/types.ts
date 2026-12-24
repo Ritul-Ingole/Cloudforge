@@ -1,4 +1,5 @@
 import type { PrismaClient, Prisma } from './generated/prisma/client.js';
+import type { AiUsageRepository } from './repositories/global/ai-usage.js';
 import type { EventCursorsRepository } from './repositories/global/event-cursors.js';
 import type { GithubInstallationsLookupRepository } from './repositories/global/github-installations-lookup.js';
 import type { InboundWebhooksRepository } from './repositories/global/inbound-webhooks.js';
@@ -12,6 +13,7 @@ import type { AuditRepository } from './repositories/tenant/audit.js';
 import type { IdempotencyRepository } from './repositories/tenant/idempotency.js';
 import type { InvitationsRepository } from './repositories/tenant/invitations.js';
 import type { MembershipsRepository } from './repositories/tenant/memberships.js';
+import type { AiRequestsRepository } from './repositories/tenant/ai-requests.js';
 import type { OrgPoliciesRepository } from './repositories/tenant/org-policies.js';
 import type { SecretsRepository } from './repositories/tenant/secrets.js';
 import type { GithubInstallationsTenantRepository } from './repositories/tenant/github-installations.js';
@@ -57,6 +59,7 @@ export type {
   Artifact as ArtifactRow,
   Resource as ResourceRow,
   SpecRevision as SpecRevisionRow,
+  AiRequest as AiRequestRow,
   AuditEvent as AuditEventRow,
   DeploymentTarget as TargetRow,
   Environment as EnvironmentRow,
@@ -89,6 +92,7 @@ export type GlobalRepositories = {
   invitationsLookup: InvitationsLookupRepository;
   apiKeysLookup: ApiKeysLookupRepository;
   eventCursors: EventCursorsRepository;
+  aiUsage: AiUsageRepository;
 };
 
 /** Repositories bound to one organization by `forOrg`. No method takes an `organizationId`. */
@@ -119,4 +123,5 @@ export type TenantRepositories = {
   domainEvents: DomainEventsRepository;
   githubInstallations: GithubInstallationsTenantRepository;
   projects: ProjectsRepository;
+  aiRequests: AiRequestsRepository;
 };
