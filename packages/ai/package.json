@@ -11,6 +11,7 @@
     "test": "vitest run --root ../.. --project unit packages/ai"
   },
   "dependencies": {
+    "@cloudforge/compiler": "workspace:*",
     "@cloudforge/contracts": "workspace:*",
     "@cloudforge/core": "workspace:*",
     "@cloudforge/spec": "workspace:*",

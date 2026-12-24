@@ -1,3 +1,4 @@
+import { aiBudgetError } from '@cloudforge/application';
 import type { AiBudgetService } from '@cloudforge/application';
 import { AppError } from '@cloudforge/core';
 import type { ModelProvider } from '@cloudforge/ai';
@@ -36,20 +37,7 @@ export async function guardAiBudget(
   const result = await budget.check(orgId, estimatedInputTokens);
   if (result.ok) return;
   res.setHeader('Retry-After', String(result.retryAfterSeconds));
-  throw new AppError(
-    'AI_BUDGET_EXCEEDED',
-    `The AI budget is used up (${result.limit}). Try again in ${String(result.retryAfterSeconds)} seconds.`,
-    {
-      details: [
-        {
-          path: 'limit',
-          code: result.limit,
-          message: 'This limit was exceeded.',
-          meta: { retryAfterSeconds: result.retryAfterSeconds },
-        },
-      ],
-    },
-  );
+  throw aiBudgetError(result);
 }
 
 function orgId(req: TypedRequest<unknown, unknown>): string {

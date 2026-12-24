@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { DecimalStringSchema, IsoDateTimeSchema } from '../common.js';
+import { DecimalStringSchema, IsoDateTimeSchema, IssueSchema, UuidSchema } from '../common.js';
+import { PolicyResultSchema } from '../policy.js';
 
 /**
  * `GET /ai/usage`. The counters use two windows:
@@ -21,3 +22,62 @@ export const AiUsageDtoSchema = z.strictObject({
   }),
 });
 export type AiUsageDto = z.infer<typeof AiUsageDtoSchema>;
+
+/**
+ * The Architect output (AI.md section 4.4). `spec` is an `EnvironmentSpecV1` document or null. It stays `unknown`
+ * here because contracts do not depend on `@cloudforge/spec`; the pipeline validates it with that schema.
+ *
+ * @see docs/specs/AI.md#44-output-schema-and-validation
+ */
+export const ArchitectProposalSchema = z.strictObject({
+  summary: z.string().min(1).max(500),
+  spec: z.unknown().nullable(),
+  assumptions: z
+    .array(
+      z.strictObject({
+        text: z.string().max(300),
+        evidence: z.array(z.string().regex(/^(E\d+|user)$/)).max(5),
+      }),
+    )
+    .max(20),
+  questions: z.array(z.string().max(300)).max(10),
+  unsupportedRequests: z
+    .array(z.strictObject({ request: z.string().max(200), reason: z.string().max(300) }))
+    .max(10),
+  confidence: z.enum(['high', 'medium', 'low']),
+});
+export type ArchitectProposal = z.infer<typeof ArchitectProposalSchema>;
+
+/**
+ * `POST /ai/architect-proposals`. The prompt is checked for a non-blank value here. Its length limit (4,000
+ * characters) is checked by the service, so an over-long prompt gets `413 AI_INPUT_TOO_LARGE`, not a 400.
+ *
+ * @see docs/specs/API.md#11-ai
+ */
+export const CreateArchitectProposalRequestSchema = z.strictObject({
+  projectId: UuidSchema,
+  prompt: z.string().refine((s) => s.trim().length > 0, 'The prompt must not be blank.'),
+  analysisId: UuidSchema.optional(),
+  baseSpecRevisionId: UuidSchema.optional(),
+});
+export type CreateArchitectProposalRequest = z.infer<typeof CreateArchitectProposalRequestSchema>;
+
+/** `AiProposalDto` of API.md section 11. */
+export const AiProposalDtoSchema = z.strictObject({
+  id: UuidSchema,
+  projectId: UuidSchema,
+  status: z.enum(['valid', 'partial', 'invalid']),
+  proposal: ArchitectProposalSchema,
+  specYaml: z.string().nullable(),
+  validation: z.strictObject({
+    issues: z.array(IssueSchema),
+    compileIssues: z.array(IssueSchema),
+    policy: z.array(PolicyResultSchema),
+  }),
+  provider: z.string(),
+  modelId: z.string().nullable(),
+  promptTemplateVersion: z.string(),
+  createdAt: IsoDateTimeSchema,
+  expiresAt: IsoDateTimeSchema,
+});
+export type AiProposalDto = z.infer<typeof AiProposalDtoSchema>;

@@ -34,6 +34,7 @@ export type SpecRevisionDto = z.infer<typeof SpecRevisionDtoSchema>;
 export const CreateSpecRequestSchema = z.union([
   z.strictObject({ name: DnsLabelSchema, contentYaml: z.string().min(1) }),
   z.strictObject({ name: DnsLabelSchema, fromAnalysisId: UuidSchema }),
+  z.strictObject({ name: DnsLabelSchema, aiProposalId: UuidSchema }),
 ]);
 export type CreateSpecRequest = z.infer<typeof CreateSpecRequestSchema>;
 

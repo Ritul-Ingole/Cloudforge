@@ -14,6 +14,7 @@ import type { IdempotencyRepository } from './repositories/tenant/idempotency.js
 import type { InvitationsRepository } from './repositories/tenant/invitations.js';
 import type { MembershipsRepository } from './repositories/tenant/memberships.js';
 import type { AiRequestsRepository } from './repositories/tenant/ai-requests.js';
+import type { AiProposalsRepository } from './repositories/tenant/ai-proposals.js';
 import type { OrgPoliciesRepository } from './repositories/tenant/org-policies.js';
 import type { SecretsRepository } from './repositories/tenant/secrets.js';
 import type { GithubInstallationsTenantRepository } from './repositories/tenant/github-installations.js';
@@ -59,6 +60,7 @@ export type {
   Artifact as ArtifactRow,
   Resource as ResourceRow,
   SpecRevision as SpecRevisionRow,
+  AiProposal as AiProposalRow,
   AiRequest as AiRequestRow,
   AuditEvent as AuditEventRow,
   DeploymentTarget as TargetRow,
@@ -124,4 +126,5 @@ export type TenantRepositories = {
   githubInstallations: GithubInstallationsTenantRepository;
   projects: ProjectsRepository;
   aiRequests: AiRequestsRepository;
+  aiProposals: AiProposalsRepository;
 };

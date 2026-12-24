@@ -1,13 +1,18 @@
-import type { AiBudgetService } from '@cloudforge/application';
+import type { AiBudgetService, ArchitectService } from '@cloudforge/application';
+import { CreateArchitectProposalRequestSchema } from '@cloudforge/contracts';
 import type { ModelProvider } from '@cloudforge/ai';
 import { route } from '../../http/route.js';
 import type { RouteDef } from '../../http/route.js';
+import type { Authorizer } from '../../middleware/authorize.js';
+import { createArchitectProposal, getArchitectProposal } from './architect.js';
 import { getAiUsage } from './usage.js';
 
 /** @see docs/specs/API.md#11-ai */
 export function aiRoutes(
   provider: ModelProvider | null,
   budget: AiBudgetService,
+  architect: ArchitectService,
+  authz: Authorizer,
 ): RouteDef<unknown, unknown>[] {
   return [
     route({
@@ -15,6 +20,19 @@ export function aiRoutes(
       path: '/v1/orgs/:orgId/ai/usage',
       permission: 'ai.use',
       handler: getAiUsage(provider, budget),
+    }),
+    route({
+      method: 'post',
+      path: '/v1/orgs/:orgId/ai/architect-proposals',
+      permission: 'ai.use',
+      body: CreateArchitectProposalRequestSchema,
+      handler: createArchitectProposal(provider, budget, architect, authz),
+    }),
+    route({
+      method: 'get',
+      path: '/v1/orgs/:orgId/ai/architect-proposals/:proposalId',
+      permission: 'projects.read',
+      handler: getArchitectProposal(architect, authz),
     }),
   ] as RouteDef<unknown, unknown>[];
 }

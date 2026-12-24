@@ -138,6 +138,37 @@ export function createSpecService(deps: ServiceDeps & { tools: AnalysisToolsPort
     };
   }
 
+  /**
+   * The proposal a spec is saved from. It must belong to the same project and have not expired. An unknown, expired or
+   * foreign proposal is `NOT_FOUND`. A proposal with no spec is `SPEC_INVALID` (422) with the detail `proposal.no_spec`.
+   */
+  async function usableProposal(
+    tx: Pick<TxDb, 'forOrg'>,
+    orgId: string,
+    proposalId: string,
+    projectId: string,
+  ): Promise<{ id: string; specYaml: string }> {
+    const row = await tx.forOrg(orgId).aiProposals.get(proposalId);
+    if (
+      row === null ||
+      row.projectId !== projectId ||
+      row.expiresAt.getTime() <= deps.clock.now().getTime()
+    ) {
+      throw notFound('AI proposal');
+    }
+    if (row.specYaml === null) {
+      throw specInvalid([
+        {
+          path: '/aiProposalId',
+          code: 'proposal.no_spec',
+          message: 'The proposal has no spec to save.',
+          severity: 'error',
+        },
+      ]);
+    }
+    return { id: row.id, specYaml: row.specYaml };
+  }
+
   /** A draft from an analysis, with the project's overrides applied. */
   async function draftYaml(
     tx: TxDb,
@@ -189,13 +220,24 @@ export function createSpecService(deps: ServiceDeps & { tools: AnalysisToolsPort
           if (project === null || project.archivedAt !== null) throw notFound('Project');
           if ((await org.specs.getByName(project.id, input.name)) !== null) throw conflict;
 
-          const yaml =
-            'contentYaml' in input
-              ? input.contentYaml
-              : await draftYaml(tx, orgId, project.id, {
-                  name: input.name,
-                  analysisId: input.fromAnalysisId,
-                });
+          let yaml: string;
+          let source: 'manual' | 'analysis' | 'ai_proposal';
+          let aiProposalId: string | null = null;
+          if ('contentYaml' in input) {
+            yaml = input.contentYaml;
+            source = 'manual';
+          } else if ('aiProposalId' in input) {
+            const proposal = await usableProposal(tx, orgId, input.aiProposalId, project.id);
+            yaml = proposal.specYaml;
+            source = 'ai_proposal';
+            aiProposalId = proposal.id;
+          } else {
+            yaml = await draftYaml(tx, orgId, project.id, {
+              name: input.name,
+              analysisId: input.fromAnalysisId,
+            });
+            source = 'analysis';
+          }
           const checked = await check(tx, orgId, yaml);
           if (!checked.ok) throw specInvalid(checked.issues);
 
@@ -209,11 +251,12 @@ export function createSpecService(deps: ServiceDeps & { tools: AnalysisToolsPort
           const revision = await org.specRevisions.insert({
             specId: spec.id,
             revision: 1,
-            source: 'contentYaml' in input ? 'manual' : 'analysis',
+            source,
             contentYaml: yaml,
             normalized: checked.spec,
             specDigest: checked.digest,
             schemaVersion: SCHEMA_VERSION,
+            aiProposalId,
             ...createdBy,
           });
           return { specId: spec.id, revision, warnings: checked.warnings };
@@ -276,6 +319,11 @@ export function createSpecService(deps: ServiceDeps & { tools: AnalysisToolsPort
               },
             ],
           });
+        }
+        if (input.aiProposalId !== undefined) {
+          const project = await org.projects.get(spec.projectId);
+          if (project === null) throw notFound('Project');
+          await usableProposal(tx, orgId, input.aiProposalId, project.id);
         }
         const checked = await check(tx, orgId, input.contentYaml);
         if (!checked.ok) throw specInvalid(checked.issues);

@@ -1,0 +1,82 @@
+import {
+  buildArchitectContext,
+  estimateInputTokens,
+  fitToTokenBudget,
+  runArchitectPipeline,
+  TEMPLATE_VERSION,
+} from '@cloudforge/ai';
+import type { ModelProvider } from '@cloudforge/ai';
+import { assembleCompileInput } from '@cloudforge/application';
+import type { ArchitectOutcome, ArchitectPort, ArchitectRequest } from '@cloudforge/application';
+import { compile } from '@cloudforge/compiler';
+import type { CompileInput } from '@cloudforge/compiler';
+
+/**
+ * The Architect port backed by `@cloudforge/ai`. It builds the context from the plain data the service loads, calls
+ * the provider through the pipeline, and maps the compile input of a spec. The application package never sees the AI
+ * package.
+ *
+ * @see docs/architecture/MODULES.md#52-dependency-injection
+ */
+export function createArchitectAdapter(deps: { provider: ModelProvider }): ArchitectPort {
+  const { provider } = deps;
+
+  function contextOf(req: ArchitectRequest) {
+    const built = buildArchitectContext({
+      targets: req.targets.map((t) => ({ name: t.name, kind: t.kind })),
+      analysis: req.analysis,
+      baseSpecYaml: req.baseSpecYaml,
+      secretNames: req.secretNames,
+    });
+    return fitToTokenBudget(built, req.prompt);
+  }
+
+  return {
+    prepare(req) {
+      const fitted = contextOf(req);
+      if (fitted === null) return null;
+      return {
+        estimatedInputTokens: estimateInputTokens(fitted.ctx, req.prompt),
+        templateVersion: TEMPLATE_VERSION,
+        provider: provider.id,
+        modelId: provider.modelId,
+      };
+    },
+
+    async run(req): Promise<ArchitectOutcome> {
+      const fitted = contextOf(req);
+      if (fitted === null) throw new Error('The request does not fit the input budget; call prepare first.');
+      const result = await runArchitectPipeline(
+        { provider, compile },
+        {
+          organizationId: req.organizationId,
+          prompt: req.prompt,
+          context: fitted.ctx,
+          evidenceIds: req.analysis === null ? [] : req.analysis.evidence.map((e) => e.id),
+          compileInputFor(spec: CompileInput['spec']): CompileInput | null {
+            const target = req.targets.find((t) => t.name === spec.target);
+            if (target === undefined) return null;
+            return assembleCompileInput({
+              organizationId: req.organizationId,
+              environment: { id: req.projectId, name: 'proposal-preview' },
+              action: 'create',
+              spec,
+              commitSha: req.commitSha,
+              target,
+              orgPolicy: req.orgPolicy,
+              secretNames: req.secretNames,
+              repositoryTrustedForBuild: req.repositoryTrustedForBuild,
+              requestedProfile: undefined,
+            });
+          },
+        },
+      );
+      if (result.kind === 'provider_error') {
+        // `invalid_response` never reaches here: the pipeline sends it down the repair path.
+        const code = result.code === 'invalid_response' ? 'unavailable' : result.code;
+        return { kind: 'provider_error', code, usage: result.usage, latencyMs: result.latencyMs };
+      }
+      return result;
+    },
+  };
+}

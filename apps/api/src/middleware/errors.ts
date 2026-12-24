@@ -60,8 +60,10 @@ export function errorHandler(logger: Logger): ErrorRequestHandler {
     const status = ERROR_CODES[mapped.code].status;
     if (status >= 500) logger.error({ err, requestId }, 'request error');
     if ((status === 429 || status === 503) && res.getHeader('Retry-After') === undefined) {
-      // shortcut: ERRORS.md section 1 requires Retry-After but gives no value; 1 second until a task defines one.
-      res.setHeader('Retry-After', '1');
+      // A detail that carries `meta.retryAfterSeconds` sets the value (AI budget and provider errors). Otherwise
+      // 1 second, until a task defines another default.
+      const retry = mapped.details.find((d) => typeof d.meta?.['retryAfterSeconds'] === 'number');
+      res.setHeader('Retry-After', String(retry?.meta?.['retryAfterSeconds'] ?? 1));
     }
     const body: ErrorEnvelope = {
       error: {

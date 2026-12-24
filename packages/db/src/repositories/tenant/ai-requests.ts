@@ -47,6 +47,10 @@ export function aiRequestsRepository(c: Client, organizationId: string) {
       });
     },
 
+    get(id: string): Promise<AiRequestRow | null> {
+      return c.aiRequest.findUnique({ where: { organizationId_id: { organizationId, id } } });
+    },
+
     /** Requests in `[from, to)` that count toward the hourly limit. */
     countBetween(from: Date, to: Date): Promise<number> {
       return c.aiRequest.count({

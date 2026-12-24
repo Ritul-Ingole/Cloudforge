@@ -1,4 +1,5 @@
 import {
+  AiProposalDtoSchema,
   AiUsageDtoSchema,
   AnalysisDtoSchema,
   ApiKeyDtoSchema,
@@ -67,7 +68,9 @@ import type {
   GithubAppInfoDto,
   GithubInstallLinkDto,
   GithubInstallationDto,
+  AiProposalDto,
   AiUsageDto,
+  CreateArchitectProposalRequest,
   GithubRepositoryCandidateDto,
   InvitationDto,
   MemberDto,
@@ -334,6 +337,12 @@ export function createApiClient(o: ApiClientOptions) {
     /** AI usage of the organization: requests this UTC hour, tokens and cost this UTC day, and the limits. */
     getAiUsage: (orgId: string): Promise<AiUsageDto> =>
       typed(AiUsageDtoSchema, 'GET', `${org(orgId)}/ai/usage`),
+
+    /** `POST /ai/architect-proposals`. Nothing is saved as a spec until a spec is created from the proposal. */
+    createArchitectProposal: (orgId: string, body: CreateArchitectProposalRequest): Promise<AiProposalDto> =>
+      typed(AiProposalDtoSchema, 'POST', `${org(orgId)}/ai/architect-proposals`, { body }),
+    getArchitectProposal: (orgId: string, proposalId: string): Promise<AiProposalDto> =>
+      typed(AiProposalDtoSchema, 'GET', `${org(orgId)}/ai/architect-proposals/${proposalId}`),
 
     listTargets: (orgId: string): Promise<TargetDto[]> =>
       typed(z.array(TargetDtoSchema), 'GET', `${org(orgId)}/targets`),

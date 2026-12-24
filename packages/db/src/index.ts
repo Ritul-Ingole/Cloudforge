@@ -2,6 +2,7 @@ export { createDb } from './db.js';
 export type { Db } from './db.js';
 export type { NewExecutionPlan } from './repositories/tenant/execution-plans.js';
 export type { AiWindowTotals, NewAiRequest } from './repositories/tenant/ai-requests.js';
+export type { NewAiProposal } from './repositories/tenant/ai-proposals.js';
 export { PLACEHOLDER_TREE_DIGEST } from './repositories/tenant/repository-snapshots.js';
 export type { AnalysisWithSnapshot } from './repositories/tenant/analyses.js';
 export type { ProjectWithAnalysis } from './repositories/tenant/projects.js';
@@ -77,6 +78,7 @@ export { createSecretBox } from './crypto/secret-box.js';
 export { OrgPolicySettingsSchema } from './json-schemas.js';
 export type { OrgPolicySettings } from './json-schemas.js';
 export type {
+  AiProposalRow,
   AiRequestRow,
   ApiKeyRow,
   AnalysisRow,

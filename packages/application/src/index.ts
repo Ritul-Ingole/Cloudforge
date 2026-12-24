@@ -21,7 +21,18 @@ export type { InvitationService, InvitationView } from './services/invitations.j
 export { actorOf } from './services/audit-actor.js';
 export { createApiKeyService, parseApiKey } from './services/api-keys.js';
 export type { ApiKeyService } from './services/api-keys.js';
-export { createAiBudgetService } from './services/ai-budget.js';
+export { createAiBudgetService, aiBudgetError } from './services/ai-budget.js';
+export { retryAfterError } from './services/ai-errors.js';
+export { createArchitectService, MAX_PROMPT_CHARS } from './services/architect.js';
+export type { AiProposalView, ArchitectService } from './services/architect.js';
+export type {
+  ArchitectOutcome,
+  ArchitectPort,
+  ArchitectPrepared,
+  ArchitectProviderCode,
+  ArchitectRequest,
+  ArchitectUsage,
+} from './ports/ai.js';
 export type {
   AiBudgetCheck,
   AiBudgetConfig,

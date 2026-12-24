@@ -1,26 +1,12 @@
 import { z } from 'zod';
 
+import { ArchitectProposalSchema } from '@cloudforge/contracts';
+
 /**
- * Test-local copies of the output schemas in AI.md sections 4.4 and 5.3. CF-069 and CF-072 own the real schemas
- * (`packages/ai/src/{architect,diagnostics}/schema.ts`) and replace these copies.
+ * The Architect schema is the real one (`@cloudforge/contracts`, AI.md section 4.4). The diagnosis schema is still a
+ * test-local copy of AI.md section 5.3 until CF-072 adds the real one.
  */
-export const ArchitectProposalSchema = z.strictObject({
-  summary: z.string().min(1).max(500),
-  spec: z.unknown().nullable(),
-  assumptions: z
-    .array(
-      z.strictObject({
-        text: z.string().max(300),
-        evidence: z.array(z.string().regex(/^(E\d+|user)$/)).max(5),
-      }),
-    )
-    .max(20),
-  questions: z.array(z.string().max(300)).max(10),
-  unsupportedRequests: z
-    .array(z.strictObject({ request: z.string().max(200), reason: z.string().max(300) }))
-    .max(10),
-  confidence: z.enum(['high', 'medium', 'low']),
-});
+export { ArchitectProposalSchema };
 
 const evidenceId = z.string().regex(/^(L\d+|F:[a-zA-Z.]+)$/);
 

@@ -1,9 +1,11 @@
 import { Dec } from '@cloudforge/compiler';
+import type { AppError } from '@cloudforge/core';
 import { DEFAULT_ORG_POLICY } from '@cloudforge/contracts';
 import type { AiUsageDto } from '@cloudforge/contracts';
 import { OrgPolicySettingsSchema } from '@cloudforge/db';
 import type { TxDb } from '@cloudforge/db';
 import type { ServiceDeps } from '../deps.js';
+import { retryAfterError } from './ai-errors.js';
 
 /**
  * AI budgets and request records (AI.md section 7). The AI package never reads the database, so the limits and the
@@ -33,7 +35,8 @@ export type AiBudgetConfig = {
 
 export type AiRequestRecord = {
   organizationId: string;
-  userId: string;
+  /** Null for an API key or system caller. */
+  userId: string | null;
   feature: 'architect' | 'diagnostics';
   provider: string;
   modelId: string | null;
@@ -46,6 +49,18 @@ export type AiRequestRecord = {
   /** Accepted for the caller's `ai_proposals` row, not stored here: `ai_requests` keeps metadata only. */
   promptSha256: string;
 };
+
+/** The `AI_BUDGET_EXCEEDED` error for a failed check: 429 with the Retry-After value in its detail. */
+export function aiBudgetError(check: { limit: AiBudgetLimit; retryAfterSeconds: number }): AppError {
+  return retryAfterError({
+    code: 'AI_BUDGET_EXCEEDED',
+    message: `The AI budget is used up (${check.limit}). Try again in ${String(check.retryAfterSeconds)} seconds.`,
+    path: 'limit',
+    detailCode: check.limit,
+    detailMessage: 'This limit was exceeded.',
+    retryAfterSeconds: check.retryAfterSeconds,
+  });
+}
 
 export type AiBudgetService = {
   /**

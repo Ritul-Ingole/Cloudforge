@@ -15,6 +15,7 @@ import {
   createInvitationService,
   createMemberService,
   createAiBudgetService,
+  createArchitectService,
   createOrgPolicyService,
   createOrganizationService,
   createSecretService,
@@ -61,6 +62,7 @@ import { operationRoutes } from './modules/operations/routes.js';
 import { approvalRoutes } from './modules/approvals/routes.js';
 import { planRoutes } from './modules/plans/routes.js';
 import { aiRoutes } from './modules/ai/routes.js';
+import { createArchitectAdapter } from './adapters/ai.js';
 import { policyRoutes } from './modules/policy/routes.js';
 import { secretRoutes } from './modules/secrets/routes.js';
 import { targetRoutes } from './modules/targets/routes.js';
@@ -183,6 +185,13 @@ export function buildApp(
     },
   });
 
+  // The port is built from the provider of this app, so a test that replaces `modelProvider` gets the same adapter.
+  const architect = createArchitectService({
+    ...deps,
+    budget: aiBudget,
+    port: deps.modelProvider === null ? null : createArchitectAdapter({ provider: deps.modelProvider }),
+  });
+
   const router = express.Router();
   router.use('/v1/orgs/:orgId', resolveOrg(deps));
   mountRoutes(
@@ -214,7 +223,7 @@ export function buildApp(
       ...apiKeyRoutes(apiKeys),
       ...auditRoutes(deps),
       ...policyRoutes(policy, authorizer),
-      ...aiRoutes(deps.modelProvider, aiBudget),
+      ...aiRoutes(deps.modelProvider, aiBudget, architect, authorizer),
       ...targetRoutes(targets, authorizer),
       ...secretRoutes(secrets, authorizer),
       ...(opts.extraRoutes ?? []),
