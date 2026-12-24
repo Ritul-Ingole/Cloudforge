@@ -339,10 +339,19 @@ export function createApiClient(o: ApiClientOptions) {
       typed(AiUsageDtoSchema, 'GET', `${org(orgId)}/ai/usage`),
 
     /** `POST /ai/architect-proposals`. Nothing is saved as a spec until a spec is created from the proposal. */
-    createArchitectProposal: (orgId: string, body: CreateArchitectProposalRequest): Promise<AiProposalDto> =>
-      typed(AiProposalDtoSchema, 'POST', `${org(orgId)}/ai/architect-proposals`, { body }),
-    getArchitectProposal: (orgId: string, proposalId: string): Promise<AiProposalDto> =>
-      typed(AiProposalDtoSchema, 'GET', `${org(orgId)}/ai/architect-proposals/${proposalId}`),
+    createArchitectProposal: (
+      orgId: string,
+      body: CreateArchitectProposalRequest,
+      signal?: AbortSignal,
+    ): Promise<AiProposalDto> =>
+      typed(AiProposalDtoSchema, 'POST', `${org(orgId)}/ai/architect-proposals`, {
+        body,
+        ...(signal === undefined ? {} : { signal }),
+      }),
+    getArchitectProposal: (orgId: string, proposalId: string, signal?: AbortSignal): Promise<AiProposalDto> =>
+      typed(AiProposalDtoSchema, 'GET', `${org(orgId)}/ai/architect-proposals/${proposalId}`, {
+        ...(signal === undefined ? {} : { signal }),
+      }),
 
     listTargets: (orgId: string): Promise<TargetDto[]> =>
       typed(z.array(TargetDtoSchema), 'GET', `${org(orgId)}/targets`),

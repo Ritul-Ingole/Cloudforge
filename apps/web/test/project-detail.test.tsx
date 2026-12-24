@@ -19,7 +19,7 @@ import {
   uuid,
 } from './projects-fixtures';
 import { renderAs } from './settings-fixtures';
-import { errorBody } from './test-utils';
+import { errorBody, makeMeta } from './test-utils';
 
 vi.mock('next/navigation', () => import('./navigation-mock'));
 
@@ -38,6 +38,7 @@ function routes(over: Record<string, unknown> = {}) {
     [`GET ${base}/repositories/${uuid(101)}`]: { body: makeRepository() },
     [`GET ${base}/analyses/${ANALYSIS_ID}`]: { body: makeAnalysis() },
     [`GET ${base}/projects/${PROJECT_ID}/specs`]: { body: page([makeSpec(1)]) },
+    'GET /v1/meta': { body: makeMeta() },
     [`GET ${base}/environments`]: {
       body: page([makeEnvironment(1), makeEnvironment(2, { status: 'needs_intervention' })]),
     },
@@ -301,14 +302,34 @@ describe('S-07 project detail', () => {
       expect(calls.some((c) => c.method === 'POST')).toBe(false);
     });
 
-    it('renders Blank disabled with its reason, and the AI Architect disabled with an explanation', async () => {
+    it('renders Blank disabled with its reason, and "Ask AI Architect" as a link to S-10', async () => {
       renderAs('developer', <ProjectDetailPage />, routes());
       const blank = await screen.findByRole('button', { name: 'Blank' });
       expect((blank as HTMLButtonElement).disabled).toBe(true);
       expect(screen.getByText('Available with the spec editor')).toBeTruthy();
-      const architect = screen.getByRole('button', { name: 'Ask AI Architect' });
+      const architect = await screen.findByRole('link', { name: 'Ask AI Architect' });
+      expect(architect.getAttribute('href')).toBe(`/o/acme/projects/${PROJECT_ID}/architect`);
+    });
+
+    it('keeps "Ask AI Architect" disabled with a reason when the deployment has AI disabled', async () => {
+      const meta = makeMeta();
+      renderAs(
+        'developer',
+        <ProjectDetailPage />,
+        routes({
+          'GET /v1/meta': { body: { ...meta, features: { ...meta.features, aiProvider: 'disabled' } } },
+        }),
+      );
+      await screen.findByRole('button', { name: 'Blank' });
+      const architect = await screen.findByRole('button', { name: 'Ask AI Architect' });
       expect((architect as HTMLButtonElement).disabled).toBe(true);
-      expect(screen.getByText('The AI Architect is not available yet.')).toBeTruthy();
+      expect(await screen.findByText('AI is disabled for this deployment.')).toBeTruthy();
+    });
+
+    it('hides "Ask AI Architect" from a viewer', async () => {
+      renderAs('viewer', <ProjectDetailPage />, routes());
+      await screen.findByRole('heading', { name: 'Notes' });
+      expect(screen.queryByText('Ask AI Architect')).toBeNull();
     });
 
     it('disables "From analysis" until an analysis has succeeded', async () => {

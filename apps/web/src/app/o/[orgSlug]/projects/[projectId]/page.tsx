@@ -17,7 +17,7 @@ import {
   QueryBoundary,
 } from '../../../../../components/settings/SectionState';
 import { Badge } from '../../../../../components/ui/badge';
-import { Button } from '../../../../../components/ui/button';
+import { Button, buttonVariants } from '../../../../../components/ui/button';
 import { Dialog, DialogContent } from '../../../../../components/ui/dialog';
 import { EmptyState } from '../../../../../components/ui/empty-state';
 import { Input } from '../../../../../components/ui/input';
@@ -283,6 +283,12 @@ function SpecsTab({ project }: { project: ProjectDto }) {
   });
   const canWrite = roleCan(org.role, 'specs.write');
   const analyzed = project.latestAnalysis?.status === 'succeeded';
+  const meta = useQuery({
+    queryKey: qk.meta,
+    queryFn: () => api.client.getMeta(),
+    enabled: roleCan(org.role, 'ai.use'),
+  });
+  const aiOn = meta.data !== undefined && meta.data.features.aiProvider !== 'disabled';
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start gap-3">
@@ -317,14 +323,23 @@ function SpecsTab({ project }: { project: ProjectDto }) {
           <span className="text-text-muted">Creating specs needs the specs.write permission.</span>
         )}
         {roleCan(org.role, 'ai.use') ? (
-          <div className="flex flex-col gap-1">
-            <Button variant="secondary" disabled aria-describedby="architect-help">
+          aiOn ? (
+            <Link
+              className={buttonVariants({ variant: 'secondary' })}
+              href={`/o/${org.slug}/projects/${project.id}/architect`}
+            >
               Ask AI Architect
-            </Button>
-            <span id="architect-help" className="text-sm text-text-muted">
-              The AI Architect is not available yet.
-            </span>
-          </div>
+            </Link>
+          ) : (
+            <div className="flex flex-col gap-1">
+              <Button variant="secondary" disabled aria-describedby="architect-help">
+                Ask AI Architect
+              </Button>
+              <span id="architect-help" className="text-sm text-text-muted">
+                {meta.isPending ? 'Checking whether AI is available.' : 'AI is disabled for this deployment.'}
+              </span>
+            </div>
+          )
         ) : null}
       </div>
       <QueryBoundary query={specs}>
