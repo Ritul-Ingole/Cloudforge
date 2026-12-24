@@ -83,12 +83,30 @@ function nameInstance(name: string, schema: z.ZodType): void {
   registry.add(schema, { ...previous, _internal: { ...previous._internal, refId: name } });
 }
 
+const JSON_TYPES = ['string', 'number', 'boolean', 'null', 'array', 'object'] as const;
+
+/** Replaces the generated union of a recursive JSON schema by "any JSON value", keeping its component name. */
+function describeAnyJson(schema: z.ZodType): void {
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- same registry access as nameInstance
+  const registry = zodToOpenAPIRegistry;
+  const previous = (registry.get(schema) ?? {}) as Record<string, unknown>;
+  registry.add(schema, {
+    ...previous,
+    type: [...JSON_TYPES],
+    additionalProperties: true,
+    description: 'Any JSON value.',
+  });
+}
+
 export function registerComponents(registry: OpenAPIRegistry): void {
   const schemas = componentSchemas();
   // `EventEnvelopeSchema.data` is `z.json()`, a recursive schema. Naming it lets the converter write one `$ref`
-  // instead of expanding it forever. The name is document metadata only; parsing does not change.
+  // instead of expanding it forever. The document says only "any JSON value" (every JSON type, no self-reference),
+  // because a component that refers to itself cannot be turned into TypeScript types (TS2502). The name and the
+  // type list are document metadata only; parsing does not change.
   const json = contracts.EventEnvelopeSchema.shape.data;
   nameInstance('JsonValue', json);
+  describeAnyJson(json);
   for (const [name, schema] of schemas) nameInstance(name, schema);
   registry.register('JsonValue', json);
   for (const [name, schema] of schemas) registry.register(name, schema);

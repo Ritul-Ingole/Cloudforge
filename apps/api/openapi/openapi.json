@@ -16180,45 +16180,15 @@
         "type": "object"
       },
       "JsonValue": {
-        "anyOf": [
-          {
-            "type": "string"
-          },
-          {
-            "type": "number"
-          },
-          {
-            "type": "boolean"
-          },
-          {
-            "type": "null"
-          },
-          {
-            "items": {
-              "oneOf": [
-                {
-                  "$ref": "#/components/schemas/JsonValue"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "type": "array"
-          },
-          {
-            "additionalProperties": {
-              "oneOf": [
-                {
-                  "$ref": "#/components/schemas/JsonValue"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "type": "object"
-          }
+        "additionalProperties": true,
+        "description": "Any JSON value.",
+        "type": [
+          "string",
+          "number",
+          "boolean",
+          "null",
+          "array",
+          "object"
         ]
       },
       "LogLineDto": {
