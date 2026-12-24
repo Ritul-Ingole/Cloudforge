@@ -63,7 +63,8 @@ export function createRetryingFetch(opts: RetryOptions): typeof fetch {
       }
       if (response !== undefined) {
         if (!RETRY_STATUSES.has(response.status) || attempt >= MAX_RETRIES) return response;
-        await response.body?.cancel();
+        // Frees the connection; the answer is not needed.
+        response.body?.cancel().catch(() => undefined);
       }
       await sleep(retryDelayMs(attempt, response, random));
     }

@@ -38,6 +38,7 @@
     "tf:check": "tsx scripts/tf-check.mjs",
     "openapi:generate": "pnpm db:generate && tsx apps/api/scripts/openapi.ts",
     "openapi:check": "pnpm db:generate && tsx apps/api/scripts/openapi.ts --check",
+    "sdk:generate": "pnpm --filter @cloudforge/sdk generate",
     "test:ai-eval": "tsx packages/ai/eval/run.ts --provider mock"
   },
   "devDependencies": {
@@ -46,6 +47,7 @@
     "@cloudforge/config": "workspace:*",
     "@cloudforge/queue": "workspace:*",
     "@cloudforge/repo-intel": "workspace:*",
+    "@cloudforge/sdk": "workspace:*",
     "@eslint/js": "10.0.1",
     "@next/eslint-plugin-next": "16.5.1",
     "@playwright/test": "1.65.2",
