@@ -13,6 +13,12 @@ export type {
   EnvironmentWithRefs,
 } from './repositories/tenant/environments.js';
 export type { TxDb } from './tx.js';
+export type {
+  DeliveryResult,
+  FailureOutcome,
+  WebhookDeliveryWithType,
+} from './repositories/tenant/webhooks.js';
+export type { ActiveSubscriptionRef, DueDeliveryRef } from './repositories/global/webhook-dispatch.js';
 export { ADVISORY_LOCK_IDS, tryAcquireAdvisoryLock } from './sql/advisory-lock.js';
 export type { AdvisoryLock } from './sql/advisory-lock.js';
 export { listDueApprovals } from './sql/approval-expiry.js';
@@ -116,4 +122,6 @@ export type {
   TargetRow,
   TenantRepositories,
   UserRow,
+  WebhookDeliveryRow,
+  WebhookSubscriptionRow,
 } from './types.js';

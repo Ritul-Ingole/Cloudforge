@@ -1,6 +1,9 @@
 import { ConfigError, loadConfig } from '@cloudforge/config';
+import { createSecretBox } from '@cloudforge/db';
 import { createConsumer } from './consumer/loop.js';
 import { createDeps } from './deps.js';
+import { createDispatcher } from './dispatcher/leader.js';
+import type { Dispatcher } from './dispatcher/leader.js';
 import { createRegistry } from './handlers/registry.js';
 import { createRelay } from './relay/relay.js';
 import { SCHEDULED_JOBS } from './scheduler/registry.js';
@@ -23,6 +26,7 @@ function start(): void {
   let consumer: ReturnType<typeof createConsumer> | undefined;
   let relay: ReturnType<typeof createRelay> | undefined;
   let scheduler: ReturnType<typeof createScheduler> | undefined;
+  let dispatcher: Dispatcher | undefined;
   for (const role of config.worker.roles) {
     if (role === 'consumer') {
       consumer = createConsumer(deps, createRegistry(config.nodeEnv));
@@ -36,7 +40,20 @@ function start(): void {
         logger.error('scheduler failed to start');
       });
     } else {
-      logger.info({ role }, 'role not available yet');
+      const box = createSecretBox(config.secrets.encryptionKey, config.secrets.encryptionKeyVersion);
+      dispatcher = createDispatcher({
+        db: deps.db,
+        databaseUrl: deps.databaseUrl,
+        clock: deps.clock,
+        logger,
+        workerId: deps.workerId,
+        random: deps.random,
+        open: (sealed) => box.open(sealed),
+        allowLocalhost: config.webhooks.allowLocalhost,
+      });
+      dispatcher.start().catch(() => {
+        logger.error('dispatcher failed to start');
+      });
     }
   }
 
@@ -47,6 +64,7 @@ function start(): void {
     logger.info({ signal }, 'worker shutting down');
     void (async () => {
       await scheduler?.stop(); // leader first, so a standby can take over
+      await dispatcher?.stop(); // same for the dispatcher: leadership goes before the loops wind down
       await relay?.stop(); // before the consumer: no new messages while handlers wind down
       const result = (await consumer?.stop({ graceSeconds: config.worker.shutdownGraceSeconds })) ?? 'clean';
       await deps.db.close();

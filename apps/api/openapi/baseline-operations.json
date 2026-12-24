@@ -116,6 +116,11 @@
       "path": "/v1/orgs/{orgId}/targets"
     },
     {
+      "operationId": "createWebhookSubscription",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/webhook-subscriptions"
+    },
+    {
       "operationId": "deleteEnvironment",
       "method": "delete",
       "path": "/v1/orgs/{orgId}/environments/{envId}"
@@ -124,6 +129,11 @@
       "operationId": "deleteSecret",
       "method": "delete",
       "path": "/v1/orgs/{orgId}/secrets/{name}"
+    },
+    {
+      "operationId": "deleteWebhookSubscription",
+      "method": "delete",
+      "path": "/v1/orgs/{orgId}/webhook-subscriptions/{subscriptionId}"
     },
     {
       "operationId": "devLogin",
@@ -246,6 +256,11 @@
       "path": "/v1/orgs/{orgId}/targets/{targetId}"
     },
     {
+      "operationId": "getWebhookSubscription",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/webhook-subscriptions/{subscriptionId}"
+    },
+    {
       "operationId": "listAnalyses",
       "method": "get",
       "path": "/v1/orgs/{orgId}/projects/{projectId}/analyses"
@@ -356,6 +371,16 @@
       "path": "/v1/orgs/{orgId}/targets"
     },
     {
+      "operationId": "listWebhookDeliveries",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/webhook-subscriptions/{subscriptionId}/deliveries"
+    },
+    {
+      "operationId": "listWebhookSubscriptions",
+      "method": "get",
+      "path": "/v1/orgs/{orgId}/webhook-subscriptions"
+    },
+    {
       "operationId": "logout",
       "method": "post",
       "path": "/v1/auth/logout"
@@ -411,6 +436,11 @@
       "path": "/v1/orgs/{orgId}/invitations/{invitationId}"
     },
     {
+      "operationId": "rotateWebhookSecret",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/webhook-subscriptions/{subscriptionId}/rotate-secret"
+    },
+    {
       "operationId": "startGithubLogin",
       "method": "get",
       "path": "/v1/auth/github/start"
@@ -419,6 +449,11 @@
       "operationId": "streamEvents",
       "method": "get",
       "path": "/v1/orgs/{orgId}/stream"
+    },
+    {
+      "operationId": "testWebhookSubscription",
+      "method": "post",
+      "path": "/v1/orgs/{orgId}/webhook-subscriptions/{subscriptionId}/test"
     },
     {
       "operationId": "updateMemberRole",
@@ -449,6 +484,11 @@
       "operationId": "updateTarget",
       "method": "patch",
       "path": "/v1/orgs/{orgId}/targets/{targetId}"
+    },
+    {
+      "operationId": "updateWebhookSubscription",
+      "method": "patch",
+      "path": "/v1/orgs/{orgId}/webhook-subscriptions/{subscriptionId}"
     },
     {
       "operationId": "validateSpec",

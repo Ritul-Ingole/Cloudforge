@@ -315,3 +315,28 @@ export type {
   RetryOperationResponse,
   StreamQuery,
 } from './dto/operations.js';
+export {
+  CreateWebhookSubscriptionRequestSchema,
+  CreateWebhookSubscriptionResponseSchema,
+  ListWebhookDeliveriesQuerySchema,
+  RotateWebhookSecretResponseSchema,
+  TestWebhookResponseSchema,
+  UpdateWebhookSubscriptionRequestSchema,
+  WEBHOOK_DELIVERY_STATUSES,
+  WEBHOOK_PING_TYPE,
+  WebhookDeliveryDtoSchema,
+  WebhookEventTypeSchema,
+  WebhookPingEnvelopeSchema,
+  WebhookSubscriptionDtoSchema,
+} from './dto/webhooks.js';
+export type {
+  CreateWebhookSubscriptionRequest,
+  CreateWebhookSubscriptionResponse,
+  ListWebhookDeliveriesQuery,
+  RotateWebhookSecretResponse,
+  TestWebhookResponse,
+  UpdateWebhookSubscriptionRequest,
+  WebhookDeliveryDto,
+  WebhookPingEnvelope,
+  WebhookSubscriptionDto,
+} from './dto/webhooks.js';

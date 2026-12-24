@@ -8,6 +8,8 @@ import { invitationsLookupRepository } from './repositories/global/invitations-l
 import { organizationsRepository } from './repositories/global/organizations.js';
 import { sessionsRepository } from './repositories/global/sessions.js';
 import { usersRepository } from './repositories/global/users.js';
+import { webhookDispatchRepository } from './repositories/global/webhook-dispatch.js';
+import { webhooksRepository } from './repositories/tenant/webhooks.js';
 import { aiRequestsRepository } from './repositories/tenant/ai-requests.js';
 import { aiDiagnosesRepository } from './repositories/tenant/ai-diagnoses.js';
 import { aiProposalsRepository } from './repositories/tenant/ai-proposals.js';
@@ -66,6 +68,7 @@ function globalRepositories(c: Client): GlobalRepositories {
     apiKeysLookup: apiKeysLookupRepository(c),
     eventCursors: eventCursorsRepository(c),
     aiUsage: aiUsageRepository(c),
+    webhookDispatch: webhookDispatchRepository(c),
   };
 }
 
@@ -101,6 +104,7 @@ function tenantRepositories(c: Client, organizationId: string): TenantRepositori
     aiRequests: aiRequestsRepository(c, organizationId),
     aiProposals: aiProposalsRepository(c, organizationId),
     aiDiagnoses: aiDiagnosesRepository(c, organizationId),
+    webhooks: webhooksRepository(c, organizationId),
   };
 }
 

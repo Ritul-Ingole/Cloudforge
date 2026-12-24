@@ -53,14 +53,14 @@ describe('settings sub-navigation', () => {
 });
 
 describe('direct URLs', () => {
-  it.each(['secrets', 'api-keys'])(
+  it.each(['secrets', 'api-keys', 'webhooks'])(
     'shows the forbidden state for a developer on %s and requests nothing',
     async (section) => {
       setParams({ section });
       const { calls } = renderAs('developer', <SettingsSectionPage />, {});
       expect(await screen.findByText('Access denied')).toBeTruthy();
       expect(screen.queryByRole('button', { name: /Set secret|Create API key/ })).toBeNull();
-      expect(calls.some((c) => /secrets|api-keys/.test(c.path))).toBe(false);
+      expect(calls.some((c) => /secrets|api-keys|webhook-subscriptions/.test(c.path))).toBe(false);
     },
   );
 
@@ -76,10 +76,11 @@ describe('direct URLs', () => {
     expect(await screen.findByText('not found')).toBeTruthy();
   });
 
-  it('shows "Available after setup" for webhooks', async () => {
+  it('renders the webhooks section for an admin (no longer a placeholder)', async () => {
     setParams({ section: 'webhooks' });
-    renderAs('admin', <SettingsSectionPage />, {});
-    expect(await screen.findByText('Available after setup')).toBeTruthy();
+    renderAs('admin', <SettingsSectionPage />, { [`GET ${base}/webhook-subscriptions`]: { body: [] } });
+    expect(await screen.findByText('No webhooks')).toBeTruthy();
+    expect(screen.queryByText('Available after setup')).toBeNull();
   });
 
   it('renders the GitHub section for the github section (no longer a placeholder)', async () => {

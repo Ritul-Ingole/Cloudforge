@@ -8,6 +8,8 @@ import type { ApiKeysLookupRepository } from './repositories/global/api-keys-loo
 import type { InvitationsLookupRepository } from './repositories/global/invitations-lookup.js';
 import type { SessionsRepository } from './repositories/global/sessions.js';
 import type { UsersRepository } from './repositories/global/users.js';
+import type { WebhookDispatchRepository } from './repositories/global/webhook-dispatch.js';
+import type { WebhooksRepository } from './repositories/tenant/webhooks.js';
 import type { ApiKeysRepository } from './repositories/tenant/api-keys.js';
 import type { AuditRepository } from './repositories/tenant/audit.js';
 import type { IdempotencyRepository } from './repositories/tenant/idempotency.js';
@@ -84,6 +86,8 @@ export type {
   Secret as SecretRow,
   Session as SessionRow,
   User as UserRow,
+  WebhookDelivery as WebhookDeliveryRow,
+  WebhookSubscription as WebhookSubscriptionRow,
 } from './generated/prisma/client.js';
 
 /** Repositories that are not scoped to one organization. Keep this list short (ADR-0005). */
@@ -97,6 +101,7 @@ export type GlobalRepositories = {
   apiKeysLookup: ApiKeysLookupRepository;
   eventCursors: EventCursorsRepository;
   aiUsage: AiUsageRepository;
+  webhookDispatch: WebhookDispatchRepository;
 };
 
 /** Repositories bound to one organization by `forOrg`. No method takes an `organizationId`. */
@@ -130,4 +135,5 @@ export type TenantRepositories = {
   aiRequests: AiRequestsRepository;
   aiProposals: AiProposalsRepository;
   aiDiagnoses: AiDiagnosesRepository;
+  webhooks: WebhooksRepository;
 };

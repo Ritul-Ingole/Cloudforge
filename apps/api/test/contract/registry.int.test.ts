@@ -31,7 +31,7 @@ const toTemplate = (p: string): string => p.replace(/:([A-Za-z0-9_]+)/g, '{$1}')
 
 describe('T-API-06: the route registry and the document', () => {
   it('T-API-06: every route definition is an operation of the document with its operationId, permission and idempotency', () => {
-    expect(defs).toHaveLength(91);
+    expect(defs).toHaveLength(99);
     for (const def of defs) {
       const op = operations.get(`${def.method} ${toTemplate(def.path)}`);
       expect(op, `${def.method} ${def.path} is not in the document`).toBeDefined();
@@ -42,13 +42,24 @@ describe('T-API-06: the route registry and the document', () => {
     expect(operations.size).toBe(defs.length);
   });
 
-  it('T-API-06: the document has 91 operations with unique operationIds, and no operation of a later task', () => {
+  it('T-API-06: the document has 99 operations with unique operationIds, the 8 webhook operations of CF-075 included', () => {
     const ids = [...operations.values()].map((o) => o.operationId);
-    expect(ids).toHaveLength(91);
-    expect(new Set(ids).size).toBe(91);
-    // getOpenApi is served from the committed file and has no route; webhook subscriptions arrive in CF-075.
+    expect(ids).toHaveLength(99);
+    expect(new Set(ids).size).toBe(99);
+    // getOpenApi is served from the committed file and has no route.
     expect(ids).not.toContain('getOpenApi');
-    expect(ids.filter((id) => /Webhook(Subscription|Deliveries)|rotateWebhookSecret/.test(id))).toEqual([]);
+    for (const id of [
+      'createWebhookSubscription',
+      'listWebhookSubscriptions',
+      'getWebhookSubscription',
+      'updateWebhookSubscription',
+      'deleteWebhookSubscription',
+      'rotateWebhookSecret',
+      'testWebhookSubscription',
+      'listWebhookDeliveries',
+    ]) {
+      expect(ids, id).toContain(id);
+    }
   });
 
   it('T-API-06: dev login is in the document (the generator forces it on)', () => {

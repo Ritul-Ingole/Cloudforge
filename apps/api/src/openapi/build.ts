@@ -3,7 +3,7 @@ import { registerComponents } from '@cloudforge/contracts/openapi';
 import { OpenAPIRegistry, OpenApiGeneratorV31 } from '@asteasolutions/zod-to-openapi';
 import type { RouteConfig } from '@asteasolutions/zod-to-openapi';
 import { API_KEY_SCOPE_PERMISSIONS } from '@cloudforge/application';
-import { ErrorEnvelopeSchema, EventEnvelopeSchema } from '@cloudforge/contracts';
+import { ErrorEnvelopeSchema, EventEnvelopeSchema, WebhookPingEnvelopeSchema } from '@cloudforge/contracts';
 import { z } from 'zod';
 import type { ResponseSpec, RouteDef } from '../http/route.js';
 
@@ -279,26 +279,41 @@ export function buildOpenApiDocument(
   });
   for (const config of configs) registry.registerPath(config);
 
+  const deliveryHeaders = z.object({
+    'CloudForge-Event-Id': z.uuid(),
+    'CloudForge-Event-Type': z.string(),
+    'CloudForge-Delivery-Id': z.uuid(),
+    'CloudForge-Signature': z.string().regex(/^t=\d+,v1=[0-9a-f]+$/),
+  });
+  const signatureNote =
+    'Verify CloudForge-Signature over "<t>.<raw body>" with HMAC-SHA256, using the whole subscription secret including the ' +
+    'whsec_ prefix, and reject a timestamp more than 300 seconds old (EVENTS.md section 6).';
   registry.registerWebhook({
     method: 'post',
     path: 'domainEvent',
     operationId: 'domainEvent',
     summary: 'A domain event delivered to a webhook subscription',
-    description:
-      'CloudForge sends this request to the subscription URL. Verify CloudForge-Signature over "<t>.<raw body>" with HMAC-SHA256 ' +
-      'and the subscription secret, and reject a timestamp more than 300 seconds old (EVENTS.md section 6).',
+    description: `CloudForge sends this request to the subscription URL. ${signatureNote}`,
     // The receiver is not CloudForge, so there is nothing to authenticate here; the signature header is the proof.
     security: [],
     request: {
-      headers: z.object({
-        'CloudForge-Event-Id': z.uuid(),
-        'CloudForge-Event-Type': z.string(),
-        'CloudForge-Delivery-Id': z.uuid(),
-        'CloudForge-Signature': z.string().regex(/^t=\d+,v1=[0-9a-f]+$/),
-      }),
+      headers: deliveryHeaders,
       body: { required: true, content: { 'application/json': { schema: EventEnvelopeSchema } } },
     },
     responses: { '2XX': { description: 'The event was accepted. Any other status is retried.' } },
+  });
+  registry.registerWebhook({
+    method: 'post',
+    path: 'ping',
+    operationId: 'ping',
+    summary: 'The test event of a webhook subscription',
+    description: `Sent by testWebhookSubscription. It is not a stored event and has sequence 0. ${signatureNote}`,
+    security: [],
+    request: {
+      headers: deliveryHeaders,
+      body: { required: true, content: { 'application/json': { schema: WebhookPingEnvelopeSchema } } },
+    },
+    responses: { '2XX': { description: 'The test event was accepted. Any other status is retried.' } },
   });
 
   const generated = new OpenApiGeneratorV31(registry.definitions).generateDocument({

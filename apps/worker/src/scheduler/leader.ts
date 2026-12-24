@@ -16,9 +16,15 @@ export function createLeaderElection(opts: {
   logger: Logger;
   retryMs: number;
   applicationName: string;
+  /** The advisory lock to hold. Default: the scheduler's (727001). The dispatcher passes its own. */
+  lockId?: number;
+  /** The role name in log lines. Default `scheduler`. */
+  name?: string;
   onElected(): void;
   onLost(): void;
 }): LeaderElection {
+  const lockId = opts.lockId ?? ADVISORY_LOCK_IDS.scheduler;
+  const name = opts.name ?? 'scheduler';
   let leader = false;
   let stopped = false;
   // A function, so the compiler does not assume the flag stays the same across an await.
@@ -40,12 +46,12 @@ export function createLeaderElection(opts: {
     try {
       got = await tryAcquireAdvisoryLock({
         url: opts.url,
-        id: ADVISORY_LOCK_IDS.scheduler,
+        id: lockId,
         logger: opts.logger,
         applicationName: opts.applicationName,
       });
     } catch {
-      opts.logger.warn('scheduler election failed; will try again');
+      opts.logger.warn(`${name} election failed; will try again`);
       retrySoon();
       return;
     }
@@ -59,13 +65,13 @@ export function createLeaderElection(opts: {
     }
     lock = got;
     leader = true;
-    opts.logger.info({ lockId: ADVISORY_LOCK_IDS.scheduler }, 'scheduler leader elected');
+    opts.logger.info({ lockId }, `${name} leader elected`);
     opts.onElected();
     void got.lost.then(() => {
       if (lock !== got) return; // released on purpose
       lock = null;
       leader = false;
-      opts.logger.warn('scheduler leadership lost');
+      opts.logger.warn(`${name} leadership lost`);
       opts.onLost();
       retrySoon();
     });

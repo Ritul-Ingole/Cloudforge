@@ -5,12 +5,12 @@ import { ApiKeysSettings } from '../../../../../components/settings/ApiKeysSetti
 import { GeneralSettings } from '../../../../../components/settings/GeneralSettings';
 import { GithubSection } from '../../../../../components/settings/GithubSection';
 import { MembersSettings } from '../../../../../components/settings/MembersSettings';
-import { PlaceholderSettings } from '../../../../../components/settings/PlaceholderSettings';
 import { PolicySettings } from '../../../../../components/settings/PolicySettings';
 import { SecretsSettings } from '../../../../../components/settings/SecretsSettings';
 import { ForbiddenState } from '../../../../../components/settings/SectionState';
 import { SETTINGS_SECTIONS, SettingsNav } from '../../../../../components/settings/SettingsNav';
 import { TargetsSettings } from '../../../../../components/settings/TargetsSettings';
+import { WebhooksSection } from '../../../../../components/settings/WebhooksSection';
 import { roleCan, useOrg } from '../../../../../lib/org-context';
 
 function Section({ id }: { id: (typeof SETTINGS_SECTIONS)[number]['id'] }) {
@@ -30,7 +30,7 @@ function Section({ id }: { id: (typeof SETTINGS_SECTIONS)[number]['id'] }) {
     case 'github':
       return <GithubSection />;
     case 'webhooks':
-      return <PlaceholderSettings title="Webhooks" />;
+      return <WebhooksSection />;
   }
 }
 

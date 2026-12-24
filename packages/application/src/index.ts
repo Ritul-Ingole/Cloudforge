@@ -154,3 +154,12 @@ export {
 export type { ApplyVerification } from './services/apply-verification.js';
 export { createSecretMaterializer } from './services/secret-materializer.js';
 export type { SecretMaterializer } from './services/secret-materializer.js';
+export {
+  WEBHOOK_SECRET_PREFIX,
+  createWebhookSubscriptionService,
+  eventEnvelopeOf,
+  pingEnvelopeOf,
+} from './services/webhooks.js';
+export type { WebhookSubscriptionService } from './services/webhooks.js';
+export { assertWebhookUrlAllowed, classifyAddress } from './domain/ssrf.js';
+export type { AddressClass, WebhookUrlOptions } from './domain/ssrf.js';

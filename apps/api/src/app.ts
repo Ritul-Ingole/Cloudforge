@@ -23,6 +23,7 @@ import {
   createTargetAvailabilityProbe,
   createTargetService,
   createTransitionService,
+  createWebhookSubscriptionService,
   createSessionService,
   createUserService,
 } from '@cloudforge/application';
@@ -70,6 +71,7 @@ import { policyRoutes } from './modules/policy/routes.js';
 import { secretRoutes } from './modules/secrets/routes.js';
 import { targetRoutes } from './modules/targets/routes.js';
 import { sessionRoutes } from './modules/session/routes.js';
+import { webhookRoutes } from './modules/webhooks/routes.js';
 import { specRoutes } from './modules/specs/routes.js';
 
 const CORS_ALLOWED_HEADERS = [
@@ -134,6 +136,13 @@ export function buildRouteDefs(deps: ApiDeps, parts: RouteParts): RouteDef<unkno
     ...deps,
     encryptionKey: deps.config.secrets.encryptionKey,
     encryptionKeyVersion: deps.config.secrets.encryptionKeyVersion,
+  });
+
+  const webhooks = createWebhookSubscriptionService({
+    ...deps,
+    encryptionKey: deps.config.secrets.encryptionKey,
+    encryptionKeyVersion: deps.config.secrets.encryptionKeyVersion,
+    allowLocalhost: deps.config.webhooks.allowLocalhost,
   });
 
   const githubInstalls = createGithubInstallationService({
@@ -218,6 +227,7 @@ export function buildRouteDefs(deps: ApiDeps, parts: RouteParts): RouteDef<unkno
     ...aiRoutes(deps.modelProvider, aiBudget, architect, diagnostics, authorizer),
     ...targetRoutes(targets, authorizer),
     ...secretRoutes(secrets, authorizer),
+    ...webhookRoutes(webhooks, authorizer),
   ];
 }
 

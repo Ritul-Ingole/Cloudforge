@@ -86,19 +86,12 @@ describe.skipIf(!hasPack)('T-API-06: the document against API.md sections 4 to 1
     expect(extra, 'in the code but not in API.md').toEqual([]);
   });
 
-  it('T-API-06: pending-operations.json holds exactly the eight webhook subscription operations', () => {
-    expect([...pending].sort()).toEqual(
-      [
-        'createWebhookSubscription',
-        'deleteWebhookSubscription',
-        'getWebhookSubscription',
-        'listWebhookDeliveries',
-        'listWebhookSubscriptions',
-        'rotateWebhookSecret',
-        'testWebhookSubscription',
-        'updateWebhookSubscription',
-      ].sort(),
-    );
+  it('T-API-06: pending-operations.json is empty: CF-075 implemented the eight webhook operations', () => {
+    expect(pending).toEqual([]);
+    // Every webhook operation of API.md section 12 is now a route.
+    const webhookRows = rows.filter((r) => r.section === 12);
+    expect(webhookRows).toHaveLength(8);
+    for (const row of webhookRows) expect(defById.has(row.operationId), row.operationId).toBe(true);
   });
 
   it('T-API-06: a pending entry that has a route, or is not in API.md, fails', () => {

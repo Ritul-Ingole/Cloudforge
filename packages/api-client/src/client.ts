@@ -10,6 +10,7 @@ import {
   CreateApiKeyResponseSchema,
   CreateInvitationResponseSchema,
   CreateSpecResponseSchema,
+  CreateWebhookSubscriptionResponseSchema,
   EnvironmentDtoSchema,
   EnvironmentEventsDtoSchema,
   FixtureDtoSchema,
@@ -23,6 +24,10 @@ import {
   OperationDtoSchema,
   OperationLogsResponseSchema,
   RetryOperationResponseSchema,
+  RotateWebhookSecretResponseSchema,
+  TestWebhookResponseSchema,
+  WebhookDeliveryDtoSchema,
+  WebhookSubscriptionDtoSchema,
   OrgPolicyDtoSchema,
   OrganizationDtoSchema,
   ApprovalDtoSchema,
@@ -51,6 +56,13 @@ import type {
   CreateAnalysisResponse,
   AuditEventDto,
   CreateApiKeyRequest,
+  CreateWebhookSubscriptionRequest,
+  CreateWebhookSubscriptionResponse,
+  RotateWebhookSecretResponse,
+  TestWebhookResponse,
+  UpdateWebhookSubscriptionRequest,
+  WebhookDeliveryDto,
+  WebhookSubscriptionDto,
   CreateApiKeyResponse,
   CreateInvitationRequest,
   ConnectRepositoryRequest,
@@ -134,6 +146,11 @@ export type AuditQuery = {
   to?: string | undefined;
   cursor?: string | undefined;
   limit?: number | undefined;
+};
+
+/** Paging and filter of `listWebhookDeliveries` (all optional). */
+export type WebhookDeliveriesQuery = PageParams & {
+  status?: 'pending' | 'retrying' | 'succeeded' | 'abandoned' | undefined;
 };
 
 /** Paging shared by the list endpoints of repositories, projects and GitHub. */
@@ -318,6 +335,67 @@ export function createApiClient(o: ApiClientOptions) {
     async revokeApiKey(orgId: string, keyId: string): Promise<void> {
       await request<undefined>('DELETE', `${org(orgId)}/api-keys/${part(keyId)}`);
     },
+
+    listWebhookSubscriptions: (orgId: string): Promise<WebhookSubscriptionDto[]> =>
+      typed(z.array(WebhookSubscriptionDtoSchema), 'GET', `${org(orgId)}/webhook-subscriptions`),
+    getWebhookSubscription: (orgId: string, subscriptionId: string): Promise<WebhookSubscriptionDto> =>
+      typed(
+        WebhookSubscriptionDtoSchema,
+        'GET',
+        `${org(orgId)}/webhook-subscriptions/${part(subscriptionId)}`,
+      ),
+    /** The signing secret is in this answer only. */
+    createWebhookSubscription: (
+      orgId: string,
+      body: CreateWebhookSubscriptionRequest,
+    ): Promise<CreateWebhookSubscriptionResponse> =>
+      typed(CreateWebhookSubscriptionResponseSchema, 'POST', `${org(orgId)}/webhook-subscriptions`, {
+        body,
+        idempotent: true,
+      }),
+    updateWebhookSubscription: (
+      orgId: string,
+      subscriptionId: string,
+      body: UpdateWebhookSubscriptionRequest,
+    ): Promise<WebhookSubscriptionDto> =>
+      typed(
+        WebhookSubscriptionDtoSchema,
+        'PATCH',
+        `${org(orgId)}/webhook-subscriptions/${part(subscriptionId)}`,
+        { body },
+      ),
+    async deleteWebhookSubscription(orgId: string, subscriptionId: string): Promise<void> {
+      await request<undefined>('DELETE', `${org(orgId)}/webhook-subscriptions/${part(subscriptionId)}`);
+    },
+    rotateWebhookSecret: (orgId: string, subscriptionId: string): Promise<RotateWebhookSecretResponse> =>
+      typed(
+        RotateWebhookSecretResponseSchema,
+        'POST',
+        `${org(orgId)}/webhook-subscriptions/${part(subscriptionId)}/rotate-secret`,
+      ),
+    testWebhookSubscription: (orgId: string, subscriptionId: string): Promise<TestWebhookResponse> =>
+      typed(
+        TestWebhookResponseSchema,
+        'POST',
+        `${org(orgId)}/webhook-subscriptions/${part(subscriptionId)}/test`,
+      ),
+    listWebhookDeliveries: (
+      orgId: string,
+      subscriptionId: string,
+      query: WebhookDeliveriesQuery = {},
+    ): Promise<{ items: WebhookDeliveryDto[]; nextCursor: string | null }> =>
+      typed(
+        pageSchema(WebhookDeliveryDtoSchema),
+        'GET',
+        `${org(orgId)}/webhook-subscriptions/${part(subscriptionId)}/deliveries`,
+        {
+          query: {
+            status: query.status,
+            cursor: query.cursor,
+            limit: query.limit === undefined ? undefined : String(query.limit),
+          },
+        },
+      ),
 
     /** The policy and its ETag (`"<version>"`), to send back as `If-Match`. */
     async getOrgPolicy(orgId: string): Promise<{ policy: OrgPolicyDto; etag: string }> {

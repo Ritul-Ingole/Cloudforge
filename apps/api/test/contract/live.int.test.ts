@@ -465,6 +465,39 @@ describe('T-API-06: live responses match the document', () => {
     );
   });
 
+  it('T-API-06: webhook subscriptions and deliveries', async () => {
+    const hooks = orgPath('/webhook-subscriptions');
+    const created = await owner(
+      'post',
+      hooks,
+      { url: 'https://93.184.216.34/in', eventTypes: ['*'] },
+      key(),
+      201,
+    );
+    const id = (created.body as { subscription: { id: string } }).subscription.id;
+    await owner('post', hooks, { url: 'https://10.0.0.1/in', eventTypes: ['*'] }, key(), 422);
+    await owner('post', hooks, { url: 'https://93.184.216.34/in', eventTypes: [] }, key(), 400);
+    await owner('get', hooks, undefined, {}, 200);
+    await owner('get', `${hooks}/${id}`, undefined, {}, 200);
+    await owner(
+      'patch',
+      `${hooks}/${id}`,
+      { description: 'live', eventTypes: ['environment.ready'] },
+      {},
+      200,
+    );
+    await owner('post', `${hooks}/${id}/test`, undefined, {}, 202);
+    const page = await owner('get', `${hooks}/${id}/deliveries?limit=1`, undefined, {}, 200);
+    expect((page.body as { items: { eventType: string }[] }).items[0]?.eventType).toBe('cloudforge.ping');
+    await owner('get', `${hooks}/${id}/deliveries?status=pending`, undefined, {}, 200);
+    await owner('post', `${hooks}/${id}/rotate-secret`, undefined, {}, 200);
+    await viewer('get', hooks, undefined, {}, 403);
+    await db.webhookSubscription.update({ where: { id }, data: { status: 'disabled' } });
+    await owner('post', `${hooks}/${id}/test`, undefined, {}, 409);
+    await owner('delete', `${hooks}/${id}`, undefined, {}, 204);
+    await owner('get', `${hooks}/${id}`, undefined, {}, 404);
+  });
+
   it('T-API-06: the event stream answers 200 text/event-stream', async () => {
     const server = await startStreamServer(h);
     try {

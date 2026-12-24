@@ -40,8 +40,8 @@ describe('T-API-06: drift between the contracts and the committed file', () => {
     expect(checkProblems({ committedText: committed, baseline, doc })).toEqual([]);
   });
 
-  it('T-API-06: the baseline lists the 91 operations of the document', () => {
-    expect(baseline.operations).toHaveLength(91);
+  it('T-API-06: the baseline lists the 99 operations of the document', () => {
+    expect(baseline.operations).toHaveLength(99);
     expect(baselineOf(doc)).toEqual(baseline);
   });
 
@@ -95,18 +95,18 @@ describe('T-API-06: the public surface only grows', () => {
 
   it('T-API-06: --update-baseline only adds: new operations are appended and old entries are kept as they are', () => {
     const candidate = clone();
-    (candidate.paths as Record<string, unknown>)['/v1/orgs/{orgId}/webhook-subscriptions'] = {
-      get: { operationId: 'listWebhookSubscriptions' },
+    (candidate.paths as Record<string, unknown>)['/v1/orgs/{orgId}/hypothetical'] = {
+      get: { operationId: 'getHypotheticalThing' },
     };
     const next = extendBaseline(baseline, candidate);
-    expect(next.operations).toHaveLength(92);
+    expect(next.operations).toHaveLength(100);
     expect(
       next.operations.filter((o) => baseline.operations.some((b) => b.operationId === o.operationId)),
     ).toEqual(baseline.operations);
-    expect(next.operations.find((o) => o.operationId === 'listWebhookSubscriptions')).toEqual({
-      operationId: 'listWebhookSubscriptions',
+    expect(next.operations.find((o) => o.operationId === 'getHypotheticalThing')).toEqual({
+      operationId: 'getHypotheticalThing',
       method: 'get',
-      path: '/v1/orgs/{orgId}/webhook-subscriptions',
+      path: '/v1/orgs/{orgId}/hypothetical',
     });
   });
 

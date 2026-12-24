@@ -35,4 +35,7 @@ export const qk = {
   policy: (orgId: string) => ['org', orgId, 'policy'] as const,
   secrets: (orgId: string) => ['org', orgId, 'secrets'] as const,
   audit: (orgId: string, filters: object) => ['org', orgId, 'audit', filters] as const,
+  webhooks: (orgId: string) => ['org', orgId, 'webhooks'] as const,
+  webhookDeliveries: (orgId: string, subscriptionId: string, status: string) =>
+    ['org', orgId, 'webhooks', subscriptionId, 'deliveries', status] as const,
 };
