@@ -1,5 +1,6 @@
 import type { Clock } from '@cloudforge/core';
 import { AiConfigError } from './errors.js';
+import { createBedrockProvider } from './bedrock/provider.js';
 import { createMockProvider } from './mock/provider.js';
 
 /**
@@ -48,8 +49,8 @@ export type AiConfig = {
 export type MockResponseTable = Record<string, unknown>;
 
 /**
- * Builds the provider for a configuration. Returns `null` when AI is disabled. `bedrock` is not implemented yet and
- * throws a configuration error until CF-070 adds it.
+ * Builds the provider for a configuration. Returns `null` when AI is disabled. `bedrock` needs the live-calls flag, a
+ * region and a model id, else it throws a configuration error. It makes no client and no network call until first use.
  */
 export function createModelProvider(
   cfg: AiConfig,
@@ -60,8 +61,16 @@ export function createModelProvider(
       return null;
     case 'mock':
       return createMockProvider(deps.mockResponses ?? {});
-    case 'bedrock':
-      throw new AiConfigError('bedrock provider implemented in CF-070');
+    case 'bedrock': {
+      // `loadConfig` already refuses these cases at start; the checks here keep the factory safe on its own.
+      if (!cfg.liveCallsEnabled) {
+        throw new AiConfigError('AI_LIVE_CALLS_ENABLED must be true for the bedrock provider');
+      }
+      if (cfg.bedrock === null || cfg.bedrock.region === '' || cfg.bedrock.modelId === '') {
+        throw new AiConfigError('The bedrock provider needs BEDROCK_REGION and BEDROCK_MODEL_ID');
+      }
+      return createBedrockProvider({ region: cfg.bedrock.region, modelId: cfg.bedrock.modelId });
+    }
   }
 }
 

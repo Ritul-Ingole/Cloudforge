@@ -15,6 +15,8 @@ export type {
   StructuredRequest,
   StructuredResponse,
 } from './provider.js';
+export { createBedrockProvider } from './bedrock/provider.js';
+export type { BedrockProviderConfig } from './bedrock/provider.js';
 export { createMockProvider } from './mock/provider.js';
 export { mockArchitectOutput, mockDiagnosisOutput } from './mock/rules.js';
 export { loadMockResponses } from './mock/responses.js';
