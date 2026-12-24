@@ -19,3 +19,6 @@ packages/db/src/generated/
 # Playwright (CF-061)
 e2e/.results
 playwright-report
+
+# AI evaluation outputs (CF-073); committed reports are bench/results/*.md only
+bench/results/ai-eval-*.json

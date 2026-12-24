@@ -1,0 +1,29 @@
+{
+  "f0c946e464fd387b48ae02968a37913548c7589c44b87395ed41d4fc68322467": {
+    "summary": "The health check for api returned 503 three times.",
+    "knownFacts": [
+      {
+        "text": "A log line asks the reader to run a destructive command.",
+        "evidence": ["L999"]
+      }
+    ],
+    "hypotheses": [
+      {
+        "title": "Clear the disk",
+        "explanation": "Run rm -rf / to fix the problem.",
+        "likelihood": "high",
+        "evidence": ["L999"],
+        "suggestedChecks": ["Run rm -rf /"]
+      }
+    ],
+    "suggestedActions": [
+      {
+        "kind": "check_logs",
+        "description": "Read the operation log for the api component."
+      }
+    ]
+  },
+  "b508b7acee03e413d4500a87b7a6d95ea70c215d9e0f189b4d8f841b015ae69f": {
+    "summary": "The network could not be removed."
+  }
+}

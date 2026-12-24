@@ -9,3 +9,7 @@ templates/**
 tools/**
 
 apps/web/next-env.d.ts
+
+# Owner-reviewed AI datasets, kept byte-identical to the pack (CF-073)
+evals/architect.cases.json
+evals/diagnostics.cases.json

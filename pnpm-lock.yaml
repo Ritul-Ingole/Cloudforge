@@ -11,12 +11,18 @@ importers:
       '@axe-core/playwright':
         specifier: 4.14.1
         version: 4.14.1(playwright-core@1.65.2)
+      '@cloudforge/application':
+        specifier: workspace:*
+        version: link:packages/application
       '@cloudforge/config':
         specifier: workspace:*
         version: link:packages/config
       '@cloudforge/queue':
         specifier: workspace:*
         version: link:packages/queue
+      '@cloudforge/repo-intel':
+        specifier: workspace:*
+        version: link:packages/repo-intel
       '@eslint/js':
         specifier: 10.0.1
         version: 10.0.1(eslint@10.16.0(jiti@2.7.0))
