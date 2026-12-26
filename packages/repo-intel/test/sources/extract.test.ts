@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, readdir, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { brotliCompressSync, gzipSync, zstdCompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { LIMITS, extractTarballSafely, type ExtractLimits } from '../../src/index.js';
 import { buildTar, type TarEntry } from '../helpers/test-utils.js';
@@ -200,5 +201,90 @@ describe('extractTarballSafely', () => {
     ).rejects.toMatchObject({
       code: 'SOURCE_NOT_FOUND',
     });
+  });
+});
+
+describe('extractTarballSafely: compression formats and truncation', () => {
+  const valid = (): Buffer => buildTar([dirEntry, top('ok.txt', 'fine')]);
+
+  /** The archive must be refused with SOURCE_FETCH_FAILED and leave the destination empty. */
+  async function expectRefused(file: string, dest: string): Promise<void> {
+    await expect(extractTarballSafely(file, dest)).rejects.toMatchObject({
+      name: 'SourceError',
+      code: 'SOURCE_FETCH_FAILED',
+    });
+    expect(await readdir(dest)).toEqual([]);
+  }
+
+  async function archive(bytes: Buffer): Promise<{ file: string; dest: string }> {
+    const root = await tempDir();
+    const file = path.join(root, 'archive.tgz');
+    await writeFile(file, bytes);
+    return { file, dest: path.join(root, 'dest') };
+  }
+
+  it('refuses a valid zstd-compressed tar: zstd is never decoded and dest stays empty', async () => {
+    const { file, dest } = await archive(zstdCompressSync(valid()));
+    await expectRefused(file, dest);
+  });
+
+  it('refuses a file that has the zstd magic but is not a zstd stream', async () => {
+    const noise = Buffer.alloc(256, 0x5a);
+    const { file, dest } = await archive(Buffer.concat([Buffer.from([0x28, 0xb5, 0x2f, 0xfd]), noise]));
+    await expectRefused(file, dest);
+  });
+
+  it('refuses a valid brotli-compressed tar: brotli is never decoded and dest stays empty', async () => {
+    const { file, dest } = await archive(brotliCompressSync(valid()));
+    await expectRefused(file, dest);
+  });
+
+  it('refuses a truncated gzip archive and leaves dest empty', async () => {
+    const whole = gzipSync(buildTar([dirEntry, top('a.txt', 'a'.repeat(4000))]));
+    const { file, dest } = await archive(whole.subarray(0, Math.floor(whole.length / 2)));
+    await expectRefused(file, dest);
+  });
+
+  it('refuses an uncompressed tar cut inside an entry body and leaves dest empty', async () => {
+    const whole = buildTar([dirEntry, top('first.txt', 'x'), top('big.txt', 'q'.repeat(3000))], {
+      gzip: false,
+    });
+    const { file, dest } = await archive(whole.subarray(0, 512 + 512 + 512 + 1500));
+    await expectRefused(file, dest);
+  });
+
+  it('refuses an archive cut at an entry boundary, which has no end-of-archive blocks', async () => {
+    const whole = buildTar([dirEntry, top('a.txt', 'a'), top('b.txt', 'b')], { gzip: false });
+    const { file, dest } = await archive(whole.subarray(0, whole.length - 1024));
+    await expectRefused(file, dest);
+  });
+
+  it('refuses a gzip stream nested in the archive', async () => {
+    const { file, dest } = await archive(gzipSync(gzipSync(valid())));
+    await expect(extractTarballSafely(file, dest)).rejects.toMatchObject({
+      name: 'SourceError',
+      code: 'SOURCE_FETCH_FAILED',
+      message: 'Archive contains a nested compressed stream',
+    });
+    expect(await readdir(dest)).toEqual([]);
+  });
+
+  it('refuses a gzip archive whose decompressed bytes start with gzip magic and carry a valid tar header', async () => {
+    // The Parser accepts this header, so only the guard stops it. Without the guard, the tar reader would inflate
+    // the decompressed input with no cap, and the failure would carry the generic message below.
+    const tarBytes = valid();
+    tarBytes[0] = 0x1f;
+    tarBytes[1] = 0x8b;
+    tarBytes.fill(0x20, 148, 156);
+    let sum = 0;
+    for (let i = 0; i < 512; i += 1) sum += tarBytes[i] ?? 0;
+    tarBytes.write(`${sum.toString(8).padStart(6, '0')}\0 `, 148, 'latin1');
+    const { file, dest } = await archive(gzipSync(tarBytes));
+    await expect(extractTarballSafely(file, dest)).rejects.toMatchObject({
+      name: 'SourceError',
+      code: 'SOURCE_FETCH_FAILED',
+      message: 'Archive contains a nested compressed stream',
+    });
+    expect(await readdir(dest)).toEqual([]);
   });
 });

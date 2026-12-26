@@ -1,9 +1,12 @@
 import { createReadStream } from 'node:fs';
+import * as fsPromises from 'node:fs/promises';
 import { mkdir, open, readdir, realpath, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { Transform } from 'node:stream';
+import { Transform, type Readable } from 'node:stream';
 import { createGunzip } from 'node:zlib';
-import * as tar from 'tar';
+// `tar/core` has no compression codecs of its own. The main entry adds gzip, brotli and zstd readers to
+// every command; this module must not, because the gzip cap below is the only place that inflates.
+import * as tar from 'tar/core';
 import { LIMITS } from './limits.js';
 import { SourceError, type Finding } from './types.js';
 import { compareUtf8 } from './tree-digest.js';
@@ -16,6 +19,9 @@ type Verdict = { ok: true; kind: EntryKind } | { ok: false; what: string };
 
 // tar entry types that become regular files; everything else except directories is skipped.
 const FILE_TYPES = new Set(['File', 'OldFile', 'ContiguousFile']);
+
+// Every tar archive ends with two zero blocks of 512 bytes. Without them the archive is truncated.
+const END_OF_ARCHIVE_BYTES = 1024;
 
 /** Printable, bounded form of an archive path for use in a finding. */
 function display(p: string): string {
@@ -77,7 +83,7 @@ function capBytes(cap: number, message: string): Transform {
   });
 }
 
-function openTarStream(file: string, gzip: boolean, limits: ExtractLimits): NodeJS.ReadableStream {
+function openTarStream(file: string, gzip: boolean, limits: ExtractLimits): Readable {
   const source = createReadStream(file);
   if (!gzip) return source;
   // Decompressed output is capped (gzip bomb defense): entry data up to the extracted limit plus
@@ -90,83 +96,93 @@ function openTarStream(file: string, gzip: boolean, limits: ExtractLimits): Node
   return source.pipe(gunzip).pipe(capped);
 }
 
+/**
+ * Checks the decompressed tar bytes as they pass to the parser (both passes read through this).
+ * - Input that starts with gzip magic is refused. The tar reader inflates such input by itself, with no
+ *   cap, so a nested gzip inside the archive would bypass the cap above.
+ * - Input must end with the two zero blocks of the end-of-archive marker. Without them the archive is
+ *   truncated, and tar would accept a cut at an entry boundary as a complete archive.
+ */
+async function* guarded(source: AsyncIterable<Uint8Array>): AsyncGenerator<Uint8Array> {
+  let head = Buffer.alloc(0);
+  let checked = false;
+  let tail = Buffer.alloc(0);
+  const keepTail = (chunk: Uint8Array): void => {
+    tail = Buffer.concat([tail, chunk]).subarray(-END_OF_ARCHIVE_BYTES);
+  };
+  for await (const chunk of source) {
+    if (!checked) {
+      head = Buffer.concat([head, chunk]);
+      if (head.length < 2) continue;
+      checked = true;
+      if (head[0] === 0x1f && head[1] === 0x8b) {
+        throw new SourceError('SOURCE_FETCH_FAILED', 'Archive contains a nested compressed stream');
+      }
+      keepTail(head);
+      yield head;
+      continue;
+    }
+    keepTail(chunk);
+    yield chunk;
+  }
+  if (!checked && head.length > 0) {
+    keepTail(head);
+    yield head;
+  }
+  const complete = tail.length === END_OF_ARCHIVE_BYTES && tail.every((byte) => byte === 0);
+  if (!complete) throw new SourceError('SOURCE_FETCH_FAILED', 'Archive is truncated');
+}
+
 /** Pass 1: reads every entry header without writing anything. Enforces limits and collects findings. */
 async function inspect(file: string, gzip: boolean, limits: ExtractLimits): Promise<Finding[]> {
   const findings: Finding[] = [];
   let files = 0;
   let bytes = 0;
-  await new Promise<void>((resolve, reject) => {
-    const input = openTarStream(file, gzip, limits);
-    const parser = new tar.Parser({
-      onReadEntry(entry) {
-        const verdict = classify(entry.path, entry.type);
-        if (!verdict.ok) {
-          const shown = display(stripped(entry.path));
-          findings.push({
-            code: 'source.entry_skipped',
-            severity: 'warning',
-            message: `Skipped ${verdict.what}: ${shown}`,
-            file: shown,
-          });
-        } else if (verdict.kind === 'file') {
-          files += 1;
-          bytes += entry.size;
-          if (files > limits.files) fail(new SourceError('REPO_TOO_LARGE', 'Repository has too many files'));
-          else if (entry.size > limits.fileBytes)
-            fail(new SourceError('REPO_TOO_LARGE', 'A file is too large'));
-          else if (bytes > limits.extractedBytes)
-            fail(new SourceError('REPO_TOO_LARGE', 'Repository is too large'));
-        }
-        entry.resume();
-      },
-    });
-    let settled = false;
-    function fail(err: unknown): void {
-      if (settled) return;
-      settled = true;
-      (input as NodeJS.ReadableStream & { destroy?: (e?: Error) => void }).destroy?.();
-      reject(err instanceof Error ? err : new SourceError('SOURCE_FETCH_FAILED', 'Invalid archive'));
-    }
-    input.on('error', fail);
-    parser.on('error', fail);
-    parser.on('end', () => {
-      if (!settled) {
-        settled = true;
-        resolve();
+  // The pull parser reads headers and skips bodies itself. It never decompresses.
+  const parser = new tar.Parser({ strict: true });
+  const drain = (): void => {
+    for (let event = parser.next(); event !== undefined; event = parser.next()) {
+      if (event.type !== 'entry') continue;
+      const { entry } = event;
+      const verdict = classify(entry.path, entry.type);
+      if (!verdict.ok) {
+        const shown = display(stripped(entry.path));
+        findings.push({
+          code: 'source.entry_skipped',
+          severity: 'warning',
+          message: `Skipped ${verdict.what}: ${shown}`,
+          file: shown,
+        });
+      } else if (verdict.kind === 'file') {
+        files += 1;
+        bytes += entry.size;
+        if (files > limits.files) throw new SourceError('REPO_TOO_LARGE', 'Repository has too many files');
+        if (entry.size > limits.fileBytes) throw new SourceError('REPO_TOO_LARGE', 'A file is too large');
+        if (bytes > limits.extractedBytes) throw new SourceError('REPO_TOO_LARGE', 'Repository is too large');
       }
-    });
-    input.pipe(parser);
-  });
+    }
+  };
+  for await (const chunk of guarded(openTarStream(file, gzip, limits))) {
+    parser.push(chunk);
+    drain();
+  }
+  parser.end();
+  drain();
   return findings;
 }
 
 /** Pass 2: writes the accepted entries with the options of REPO_INTELLIGENCE section 3. */
 async function unpack(file: string, gzip: boolean, dest: string, limits: ExtractLimits): Promise<void> {
-  await new Promise<void>((resolve, reject) => {
-    const input = openTarStream(file, gzip, limits);
-    const extract = tar.x({
-      cwd: dest,
-      strip: 1,
-      strict: true,
-      portable: true,
-      // noChmod is deprecated in tar 7 but REPO_INTELLIGENCE section 3 specifies it.
-      // eslint-disable-next-line @typescript-eslint/no-deprecated
-      noChmod: true,
-      filter: (p, entry) => classify(p, 'type' in entry ? entry.type : 'Unsupported').ok,
-    });
-    let settled = false;
-    const done = (err?: unknown): void => {
-      if (settled) return;
-      settled = true;
-      if (err === undefined) resolve();
-      else reject(err instanceof Error ? err : new SourceError('SOURCE_FETCH_FAILED', 'Invalid archive'));
-    };
-    input.on('error', done);
-    extract.on('error', done);
-    extract.on('close', () => {
-      done();
-    });
-    input.pipe(extract);
+  await tar.x({
+    cwd: dest,
+    // tar/core needs the filesystem passed in. Only the promises API is used.
+    fs: fsPromises,
+    strip: 1,
+    strict: true,
+    input: guarded(openTarStream(file, gzip, limits)),
+    // Entry types and paths are checked here before tar writes anything. Modes are not changed by tar,
+    // so each file keeps the mode in the archive, as masked by the process umask on open.
+    filter: (p, entry) => classify(p, entry.type).ok,
   });
 }
 
@@ -184,7 +200,9 @@ async function clearDir(dir: string): Promise<void> {
  * Extracts a (gzipped) tar archive into `dest` and returns what was written.
  * Entries with absolute paths, `..` segments, backslashes, links, devices or FIFOs are skipped with
  * a `source.entry_skipped` finding. Exceeding a limit throws REPO_TOO_LARGE and leaves `dest` empty.
- * Every extracted file is checked with `realpath` to be inside `dest`. Nothing is executed.
+ * Only gzip is decompressed, by this module and under its byte cap. Input in any other compression
+ * format (zstd, brotli), a nested gzip stream, or a truncated archive gives SOURCE_FETCH_FAILED and
+ * leaves `dest` empty. Every extracted file is checked with `realpath` to be inside `dest`. Nothing is executed.
  */
 export async function extractTarballSafely(
   file: string,

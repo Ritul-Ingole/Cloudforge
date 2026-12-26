@@ -5,3 +5,7 @@ onlyBuiltDependencies:
   - esbuild
   - prisma
   - "@prisma/engines"
+# Patched versions for high advisories in the prisma tree (pnpm audit --prod, CF-029 reopened).
+overrides:
+  effect: 3.22.1
+  mysql2: 3.25.0
