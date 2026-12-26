@@ -1,0 +1,84 @@
+# gitleaks configuration for CI (security job) and local runs (CF-080).
+#
+# Default rules stay on. Every allowlist entry below is narrow: one or more paths, each with the rule ids it
+# needs. Nothing disables a rule globally, and history is never rewritten to remove a finding.
+# Reviewed on 2026-12-26 with gitleaks 8.30.1 over the full history. Each entry lists what the file holds.
+# Secret policy: docs/security/SECURITY_RULES.md section 4.
+
+[extend]
+useDefault = true
+
+# Documented development placeholders (.env.example: SECRETS_ENCRYPTION_KEY, SESSION_SECRET, API_KEY_PEPPER).
+# They are base64 of obviously-dev strings and are refused in production (packages/config placeholders).
+[[allowlists]]
+description = ".env.example: documented dev placeholder secrets"
+paths = ['''^\.env\.example$''']
+targetRules = ["generic-api-key"]
+
+# The same dev placeholders, mirrored as constants for tests (packages/test-utils/src/config.ts).
+[[allowlists]]
+description = "packages/test-utils/src/config.ts: dev placeholder constants used by tests"
+paths = ['''^packages/test-utils/src/config\.ts$''']
+targetRules = ["generic-api-key"]
+
+# Tests that exercise secret redaction or detection. The values are synthetic (sequential or repeated
+# characters, or the AWS documentation example key), built to be detected or redacted by the code under test.
+[[allowlists]]
+description = "apps/api/test/ai-telemetry.test.ts: synthetic secret for redaction test"
+paths = ['''^apps/api/test/ai-telemetry\.test\.ts$''']
+targetRules = ["generic-api-key"]
+
+[[allowlists]]
+description = "apps/api/test/approvals.int.test.ts: comment text that contains the word token"
+paths = ['''^apps/api/test/approvals\.int\.test\.ts$''']
+targetRules = ["generic-api-key"]
+
+[[allowlists]]
+description = "apps/worker/test/webhook-sign.test.ts: synthetic webhook secret for signature test"
+paths = ['''^apps/worker/test/webhook-sign\.test\.ts$''']
+targetRules = ["generic-api-key"]
+
+[[allowlists]]
+description = "apps/worker/test/consumer.int.test.ts: synthetic token and AWS-shaped key in log redaction test"
+paths = ['''^apps/worker/test/consumer\.int\.test\.ts$''']
+targetRules = ["generic-api-key", "aws-access-token"]
+
+[[allowlists]]
+description = "apps/worker/test/logs.int.test.ts: synthetic credentials in log redaction test"
+paths = ['''^apps/worker/test/logs\.int\.test\.ts$''']
+targetRules = ["aws-access-token"]
+
+[[allowlists]]
+description = "apps/worker/test/relay.int.test.ts: synthetic token in relay error test"
+paths = ['''^apps/worker/test/relay\.int\.test\.ts$''']
+targetRules = ["aws-access-token"]
+
+[[allowlists]]
+description = "packages/ai/test/diagnostics/input.test.ts: AWS-shaped key used to test diagnostics redaction"
+paths = ['''^packages/ai/test/diagnostics/input\.test\.ts$''']
+targetRules = ["aws-access-token"]
+
+[[allowlists]]
+description = "packages/repo-intel/test/analysis/secrets.test.ts: AWS-shaped key for the secret detector test"
+paths = ['''^packages/repo-intel/test/analysis/secrets\.test\.ts$''']
+targetRules = ["aws-access-token"]
+
+[[allowlists]]
+description = "packages/provisioner/test/terraform/helpers.ts: AWS documentation example secret key in a Terraform fixture"
+paths = ['''^packages/provisioner/test/terraform/helpers\.ts$''']
+targetRules = ["generic-api-key"]
+
+[[allowlists]]
+description = "packages/contracts/test/dto.test.ts: API key prefix format fixture"
+paths = ['''^packages/contracts/test/dto\.test\.ts$''']
+targetRules = ["generic-api-key"]
+
+[[allowlists]]
+description = "apps/web/test/fixtures/spec-validations.json: synthetic Stripe-shaped value in spec validation fixture"
+paths = ['''^apps/web/test/fixtures/spec-validations\.json$''']
+targetRules = ["stripe-access-token"]
+
+[[allowlists]]
+description = "apps/web/test/spec-editor-page.test.tsx: synthetic Stripe-shaped value in editor test"
+paths = ['''^apps/web/test/spec-editor-page\.test\.tsx$''']
+targetRules = ["stripe-access-token"]
