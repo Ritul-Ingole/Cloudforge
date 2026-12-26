@@ -79,14 +79,18 @@ describe('leader election', () => {
   it('failover: when the leader connection is killed with pg_terminate_backend the other instance leads', async () => {
     const a = counting('fo-a');
     const b = counting('fo-b');
-    const first = createScheduler(depsFor('w-fo-a'), [a.job]);
+    // First starts first and wins the lock. Its 60 s retry keeps it from taking the lock back after the kill,
+    // so the standby (100 ms retry) is the one that has to take over.
+    const first = createScheduler(
+      depsFor('w-fo-a', { timing: { ...h.deps.timing, electionRetryMs: 60000 } }),
+      [a.job],
+    );
     const second = createScheduler(depsFor('w-fo-b'), [b.job]);
     await first.start();
     await second.start();
     try {
-      const [leader, standby, standbyJob, leaderName] = first.isLeader()
-        ? [first, second, b, 'w-fo-a']
-        : [second, first, a, 'w-fo-b'];
+      expect(first.isLeader()).toBe(true);
+      const [leader, standby, standbyJob, leaderName] = [first, second, b, 'w-fo-a'] as const;
       expect(standby.isLeader()).toBe(false);
       const held = (await backendsOf(`cf-scheduler-${leaderName}`))[0];
       expect(held).toBeDefined();
