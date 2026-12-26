@@ -141,6 +141,25 @@ async function runApply(s: Seed & { operationId: string }, status = 'succeeded')
   return op(s.operationId);
 }
 
+/**
+ * Like runApply, but the relay publishes the outbox once, before the consumer starts, and never again.
+ * Only the messages written so far (the apply) reach the queue. A destroy that a cancel queues later
+ * stays in the outbox, so it cannot finish while the test reads the rows.
+ */
+async function runApplyWithoutRelay(s: Seed & { operationId: string }, status = 'succeeded') {
+  const queue = h.resetQueue();
+  const relay = createRelay({ db: h.db, queue, clock: h.clock, logger: h.deps.logger, intervalMs: 20 });
+  await relay.tickOnce();
+  const consumer = createConsumer(h.deps, createRegistry('production'));
+  consumer.start();
+  stops.push(async () => {
+    await consumer.stop({ graceSeconds: 2 });
+  });
+  await untilOp(s.operationId, status);
+  await stopWorkers();
+  return op(s.operationId);
+}
+
 describe('apply: the happy path', () => {
   it('T-LIFE-09 makes the environment ready with endpoints and resources, events in order', async () => {
     const s = await approved();
@@ -522,7 +541,7 @@ describe('apply: a delete intent', () => {
       data: { deleteRequestedAt: new Date(), deleteRequestedBy: 'user:test', deleteReason: 'manual' },
     });
     applyCalls = 0;
-    const done = await runApply(second, 'cancelled');
+    const done = await runApplyWithoutRelay(second, 'cancelled');
     expect(done.status).toBe('cancelled');
     expect(await plan(second.planId)).toMatchObject({ status: 'superseded' });
     expect((await approvalOf(second.planId)).status).toBe('invalidated');
