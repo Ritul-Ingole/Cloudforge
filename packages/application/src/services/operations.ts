@@ -214,7 +214,12 @@ export function createOperationService(deps: ServiceDeps): OperationService {
             correlationId,
             result,
           });
-          await enqueueOutbox(tx, { organizationId: orgId, operationId: newOperationId, correlationId });
+          await enqueueOutbox(tx, {
+            organizationId: orgId,
+            operationId: newOperationId,
+            correlationId,
+            traceparent: deps.telemetry?.traceparent() ?? null,
+          });
           await recordDomainEvent(tx, {
             organizationId: orgId,
             type: 'operation.queued',

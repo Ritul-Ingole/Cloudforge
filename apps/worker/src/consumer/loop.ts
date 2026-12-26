@@ -29,6 +29,8 @@ export type Consumer = {
  */
 export function createConsumer(deps: WorkerDeps, registry: HandlerRegistry): Consumer {
   const inFlight = new Set<Promise<void>>();
+  /** Operations being executed, by type, for `cf_operations_in_flight`. */
+  const inFlightByType = new Map<string, number>();
   const aborts = new Set<AbortController>();
   const state = { stopped: false };
   // A function, so the compiler does not assume the flag stays false across an await.
@@ -53,7 +55,11 @@ export function createConsumer(deps: WorkerDeps, registry: HandlerRegistry): Con
       }
       let messages: ReceivedMessage[];
       try {
-        messages = await deps.queue.receive(Math.min(free, 10), deps.timing.receiveWaitSeconds);
+        messages = await deps.telemetry.withSpan('queue.receive', {}, async (span) => {
+          const received = await deps.queue.receive(Math.min(free, 10), deps.timing.receiveWaitSeconds);
+          span.setAttribute('cf.messages', received.length);
+          return received;
+        });
       } catch {
         deps.logger.error('queue receive failed');
         await idle(deps.timing.idleDelayMs);
@@ -84,33 +90,48 @@ export function createConsumer(deps: WorkerDeps, registry: HandlerRegistry): Con
     const parsed = parseMessage(m.body);
     if (parsed === null) {
       deps.logger.warn({ messageId: m.messageId }, 'poison message');
-      deps.metrics.poison += 1;
+      deps.telemetry.record('cf_queue_messages_received_total', 1, { result: 'poison' });
       await deps.queue.delete(m.receiptHandle);
       return;
     }
     const org = deps.db.forOrg(parsed.organizationId);
     const op = await org.operations.get(parsed.operationId);
     if (op === null || TERMINAL_STATUSES.includes(op.status) || op.status === 'retry_wait') {
+      deps.telemetry.record('cf_queue_messages_received_total', 1, { result: 'duplicate' });
       await deps.queue.delete(m.receiptHandle);
       return;
     }
     if (op.status === 'running' || op.status === 'cancel_requested') {
+      deps.telemetry.record('cf_queue_messages_received_total', 1, { result: 'duplicate' });
       await deps.queue.delete(m.receiptHandle); // duplicate: the lease holder or the reaper owns it
       return;
     }
     if (op.nextAttemptAt !== null && op.nextAttemptAt.getTime() > deps.clock.now().getTime()) {
       const wait = Math.ceil((op.nextAttemptAt.getTime() - deps.clock.now().getTime()) / 1000);
+      deps.telemetry.record('cf_queue_messages_received_total', 1, { result: 'deferred' });
       await deps.queue.extendVisibility(m.receiptHandle, Math.min(MAX_DEFER_SECONDS, wait));
       return;
     }
     const lease = await tryAcquireLease(deps, op);
     if (lease === null) {
+      deps.telemetry.record('cf_queue_messages_received_total', 1, { result: 'duplicate' });
       await deps.queue.delete(m.receiptHandle); // lost the race
       return;
     }
     const key: FencedKey = { id: op.id, organizationId: op.organizationId, fencingToken: lease.fencingToken };
     await startAttempt(deps, op, key, lease);
-    await runAttempt(m, op, key, lease);
+    deps.telemetry.record('cf_queue_messages_received_total', 1, { result: 'processed' });
+    await deps.telemetry.withSpan(
+      'operation.execute',
+      {
+        'cf.correlation_id': op.correlationId,
+        'cf.operation.id': op.id,
+        'cf.operation.type': op.type,
+        'cf.attempt': lease.attemptCount,
+      },
+      () => runAttempt(m, op, key, lease),
+      { linkTo: parsed.traceparent ?? null },
+    );
   }
 
   async function runAttempt(
@@ -121,6 +142,13 @@ export function createConsumer(deps: WorkerDeps, registry: HandlerRegistry): Con
   ): Promise<void> {
     const abort = new AbortController();
     aborts.add(abort);
+    const startedAt = deps.clock.now().getTime();
+    const adjustInFlight = (by: 1 | -1): void => {
+      const next = (inFlightByType.get(op.type) ?? 0) + by;
+      inFlightByType.set(op.type, next);
+      deps.telemetry.record('cf_operations_in_flight', next, { type: op.type });
+    };
+    adjustInFlight(1);
     const handle = createHandlerContext(deps, {
       operation: { ...op, status: 'running', attemptCount: lease.attemptCount },
       key,
@@ -153,6 +181,8 @@ export function createConsumer(deps: WorkerDeps, registry: HandlerRegistry): Con
     } finally {
       heartbeat.stop();
       aborts.delete(abort);
+      handle.endPhase();
+      adjustInFlight(-1);
     }
     await handle.flushLogs().catch(() => undefined); // a lost lease drops the lines and must not crash
 
@@ -171,19 +201,32 @@ export function createConsumer(deps: WorkerDeps, registry: HandlerRegistry): Con
 
     if (outcome === 'lease_lost') {
       deps.logger.warn({ operationId: op.id }, 'lease lost; leaving the message for the reaper');
+      deps.telemetry.record('cf_lease_lost_total', 1, { type: op.type });
       return;
     }
     try {
-      await recordOutcome(deps, {
+      const recorded = await recordOutcome(deps, {
         operation: { ...op, attemptCount: lease.attemptCount },
         key,
         attemptNumber: lease.attemptCount,
         outcome,
         ...(failureClass === undefined ? {} : { failureClass }),
       });
+      const labels = { type: op.type, outcome: recorded };
+      deps.telemetry.record('cf_operations_total', 1, labels);
+      deps.telemetry.record(
+        'cf_operation_duration_seconds',
+        (deps.clock.now().getTime() - startedAt) / 1000,
+        labels,
+      );
+      deps.logger.info(
+        { operationId: op.id, operationType: op.type, attempt: lease.attemptCount, outcome: recorded },
+        'operation finished',
+      );
     } catch (err) {
       if (err instanceof LeaseLostError) {
         deps.logger.warn({ operationId: op.id }, 'lease lost while recording the outcome');
+        deps.telemetry.record('cf_lease_lost_total', 1, { type: op.type });
         return;
       }
       throw err;
@@ -239,7 +282,9 @@ export function createConsumer(deps: WorkerDeps, registry: HandlerRegistry): Con
   };
 }
 
-function parseMessage(body: string): { operationId: string; organizationId: string } | null {
+function parseMessage(
+  body: string,
+): { operationId: string; organizationId: string; traceparent?: string | undefined } | null {
   try {
     const parsed = OperationExecuteMessageSchema.safeParse(JSON.parse(body));
     return parsed.success ? parsed.data : null;

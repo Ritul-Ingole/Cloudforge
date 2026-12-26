@@ -82,7 +82,7 @@ describe('duplicate and poison messages', () => {
     consumer.start();
     await until(() => Promise.resolve(drained(h.queue)));
     await consumer.stop({ graceSeconds: 2 });
-    expect(h.deps.metrics.poison).toBe(3);
+    expect(h.recorder.sum('cf_queue_messages_received_total', { result: 'poison' })).toBe(3);
     expect([
       await h.td.db.operation.count(),
       await h.td.db.operationAttempt.count(),
@@ -111,6 +111,24 @@ describe('duplicate and poison messages', () => {
     expect(runs).toBe(0);
     expect((await h.operation(s.operationId)).status).toBe(status);
     expect(await h.attempts(s.operationId)).toHaveLength(0);
+  });
+
+  it('ignores a missing or invalid traceparent and still runs the operation', async () => {
+    for (const traceparent of [undefined, 'garbage', 42]) {
+      const s = await h.seedOperation();
+      h.resetQueue();
+      h.clock.set(new Date());
+      const body = { ...(JSON.parse(h.messageBody(s)) as object), traceparent };
+      await h.queue.send([{ id: 'tp', body: JSON.stringify(body) }]);
+      const consumer = createConsumer(h.deps, registryFor(returns({ kind: 'succeeded', result: {} })));
+      consumer.start();
+      try {
+        await until(() => Promise.resolve(drained(h.queue)));
+      } finally {
+        await consumer.stop({ graceSeconds: 2 });
+      }
+      expect((await h.operation(s.operationId)).status).toBe('succeeded');
+    }
   });
 
   it('deletes the message when the operation does not exist', async () => {

@@ -47,6 +47,7 @@ import { requestLogging } from './middleware/logging.js';
 import { notFound } from './middleware/not-found.js';
 import { resolveOrg } from './middleware/org.js';
 import { requestId } from './middleware/request-id.js';
+import { httpTelemetry } from './middleware/telemetry.js';
 import { analysisRoutes } from './modules/analyses/routes.js';
 import { apiKeyRoutes } from './modules/api-keys/routes.js';
 import { auditRoutes } from './modules/audit/routes.js';
@@ -246,6 +247,7 @@ export function buildApp(
   app.disable('x-powered-by');
 
   app.use(requestId(deps.ids));
+  app.use(httpTelemetry());
   app.use(requestLogging(deps.logger));
   app.use(helmet());
   app.use(

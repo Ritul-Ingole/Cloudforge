@@ -1,4 +1,4 @@
-import type { Clock, Logger } from '@cloudforge/core';
+import type { Clock, Logger, Telemetry } from '@cloudforge/core';
 import {
   claimStuckQueuedOperations,
   enqueueOutbox,
@@ -9,9 +9,6 @@ import {
 import type { Db } from '@cloudforge/db';
 
 const CHECK_TRANSACTION_TIMEOUT_MS = 30_000;
-
-/** In-memory counters until the metrics package arrives (CF-077): `cf_mutex_repairs_total`, `cf_requeue_total`. */
-export const consistencyMetrics = { operationMutexRepairs: 0, planMutexRepairs: 0, requeued: 0 };
 
 export type ConsistencyResult = { operationMutexRepairs: number; planMutexRepairs: number; requeued: number };
 
@@ -27,6 +24,7 @@ export async function runConsistencyChecks(deps: {
   db: Db;
   clock: Clock;
   logger: Logger;
+  telemetry?: Telemetry;
 }): Promise<ConsistencyResult> {
   const result = await deps.db.withTransaction(
     async (tx) => {
@@ -63,8 +61,11 @@ export async function runConsistencyChecks(deps: {
     },
     { timeoutMs: CHECK_TRANSACTION_TIMEOUT_MS },
   );
-  consistencyMetrics.operationMutexRepairs += result.operationMutexRepairs;
-  consistencyMetrics.planMutexRepairs += result.planMutexRepairs;
-  consistencyMetrics.requeued += result.requeued;
+  if (result.operationMutexRepairs > 0) {
+    deps.telemetry?.record('cf_mutex_repairs_total', result.operationMutexRepairs, { kind: 'operation' });
+  }
+  if (result.planMutexRepairs > 0) {
+    deps.telemetry?.record('cf_mutex_repairs_total', result.planMutexRepairs, { kind: 'plan' });
+  }
   return result;
 }

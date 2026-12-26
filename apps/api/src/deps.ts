@@ -10,6 +10,7 @@ import type {
 } from '@cloudforge/application';
 import type { ApiConfig } from '@cloudforge/config';
 import { AppError, createLogger, newId, systemClock } from '@cloudforge/core';
+import { createTelemetry, traceLogMixin } from '@cloudforge/observability';
 import { createDb } from '@cloudforge/db';
 import { createSqsQueue } from '@cloudforge/queue';
 import { createSseHub } from './sse/hub.js';
@@ -18,6 +19,7 @@ import { GithubError, createGithubClient } from '@cloudforge/repo-intel';
 import type { GitHubClient } from '@cloudforge/repo-intel';
 import path from 'node:path';
 import pkg from '../package.json' with { type: 'json' };
+import { instrumentProvider } from './adapters/ai.js';
 import { createAnalysisTools } from './adapters/analysis-tools.js';
 import { createRepoProvider } from './adapters/repo-provider.js';
 import { createGithubOAuth } from './modules/auth/github-oauth.js';
@@ -107,8 +109,10 @@ export function createDeps(config: Readonly<ApiConfig>): ApiDeps {
     level: config.logLevel,
     version: pkg.version,
     env: config.nodeEnv,
+    mixin: traceLogMixin,
   });
-  const db = createDb({ url: config.database.url, poolSize: config.database.poolSize });
+  const telemetry = createTelemetry();
+  const db = createDb({ url: config.database.url, poolSize: config.database.poolSize, telemetry });
   // One GitHub client serves sign-in and repository access; it is null when GitHub is disabled.
   const githubClient = config.github.enabled
     ? createGithubClient({
@@ -119,12 +123,28 @@ export function createDeps(config: Readonly<ApiConfig>): ApiDeps {
         privateKeyPem: config.github.privateKeyPem,
       })
     : null;
-  const intents = createEnvironmentIntentService({ db, clock: systemClock, logger, ids: { newId } });
+  const modelProvider = createModelProvider(
+    {
+      provider: config.ai.provider,
+      liveCallsEnabled: config.ai.liveCallsEnabled,
+      bedrock: config.ai.bedrock,
+    },
+    // Canned mock responses are read when `evals/*.mock-responses.json` exists; absent files mean rules only.
+    { clock: systemClock, mockResponses: loadMockResponses(path.resolve('evals')) },
+  );
+  const intents = createEnvironmentIntentService({
+    db,
+    clock: systemClock,
+    logger,
+    ids: { newId },
+    telemetry,
+  });
   return {
     db,
     clock: systemClock,
     logger,
     ids: { newId },
+    telemetry,
     config,
     readiness: { queue: queueReadiness(config.queue) },
     githubOAuth: config.github.enabled ? createGithubSignIn(config.github, githubClient ?? undefined) : null,
@@ -135,17 +155,10 @@ export function createDeps(config: Readonly<ApiConfig>): ApiDeps {
       databaseUrl: config.database.url,
       logger,
       maxConnections: config.http.sseMaxConnections,
+      telemetry,
     }),
     analysisTools: createAnalysisTools(),
-    modelProvider: createModelProvider(
-      {
-        provider: config.ai.provider,
-        liveCallsEnabled: config.ai.liveCallsEnabled,
-        bedrock: config.ai.bedrock,
-      },
-      // Canned mock responses are read when `evals/*.mock-responses.json` exists; absent files mean rules only.
-      { clock: systemClock, mockResponses: loadMockResponses(path.resolve('evals')) },
-    ),
+    modelProvider: modelProvider === null ? null : instrumentProvider(modelProvider, telemetry),
     repoProvider: createRepoProvider({
       db,
       fixturesDir: path.resolve(config.fixtures.dir),

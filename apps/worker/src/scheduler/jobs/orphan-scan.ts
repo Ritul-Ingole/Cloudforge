@@ -7,12 +7,6 @@ import { foreignChanges } from '../../handlers/destroy.js';
 import type { WorkerDeps } from '../../deps.js';
 import type { ScheduledJob } from '../runner.js';
 
-/**
- * The `cf_orphans{target}` gauge (OBSERVABILITY section 3): orphans found by the last scan that are still there,
- * in resources. In memory until the metrics package (CF-077).
- */
-export const orphanGauge: Record<string, number> = {};
-
 /** A state-file path segment that cannot name a real organization or environment: the scan has no environment. */
 const SCAN_ID = '00000000-0000-0000-0000-000000000000';
 const ZERO_DELAYS = { buildMs: 0, planMs: 0, applyMsPerResource: 0, healthMs: 0 };
@@ -165,7 +159,7 @@ export async function scanLocalDocker(
       );
     }
   }
-  orphanGauge['local_docker'] = left;
+  deps.telemetry.record('cf_orphans', left, { target: 'local_docker' });
   return { found: total, removed, left };
 }
 
@@ -291,7 +285,7 @@ export const orphanScanJob: ScheduledJob = {
         );
       }
     }
-    orphanGauge['simulated'] = left;
+    deps.telemetry.record('cf_orphans', left, { target: 'simulated' });
     const local = await scanLocalDocker(deps, signal, logger);
     return { found: found + local.found, removed: removed + local.removed, left: left + local.left };
   },

@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { NOOP_TELEMETRY } from '@cloudforge/core';
 import { chmod, mkdtemp, readFile } from 'node:fs/promises';
 import type { Candidate } from '@cloudforge/compiler';
 import { createLocalDockerBuildExecutor } from '../build/local-docker.js';
@@ -383,6 +384,38 @@ async function sweepOwned(
   return result.removed.length;
 }
 
+/**
+ * Runs Terraform inside a `terraform.<command>` span and records `cf_terraform_command_duration_seconds` with the exit
+ * class (`0`, `1`, `2` or `timeout`). The target label is the target kind.
+ *
+ * @see docs/operations/OBSERVABILITY.md#2-metrics
+ */
+export async function runInstrumented(
+  s: Settings,
+  cmd: TerraformCommand,
+  options: Parameters<typeof runTerraform>[1],
+): Promise<TerraformRunResult> {
+  const telemetry = s.telemetry ?? NOOP_TELEMETRY;
+  return telemetry.withSpan(`terraform.${cmd}`, { 'cf.target': 'local_docker' }, async (span) => {
+    const result = await runTerraform(cmd, options);
+    const exit =
+      result.interrupted === 'timeout'
+        ? 'timeout'
+        : result.exitCode === 0
+          ? '0'
+          : result.exitCode === 2
+            ? '2'
+            : '1';
+    span.setAttribute('cf.exit', exit);
+    telemetry.record('cf_terraform_command_duration_seconds', result.durationMs / 1000, {
+      command: cmd,
+      target: 'local_docker',
+      exit,
+    });
+    return result;
+  });
+}
+
 /** Runs one allowlisted Terraform command and maps a failure to an adapter error. */
 async function terraform(
   s: Settings,
@@ -393,7 +426,7 @@ async function terraform(
   operation: 'apply' | 'destroy' = 'apply',
 ): Promise<TerraformRunResult> {
   let chain: Promise<void> = Promise.resolve();
-  const result = await runTerraform(cmd, {
+  const result = await runInstrumented(s, cmd, {
     workdir: work,
     env,
     signal: ctx.signal,
@@ -427,7 +460,7 @@ function failureMessage(cmd: TerraformCommand, result: TerraformRunResult): stri
 }
 
 async function showPlan(s: Settings, work: string, env: TerraformEnv, ctx: AdapterContext) {
-  const result = await runTerraform('show-plan', {
+  const result = await runInstrumented(s, 'show-plan', {
     workdir: work,
     env,
     signal: ctx.signal,
@@ -612,6 +645,34 @@ function rejectUnsupportedInputs(candidate: Candidate): void {
 }
 
 /** Builds one image. The build key comes from the worker; the adapter only runs the build. */
+/**
+ * Runs one build inside a `build` span and records `cf_build_duration_seconds` with the outcome (`succeeded`,
+ * `cancelled` or `failed`).
+ */
+export async function instrumentedBuild(
+  s: Settings,
+  executor: BuildExecutor,
+  req: BuildRequest,
+  ctx: AdapterContext,
+): Promise<Awaited<ReturnType<BuildExecutor['build']>>> {
+  const telemetry = s.telemetry ?? NOOP_TELEMETRY;
+  const started = ctx.clock.now().getTime();
+  return telemetry.withSpan('build', { 'cf.target': 'local_docker', 'cf.build.kind': req.kind }, async () => {
+    let outcome = 'succeeded';
+    try {
+      return await executor.build(req, ctx);
+    } catch (err) {
+      outcome = err instanceof BuildError && err.code === 'CANCELLED' ? 'cancelled' : 'failed';
+      throw err;
+    } finally {
+      telemetry.record('cf_build_duration_seconds', (ctx.clock.now().getTime() - started) / 1000, {
+        target: 'local_docker',
+        outcome,
+      });
+    }
+  });
+}
+
 async function buildOne(
   executor: BuildExecutor,
   s: Settings,
@@ -661,7 +722,7 @@ async function buildOne(
     };
   }
   try {
-    const result = await executor.build(req, ctx);
+    const result = await instrumentedBuild(s, executor, req, ctx);
     return {
       component: spec.component,
       kind: spec.kind,

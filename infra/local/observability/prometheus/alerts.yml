@@ -1,0 +1,56 @@
+# The alert rules of OBSERVABILITY.md section 5. No Alertmanager: the owner reads them in Prometheus or Grafana.
+groups:
+  - name: cloudforge
+    rules:
+      - alert: CfHighErrorRate
+        # 5xx ratio > 5 % for 5 m. Runbook: RB-01, RB-02.
+        expr: sum(rate(cf_http_requests_total{status_class="5xx"}[5m])) / sum(rate(cf_http_requests_total[5m])) > 0.05
+        for: 5m
+        annotations:
+          summary: More than 5 % of API requests ended in 5xx (RB-01, RB-02).
+
+      - alert: CfOutboxLag
+        # cf_outbox_lag_seconds > 30 for 5 m. Runbook: RB-03.
+        expr: cf_outbox_lag_seconds > 30
+        for: 5m
+        annotations:
+          summary: The oldest unpublished outbox row is older than 30 s (RB-03).
+
+      - alert: CfDlqNotEmpty
+        # cf_dlq_depth > 0 for 10 m. Runbook: RB-03.
+        expr: cf_dlq_depth > 0
+        for: 10m
+        annotations:
+          summary: The dead-letter queue is not empty (RB-03).
+
+      - alert: CfLeaseChurn
+        # increase(cf_reaper_actions_total[15m]) > 3. Runbook: RB-04.
+        expr: increase(cf_reaper_actions_total[15m]) > 3
+        annotations:
+          summary: The lease reaper acted more than 3 times in 15 minutes (RB-04).
+
+      - alert: CfCleanupLag
+        # p95 of cf_cleanup_lag_seconds > 900 over 1 h. Runbook: RB-07.
+        expr: histogram_quantile(0.95, sum by (le) (rate(cf_cleanup_lag_seconds_bucket[1h]))) > 900
+        annotations:
+          summary: The p95 cleanup lag over the last hour is above 15 minutes (RB-07).
+
+      - alert: CfOrphans
+        # cf_orphans > 0 for 30 m. Runbook: RB-07.
+        expr: cf_orphans > 0
+        for: 30m
+        annotations:
+          summary: Orphaned resources have been present for 30 minutes (RB-07).
+
+      - alert: CfNeedsIntervention
+        # cf_environments{status="needs_intervention"} > 0. Runbook: RB-13.
+        expr: cf_environments{status="needs_intervention"} > 0
+        annotations:
+          summary: An environment needs intervention (RB-13).
+
+      - alert: CfAiErrors
+        # AI non-success ratio > 20 % for 15 m. Runbook: RB-12.
+        expr: sum(rate(cf_ai_requests_total{status!="success"}[15m])) / sum(rate(cf_ai_requests_total[15m])) > 0.2
+        for: 15m
+        annotations:
+          summary: More than 20 % of AI requests did not succeed (RB-12).

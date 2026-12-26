@@ -8,7 +8,6 @@ import { createConsumer } from '../src/consumer/loop.js';
 import type { OperationHandler } from '../src/consumer/context.js';
 import { createRegistry } from '../src/handlers/registry.js';
 import { noopHandler, setNoopScript } from '../src/handlers/noop.js';
-import { relayMetrics, resetRelayMetrics } from '../src/relay/metrics.js';
 import { createRelay } from '../src/relay/relay.js';
 import type { RelayDeps } from '../src/relay/relay.js';
 import { createHarness, drained, until } from './helpers.js';
@@ -17,7 +16,7 @@ const h = await createHarness();
 afterAll(() => h.close());
 beforeEach(async () => {
   h.resetQueue();
-  resetRelayMetrics();
+  h.recorder.clear();
   // Rows of earlier tests must not leak into this one.
   await h.td.db.outboxMessage.deleteMany();
 });
@@ -268,21 +267,21 @@ describe('failures', () => {
     expect((await row(high ?? '')).publishedAt).toBeNull();
   });
 
-  it('sets the lag gauge on every tick, including empty ones', async () => {
-    relayMetrics.outboxLagSeconds = 99;
-    expect(await relayWith().tickOnce()).toEqual({ sent: 0, failed: 0 });
-    expect(relayMetrics.outboxLagSeconds).toBe(0);
+  it("does not report the lag gauge (the scheduler leader's outbox-lag job does) and counts publish failures", async () => {
+    const withTelemetry = (over: Partial<RelayDeps> = {}) =>
+      relayWith({ telemetry: h.recorder.telemetry, ...over });
+    expect(await withTelemetry().tickOnce()).toEqual({ sent: 0, failed: 0 });
 
     const [id] = await addRows(1);
     await h.td.db
       .$executeRaw`UPDATE outbox_messages SET created_at = now() - interval '120 seconds' WHERE id = ${id}::uuid`;
-    await relayWith({ queue: failingQueue('down') }).tickOnce();
-    expect(relayMetrics.outboxLagSeconds).toBeGreaterThan(119);
-    expect(relayMetrics.outboxLagSeconds).toBeLessThan(130);
+    await withTelemetry({ queue: failingQueue('down') }).tickOnce();
+    expect(h.recorder.sum('cf_outbox_publish_failures_total')).toBe(1);
 
-    await relayWith().tickOnce();
-    expect(relayMetrics.outboxLagSeconds).toBe(0);
-    expect(relayMetrics.published).toBe(1);
+    await withTelemetry().tickOnce();
+    expect(h.recorder.sum('cf_outbox_publish_failures_total')).toBe(1);
+    expect(h.recorder.samples.some((s) => s.name === 'cf_outbox_lag_seconds')).toBe(false);
+    expect(h.recorder.spans).toContain('outbox.relay.batch');
   });
 });
 

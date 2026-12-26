@@ -11,3 +11,5 @@ export { sanitizeText, sanitizeLine } from './sanitize.js';
 export { topoSortWithCycle } from './graph.js';
 export type { TopoResult } from './graph.js';
 export { delay } from './delay.js';
+export { NOOP_TELEMETRY } from './telemetry.js';
+export type { SpanAttributes, SpanOptions, Telemetry, TelemetrySpan } from './telemetry.js';

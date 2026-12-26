@@ -27,7 +27,7 @@ export function phaseRank(type: OperationType, phase: string): number {
   return OPERATION_PHASES[type].indexOf(phase);
 }
 
-type AttemptOutcome =
+export type AttemptOutcome =
   'succeeded' | 'failed_retryable' | 'failed_permanent' | 'cancelled' | 'interrupted' | 'outcome_unknown';
 
 export type OutcomeInput = {
@@ -53,8 +53,9 @@ type MoveExtra = Partial<
  *
  * @see docs/specs/QUEUE_AND_WORKER.md#6-failure-classification-and-retries
  */
-export async function recordOutcome(deps: WorkerDeps, input: OutcomeInput): Promise<void> {
+export async function recordOutcome(deps: WorkerDeps, input: OutcomeInput): Promise<AttemptOutcome> {
   const { operation: op, key, attemptNumber, outcome } = input;
+  let recorded: AttemptOutcome = 'succeeded';
   await deps.db.withTransaction(async (tx) => {
     await fencedUpdateOperation(tx, key, { releaseLease: true });
     const org = tx.forOrg(op.organizationId);
@@ -65,6 +66,7 @@ export async function recordOutcome(deps: WorkerDeps, input: OutcomeInput): Prom
     const move = (to: OperationStatus, extra: MoveExtra = {}) =>
       transitions.operation(tx, { organizationId: op.organizationId, operationId: op.id, to, ...extra });
     const finish = async (attempt: AttemptOutcome, failureCode: string | null): Promise<void> => {
+      recorded = attempt;
       await org.operationAttempts.finish(op.id, attemptNumber, {
         outcome: attempt,
         failureCode,
@@ -146,4 +148,5 @@ export async function recordOutcome(deps: WorkerDeps, input: OutcomeInput): Prom
         return;
     }
   });
+  return recorded;
 }

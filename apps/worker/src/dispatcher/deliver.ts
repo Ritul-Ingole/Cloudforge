@@ -2,8 +2,8 @@ import http from 'node:http';
 import https from 'node:https';
 import type { LookupFunction } from 'node:net';
 import { assertWebhookUrlAllowed, eventEnvelopeOf, pingEnvelopeOf } from '@cloudforge/application';
-import { AppError } from '@cloudforge/core';
-import type { Clock, Logger } from '@cloudforge/core';
+import { AppError, NOOP_TELEMETRY } from '@cloudforge/core';
+import type { Clock, Logger, Telemetry } from '@cloudforge/core';
 import { appendAudit } from '@cloudforge/db';
 import type { Db, DeliveryResult, DueDeliveryRef, WebhookSubscriptionRow } from '@cloudforge/db';
 import { signWebhook } from './sign.js';
@@ -50,6 +50,8 @@ export type DeliverDeps = {
   /** Opens a sealed subscription secret. */
   open(sealed: Buffer): string;
   allowLocalhost: boolean;
+  /** `webhook.deliver` spans and `cf_webhook_deliveries_total`. Optional. */
+  telemetry?: Telemetry;
   /** Tests inject a resolver (for DNS rebinding); production uses the system resolver. */
   resolve?: (host: string) => Promise<string[]>;
   sendTimeoutMs?: number;
@@ -232,9 +234,12 @@ export async function deliverOne(deps: DeliverDeps, d: DueDeliveryRef, claimedUn
     body = JSON.stringify(eventEnvelopeOf(event));
   }
 
+  const telemetry = deps.telemetry ?? NOOP_TELEMETRY;
   let attempt: Attempt;
   try {
-    attempt = await attemptSend(deps, sub, d, body, type);
+    attempt = await telemetry.withSpan('webhook.deliver', { 'cf.webhook.event_type': type }, () =>
+      attemptSend(deps, sub, d, body, type),
+    );
   } catch {
     attempt = { ok: false, error: DELIVERY_ERRORS.other, status: null };
   }
@@ -264,6 +269,7 @@ export async function deliverOne(deps: DeliverDeps, d: DueDeliveryRef, claimedUn
   await db.withTransaction(async (tx) => {
     const scoped = tx.forOrg(d.organizationId);
     if (!(await scoped.webhooks.recordResult(d.id, claimedUntil, result))) return; // the lease was lost
+    telemetry.record('cf_webhook_deliveries_total', 1, { outcome: result.status });
     if (attempt.ok) {
       await scoped.webhooks.recordSuccess(d.subscriptionId);
       return;

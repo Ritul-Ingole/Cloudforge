@@ -11,6 +11,7 @@ import {
   TEMPLATE_VERSION,
 } from '@cloudforge/ai';
 import type { ModelProvider } from '@cloudforge/ai';
+import type { Telemetry } from '@cloudforge/core';
 import { assembleCompileInput } from '@cloudforge/application';
 import type {
   ArchitectOutcome,
@@ -137,6 +138,44 @@ export function createDiagnosticsAdapter(deps: { provider: ModelProvider }): Dia
         return { kind: 'provider_error', code, usage: result.usage, latencyMs: result.latencyMs };
       }
       return result;
+    },
+  };
+}
+
+/**
+ * Wraps a model provider so every call runs inside an `ai.generate` span and records `cf_ai_requests_total`,
+ * `cf_ai_latency_seconds` and `cf_ai_tokens_total`. Span attributes are the feature and provider only; prompts and
+ * model output never reach telemetry. A thrown error counts as status `error`.
+ *
+ * @see docs/operations/OBSERVABILITY.md#2-metrics
+ */
+export function instrumentProvider(provider: ModelProvider, telemetry: Telemetry): ModelProvider {
+  return {
+    id: provider.id,
+    modelId: provider.modelId,
+    generateStructured(req) {
+      const feature = req.metadata.feature;
+      const labels = { feature, provider: provider.id };
+      const started = performance.now();
+      return telemetry.withSpan(
+        'ai.generate',
+        { 'cf.ai.feature': feature, 'cf.ai.provider': provider.id },
+        async () => {
+          let status = 'success';
+          try {
+            const res = await provider.generateStructured(req);
+            telemetry.record('cf_ai_tokens_total', res.usage.inputTokens, { feature, direction: 'input' });
+            telemetry.record('cf_ai_tokens_total', res.usage.outputTokens, { feature, direction: 'output' });
+            return res;
+          } catch (err) {
+            status = 'error';
+            throw err;
+          } finally {
+            telemetry.record('cf_ai_requests_total', 1, { ...labels, status });
+            telemetry.record('cf_ai_latency_seconds', (performance.now() - started) / 1000, labels);
+          }
+        },
+      );
     },
   };
 }

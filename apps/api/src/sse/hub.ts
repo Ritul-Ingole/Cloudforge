@@ -1,5 +1,5 @@
-import { AppError } from '@cloudforge/core';
-import type { Logger } from '@cloudforge/core';
+import { AppError, NOOP_TELEMETRY } from '@cloudforge/core';
+import type { Logger, Telemetry } from '@cloudforge/core';
 import { createPgListener } from '@cloudforge/db';
 import type { Db } from '@cloudforge/db';
 import { toEventEnvelope } from '../modules/environments/mappers.js';
@@ -30,6 +30,8 @@ export type SseHubDeps = {
   /** Connection string of the dedicated `LISTEN` connection. */
   databaseUrl: string;
   logger: Logger;
+  /** Receives `cf_sse_connections`. */
+  telemetry?: Telemetry;
   /** `SSE_MAX_CONNECTIONS` per instance. */
   maxConnections: number;
   /** Open streams per user or API key. Default 5. */
@@ -86,6 +88,14 @@ export function createSseHub(deps: SseHubDeps): SseHub {
   async function handle(n: Notification): Promise<void> {
     const targets = byOrg.get(n.organizationId);
     if (targets === undefined || targets.size === 0) return;
+    await (deps.telemetry ?? NOOP_TELEMETRY).withSpan(
+      'sse.fanout',
+      { 'cf.sse.connections': targets.size },
+      () => fanOut(n, targets),
+    );
+  }
+
+  async function fanOut(n: Notification, targets: Set<SseConnection>): Promise<void> {
     const row = await deps.db.forOrg(n.organizationId).domainEvents.getBySeq(n.seq);
     if (row === null) {
       deps.logger.warn({ seq: String(n.seq) }, 'sse: notified event not found');
@@ -166,6 +176,7 @@ export function createSseHub(deps: SseHubDeps): SseHub {
         throw new AppError('RATE_LIMITED', 'Too many open event streams.');
       }
       total += 1;
+      deps.telemetry?.record('cf_sse_connections', total);
       perPrincipal.set(conn.principalKey, used + 1);
       const set = byOrg.get(conn.organizationId) ?? new Set<SseConnection>();
       set.add(conn);
@@ -175,6 +186,7 @@ export function createSseHub(deps: SseHubDeps): SseHub {
         if (released) return;
         released = true;
         total -= 1;
+        deps.telemetry?.record('cf_sse_connections', total);
         const left = (perPrincipal.get(conn.principalKey) ?? 1) - 1;
         if (left <= 0) perPrincipal.delete(conn.principalKey);
         else perPrincipal.set(conn.principalKey, left);

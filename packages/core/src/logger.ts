@@ -26,6 +26,8 @@ type LoggerOptions = {
   version?: string;
   env?: string;
   pretty?: boolean;
+  /** Extra fields added to every record (for example `traceId` and `spanId` from the active span). */
+  mixin?: () => Record<string, unknown>;
 };
 
 function prettyAvailable(): boolean {
@@ -51,6 +53,7 @@ function buildOptions(opts: LoggerOptions): pino.LoggerOptions {
     base: { service: opts.service, version: opts.version, env: opts.env },
     timestamp: pino.stdTimeFunctions.isoTime,
     redact: { paths: [...REDACT_PATHS], censor: '[REDACTED]' },
+    ...(opts.mixin === undefined ? {} : { mixin: opts.mixin }),
   };
 }
 

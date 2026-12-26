@@ -1,4 +1,6 @@
 import { ConfigError, loadConfig } from '@cloudforge/config';
+import { startTelemetry } from '@cloudforge/observability';
+import pkg from '../package.json' with { type: 'json' };
 import { buildApp } from './app.js';
 import { createDeps } from './deps.js';
 
@@ -16,6 +18,15 @@ async function start(): Promise<void> {
 
   const deps = createDeps(config);
   const { logger } = deps;
+  // Telemetry starts before the app is built and before the first request. Without an endpoint it does nothing.
+  const telemetry = await startTelemetry({
+    serviceName: 'api',
+    version: pkg.version,
+    endpoint: config.otel.endpoint,
+    logger,
+    resourceServiceName: config.otel.serviceName,
+    environment: config.nodeEnv,
+  });
   const app = buildApp(deps);
   try {
     await deps.sseHub.start();
@@ -51,6 +62,7 @@ async function start(): Promise<void> {
         server.close((closeError) => {
           deps.db
             .close()
+            .then(() => telemetry.shutdown())
             .then(() => {
               clearTimeout(force);
               logger.info({ signal }, 'api shutdown complete');

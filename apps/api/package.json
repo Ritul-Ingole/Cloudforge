@@ -16,6 +16,7 @@
     "@cloudforge/contracts": "workspace:*",
     "@cloudforge/core": "workspace:*",
     "@cloudforge/db": "workspace:*",
+    "@cloudforge/observability": "workspace:*",
     "@cloudforge/queue": "workspace:*",
     "@cloudforge/repo-intel": "workspace:*",
     "cookie": "1.1.1",

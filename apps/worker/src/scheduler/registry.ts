@@ -1,6 +1,7 @@
 import { approvalExpiryJob } from './jobs/approval-expiry.js';
 import { consistencyJob } from './jobs/consistency.js';
 import { dlqMonitorJob } from './jobs/dlq-monitor.js';
+import { environmentGaugeJob } from './jobs/environment-gauge.js';
 import { leaseReaperJob } from './jobs/lease-reaper.js';
 import { orphanScanJob } from './jobs/orphan-scan.js';
 import { outboxLagJob } from './jobs/outbox-lag.js';
@@ -26,4 +27,5 @@ export const SCHEDULED_JOBS: ScheduledJob[] = [
   ttlExpiryJob,
   periodicReconcileJob,
   orphanScanJob,
+  environmentGaugeJob,
 ];

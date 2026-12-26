@@ -1,4 +1,5 @@
-import { AppError, isUuid } from '@cloudforge/core';
+import { AppError, NOOP_TELEMETRY, isUuid } from '@cloudforge/core';
+import type { Telemetry } from '@cloudforge/core';
 import { aiUsageRepository } from './repositories/global/ai-usage.js';
 import { eventCursorsRepository } from './repositories/global/event-cursors.js';
 import { apiKeysLookupRepository } from './repositories/global/api-keys-lookup.js';
@@ -113,22 +114,25 @@ function tenantRepositories(c: Client, organizationId: string): TenantRepositori
  *
  * @see docs/architecture/adr/ADR-0005-multi-tenancy.md
  */
-export function createDb(opts: { url: string; poolSize: number }): Db {
+export function createDb(opts: { url: string; poolSize: number; telemetry?: Telemetry }): Db {
+  const telemetry = opts.telemetry ?? NOOP_TELEMETRY;
   const client = createPrismaClient({ url: opts.url, poolSize: opts.poolSize });
   const db: Db = {
     global: globalRepositories(client),
     forOrg: (organizationId) => tenantRepositories(client, organizationId),
     withTransaction: (fn, o) =>
-      client.$transaction(
-        (tx) => {
-          const txDb: TxDb = {
-            global: globalRepositories(tx),
-            forOrg: (organizationId) => tenantRepositories(tx, organizationId),
-            tx,
-          };
-          return fn(registerClient(txDb, tx));
-        },
-        { isolationLevel: 'ReadCommitted', timeout: o?.timeoutMs ?? DEFAULT_TX_TIMEOUT_MS },
+      telemetry.withSpan('db.transaction', {}, () =>
+        client.$transaction(
+          (tx) => {
+            const txDb: TxDb = {
+              global: globalRepositories(tx),
+              forOrg: (organizationId) => tenantRepositories(tx, organizationId),
+              tx,
+            };
+            return fn(registerClient(txDb, tx));
+          },
+          { isolationLevel: 'ReadCommitted', timeout: o?.timeoutMs ?? DEFAULT_TX_TIMEOUT_MS },
+        ),
       ),
     raw: { query: (sql, params) => client.$queryRawUnsafe(sql, ...params) },
     close: () => disconnect(client),

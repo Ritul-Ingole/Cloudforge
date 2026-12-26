@@ -1,7 +1,7 @@
 import type { CreatePlanRequest, PrincipalRef } from '@cloudforge/contracts';
 import { MODULE_CATALOG, compile, policyVersion } from '@cloudforge/compiler';
 import type { CompileInput, CompileResult } from '@cloudforge/compiler';
-import { AppError, isAppError, newId } from '@cloudforge/core';
+import { AppError, NOOP_TELEMETRY, isAppError, newId } from '@cloudforge/core';
 import type { AppErrorDetail } from '@cloudforge/core';
 import { appendAudit, recordDomainEvent } from '@cloudforge/db';
 import type {
@@ -266,7 +266,15 @@ export function createPlanService(deps: ServiceDeps & { provider: RepoProviderPo
           ...(input.planningProfile === undefined ? {} : { requestedProfile: input.planningProfile }),
           action: env.lastAppliedPlanId === null ? 'create' : 'update',
         });
-        const result = compile(compileInput);
+        const compileStarted = deps.clock.now().getTime();
+        const result = await (deps.telemetry ?? NOOP_TELEMETRY).withSpan('compile', {}, () =>
+          Promise.resolve(compile(compileInput)),
+        );
+        (deps.telemetry ?? NOOP_TELEMETRY).record(
+          'cf_compile_duration_seconds',
+          (deps.clock.now().getTime() - compileStarted) / 1000,
+          { status: !result.ok ? 'rejected' : result.status === 'infeasible' ? 'infeasible' : 'feasible' },
+        );
 
         const rejected = !result.ok || result.status === 'infeasible';
         const error = rejected ? rejectionOf(result, '') : null;

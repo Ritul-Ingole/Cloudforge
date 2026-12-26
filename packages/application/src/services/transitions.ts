@@ -155,6 +155,50 @@ export function createTransitionService(deps: ServiceDeps): TransitionService {
     });
   }
 
+  /**
+   * `cf_time_to_ready_seconds` (environment ready minus the apply operation's creation) and `cf_cleanup_lag_seconds`
+   * (deletion minus the expiry for TTL deletions, minus the delete request otherwise). The `target` label is the
+   * target kind. Recorded when the transition is made; a rolled-back transaction would still have counted.
+   *
+   * @see docs/operations/OBSERVABILITY.md#2-metrics
+   */
+  async function recordLifecycleMetrics(
+    tx: TxDb,
+    e: Parameters<TransitionService['environment']>[1],
+    row: {
+      targetId: string;
+      expiresAt: Date | null;
+      deleteRequestedAt: Date | null;
+      deleteReason: string | null;
+    },
+  ): Promise<void> {
+    if (deps.telemetry === undefined || (e.to !== 'ready' && e.to !== 'deleted')) return;
+    const org = tx.forOrg(e.organizationId);
+    const target = await org.targets.get(row.targetId);
+    if (target === null) return;
+    const now = deps.clock.now().getTime();
+    if (e.to === 'ready') {
+      const operationId = e.event?.operationId;
+      const operation = operationId == null ? null : await org.operations.get(operationId);
+      if (operation === null || operation.type !== 'apply') return;
+      deps.telemetry.record(
+        'cf_time_to_ready_seconds',
+        Math.max(0, now - operation.createdAt.getTime()) / 1000,
+        {
+          target: target.kind,
+        },
+      );
+      return;
+    }
+    const reason = row.deleteReason ?? 'manual';
+    const since = reason === 'ttl' ? row.expiresAt : row.deleteRequestedAt;
+    if (since === null) return;
+    deps.telemetry.record('cf_cleanup_lag_seconds', Math.max(0, now - since.getTime()) / 1000, {
+      target: target.kind,
+      reason,
+    });
+  }
+
   const svc: TransitionService = {
     async environment(tx, e) {
       const envs = tx.forOrg(e.organizationId).environments;
@@ -189,6 +233,7 @@ export function createTransitionService(deps: ServiceDeps): TransitionService {
         operationId: event?.operationId ?? null,
         reason: event?.reason ?? null,
       });
+      await recordLifecycleMetrics(tx, e, row);
       if (e.to === 'ready') {
         await emit(tx, e.organizationId, 'environment.ready', subject, row.id, trace, {
           environmentId: row.id,
@@ -430,7 +475,12 @@ export function createTransitionService(deps: ServiceDeps): TransitionService {
         maxAttempts: OPERATION_MAX_ATTEMPTS[op.type],
         correlationId,
       });
-      await enqueueOutbox(tx, { organizationId: input.organizationId, operationId, correlationId });
+      await enqueueOutbox(tx, {
+        organizationId: input.organizationId,
+        operationId,
+        correlationId,
+        traceparent: deps.telemetry?.traceparent() ?? null,
+      });
       await emit(
         tx,
         input.organizationId,

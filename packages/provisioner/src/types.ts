@@ -6,7 +6,7 @@ import type {
   TargetKind,
 } from '@cloudforge/contracts';
 import type { Candidate, IRResource } from '@cloudforge/compiler';
-import type { Clock, Logger } from '@cloudforge/core';
+import type { Clock, Logger, Telemetry } from '@cloudforge/core';
 
 /**
  * Adapter interface and its input and output types, exactly as in TERRAFORM_EXECUTION section 2, with
@@ -232,6 +232,8 @@ export type LocalDockerSettings = {
   /** Digest-pinned Postgres base image (infra/local/images.json). */
   postgresBaseImage: string;
   logger: Logger;
+  /** Spans and metrics for Terraform commands and builds. Optional. */
+  telemetry?: Telemetry;
 };
 
 export type ProvisionerDeps = { fs?: SimulatorFs; localDocker?: LocalDockerSettings };

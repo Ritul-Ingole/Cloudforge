@@ -1,6 +1,8 @@
 import { ConfigError, loadConfig } from '@cloudforge/config';
+import { startTelemetry } from '@cloudforge/observability';
 import { createSecretBox } from '@cloudforge/db';
 import { createConsumer } from './consumer/loop.js';
+import pkg from '../package.json' with { type: 'json' };
 import { createDeps } from './deps.js';
 import { createDispatcher } from './dispatcher/leader.js';
 import type { Dispatcher } from './dispatcher/leader.js';
@@ -9,7 +11,7 @@ import { createRelay } from './relay/relay.js';
 import { SCHEDULED_JOBS } from './scheduler/registry.js';
 import { createScheduler } from './scheduler/runner.js';
 
-function start(): void {
+async function start(): Promise<void> {
   let config;
   try {
     config = loadConfig('worker');
@@ -21,6 +23,15 @@ function start(): void {
 
   const deps = createDeps(config);
   const { logger } = deps;
+  // Telemetry starts before any role. Without an endpoint it does nothing.
+  const telemetry = await startTelemetry({
+    serviceName: 'worker',
+    version: pkg.version,
+    endpoint: config.otel.endpoint,
+    logger,
+    resourceServiceName: config.otel.serviceName,
+    environment: config.nodeEnv,
+  });
   logger.info({ workerId: deps.workerId, roles: config.worker.roles }, 'worker starting');
 
   let consumer: ReturnType<typeof createConsumer> | undefined;
@@ -32,7 +43,13 @@ function start(): void {
       consumer = createConsumer(deps, createRegistry(config.nodeEnv));
       consumer.start();
     } else if (role === 'relay') {
-      relay = createRelay({ db: deps.db, queue: deps.queue, clock: deps.clock, logger });
+      relay = createRelay({
+        db: deps.db,
+        queue: deps.queue,
+        clock: deps.clock,
+        logger,
+        telemetry: deps.telemetry,
+      });
       relay.start();
     } else if (role === 'scheduler') {
       scheduler = createScheduler(deps, SCHEDULED_JOBS);
@@ -50,6 +67,7 @@ function start(): void {
         random: deps.random,
         open: (sealed) => box.open(sealed),
         allowLocalhost: config.webhooks.allowLocalhost,
+        telemetry: deps.telemetry,
       });
       dispatcher.start().catch(() => {
         logger.error('dispatcher failed to start');
@@ -68,6 +86,7 @@ function start(): void {
       await relay?.stop(); // before the consumer: no new messages while handlers wind down
       const result = (await consumer?.stop({ graceSeconds: config.worker.shutdownGraceSeconds })) ?? 'clean';
       await deps.db.close();
+      await telemetry.shutdown();
       logger.info({ signal, result }, 'worker shutdown complete');
       process.exit(result === 'clean' ? 0 : 1);
     })().catch((err: unknown) => {
@@ -79,4 +98,7 @@ function start(): void {
   process.on('SIGINT', shutdown);
 }
 
-start();
+start().catch((err: unknown) => {
+  process.stderr.write(`worker failed to start: ${err instanceof Error ? err.message : 'unknown error'}\n`);
+  process.exit(1);
+});

@@ -127,7 +127,12 @@ export function createAnalysisService(
           correlationId,
         });
         await scoped.analyses.setOperation(analysisId, operationId);
-        await enqueueOutbox(tx, { organizationId: orgId, operationId, correlationId });
+        await enqueueOutbox(tx, {
+          organizationId: orgId,
+          operationId,
+          correlationId,
+          traceparent: deps.telemetry?.traceparent() ?? null,
+        });
         await recordDomainEvent(tx, {
           organizationId: orgId,
           type: 'operation.queued',

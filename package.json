@@ -33,6 +33,8 @@
     "infra:down": "node scripts/infra.mjs down",
     "infra:reset": "node scripts/infra.mjs reset",
     "infra:status": "node scripts/infra.mjs status",
+    "infra:obs:up": "node scripts/infra-obs.mjs up",
+    "infra:obs:down": "node scripts/infra-obs.mjs down",
     "queue:dlq": "tsx --env-file-if-exists=.env scripts/queue-dlq.ts",
     "catalog:digests": "pnpm --filter @cloudforge/compiler catalog:digests",
     "tf:check": "tsx scripts/tf-check.mjs",

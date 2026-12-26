@@ -55,7 +55,7 @@ export { PageQuerySchema, decodeCursor, encodeCursor, pageSchema } from './pagin
 export type { PageQuery } from './pagination.js';
 export { EVENT_DATA_SCHEMAS, EVENT_TYPES, EventEnvelopeSchema } from './events.js';
 export type { EventEnvelope, EventType } from './events.js';
-export { OperationExecuteMessageSchema } from './messages.js';
+export { OperationExecuteMessageSchema, TRACEPARENT_PATTERN } from './messages.js';
 export type { OperationExecuteMessage } from './messages.js';
 export { DEFAULT_ORG_POLICY, OrgPolicySettingsSchema } from './org-policy.js';
 export type { OrgPolicySettings } from './org-policy.js';

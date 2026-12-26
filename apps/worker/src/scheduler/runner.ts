@@ -1,4 +1,5 @@
 import type { Logger } from '@cloudforge/core';
+import { clearLeaderGauges } from '@cloudforge/observability';
 import type { WorkerDeps } from '../deps.js';
 import { createLeaderElection } from './leader.js';
 
@@ -21,7 +22,10 @@ export type ScheduledJob = {
   run(ctx: JobContext): Promise<Record<string, number>>;
 };
 
-/** In-memory counters per job until the metrics package arrives (CF-077). */
+/**
+ * In-memory counters per job. OBSERVABILITY section 2 has no metric for scheduled-job outcomes, so these stay
+ * in memory; failures and timeouts are also logged.
+ */
 export const schedulerMetrics: Record<string, { ok: number; failed: number; timeouts: number }> = {};
 
 type State = {
@@ -178,12 +182,15 @@ export function createScheduler(deps: WorkerDeps, jobs: ScheduledJob[]): Schedul
     },
     onLost: () => {
       runner.stopAll();
+      // Only the leader reports these gauges; a process that lost leadership must stop exporting its old values.
+      clearLeaderGauges();
     },
   });
   return {
     start: () => election.start(),
     async stop() {
       runner.stopAll();
+      clearLeaderGauges();
       await election.stop();
       await runner.settle();
     },

@@ -14,6 +14,20 @@ function capture(opts: Parameters<typeof createLoggerWithDestination>[0]) {
 }
 
 describe('createLogger', () => {
+  it('adds the fields of an optional mixin to every record', () => {
+    let n = 0;
+    const { logger, records } = capture({
+      service: 'api',
+      mixin: () => ({ traceId: 'a'.repeat(32), spanId: String((n += 1)).padStart(16, '0') }),
+    });
+    logger.info('one');
+    logger.info('two');
+    expect(records().map((r) => [r['traceId'], r['spanId']])).toEqual([
+      ['a'.repeat(32), '0000000000000001'],
+      ['a'.repeat(32), '0000000000000002'],
+    ]);
+  });
+
   it('writes JSON lines with service, version, env, ISO time and message', () => {
     const { logger, records } = capture({ service: 'api', version: '1.2.3', env: 'test' });
     logger.info('hello');

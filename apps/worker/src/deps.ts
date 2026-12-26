@@ -16,7 +16,8 @@ import type {
 import type { WorkerConfig } from '@cloudforge/config';
 import type { TargetKind } from '@cloudforge/contracts';
 import { createLogger, newId, systemClock } from '@cloudforge/core';
-import type { Clock, Logger } from '@cloudforge/core';
+import type { Clock, Logger, Telemetry } from '@cloudforge/core';
+import { createTelemetry, traceLogMixin } from '@cloudforge/observability';
 import { createDb, createSecretBox } from '@cloudforge/db';
 import { checkLocalDockerAvailability, createProvisionerRegistry } from '@cloudforge/provisioner';
 import type { LocalDockerSettings, ProvisionerAdapter } from '@cloudforge/provisioner';
@@ -77,9 +78,6 @@ export const DEFAULT_TIMING: WorkerTiming = {
   electionRetryMs: 15_000,
 };
 
-/** In-memory counters until the metrics package arrives (CF-077). */
-export type WorkerMetrics = { poison: number };
-
 export type WorkerDeps = {
   db: Db;
   /** Connection URL for the dedicated leader-election connection (never logged). */
@@ -100,7 +98,8 @@ export type WorkerDeps = {
   planExecutionTtlHours: number;
   concurrency: number;
   timing: WorkerTiming;
-  metrics: WorkerMetrics;
+  /** Spans and metric samples (OBSERVABILITY sections 2 and 3). A no-op until the SDK starts. */
+  telemetry: Telemetry;
   /** Random source for backoff jitter; tests pass a fixed one. */
   random: () => number;
 };
@@ -117,8 +116,10 @@ export function createDeps(config: Readonly<WorkerConfig>): WorkerDeps {
     level: config.logLevel,
     version: pkg.version,
     env: config.nodeEnv,
+    mixin: traceLogMixin,
   });
-  const db = createDb({ url: config.database.url, poolSize: config.database.poolSize });
+  const telemetry = createTelemetry();
+  const db = createDb({ url: config.database.url, poolSize: config.database.poolSize, telemetry });
   const ids = { newId };
   const localSettings: LocalDockerSettings = {
     enabled: config.localDocker.enabled,
@@ -131,6 +132,7 @@ export function createDeps(config: Readonly<WorkerConfig>): WorkerDeps {
     providerLockFile: path.resolve('infra/provider-locks/local-docker/.terraform.lock.hcl'),
     postgresBaseImage: POSTGRES_BASE_IMAGE,
     logger,
+    telemetry,
   };
   if (localSettings.enabled) watchLocalDocker(localSettings, logger);
   const github = config.github.enabled
@@ -156,7 +158,7 @@ export function createDeps(config: Readonly<WorkerConfig>): WorkerDeps {
       dlqUrl: config.queue.dlqUrl,
     }),
     services: {
-      transitions: createTransitionService({ db, clock: systemClock, logger, ids }),
+      transitions: createTransitionService({ db, clock: systemClock, logger, ids, telemetry }),
       environmentIntents: createEnvironmentIntentService({ db, clock: systemClock, logger, ids }),
       analyses: createAnalysisRunService({ db, clock: systemClock }),
       secrets: createSecretMaterializer({
@@ -177,7 +179,7 @@ export function createDeps(config: Readonly<WorkerConfig>): WorkerDeps {
     planExecutionTtlHours: config.lifecycle.planExecutionTtlHours,
     concurrency: config.worker.concurrency,
     timing: DEFAULT_TIMING,
-    metrics: { poison: 0 },
+    telemetry,
     random: Math.random,
   };
 }

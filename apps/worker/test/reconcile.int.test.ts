@@ -8,7 +8,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createConsumer } from '../src/consumer/loop.js';
 import { createRegistry } from '../src/handlers/registry.js';
 import { createRelay } from '../src/relay/relay.js';
-import { orphanGauge, orphanScanJob } from '../src/scheduler/jobs/orphan-scan.js';
+import { orphanScanJob } from '../src/scheduler/jobs/orphan-scan.js';
 import { periodicReconcileJob } from '../src/scheduler/jobs/periodic-reconcile.js';
 import { retryDispatchJob } from '../src/scheduler/jobs/retry-dispatch.js';
 import { setupLifecycle } from './api-harness.js';
@@ -400,7 +400,7 @@ describe('orphan scan', () => {
     expect(readState(missingEnv).resources).toEqual([]);
     expect(readState(strayEnv, missingOrg).resources).toEqual([]);
     expect(readState(live.envId).resources).toHaveLength(liveCount);
-    expect(orphanGauge['simulated']).toBe(0);
+    expect(h.recorder.last('cf_orphans', { target: 'simulated' })).toBe(0);
 
     const audits = (await removedAudits()).slice(before);
     expect(audits.map((a) => a.targetId).sort()).toEqual([gone.envId, missingEnv].sort());
@@ -434,7 +434,7 @@ describe('orphan scan', () => {
     );
     const result = await orphanScanJob.run(jobContext());
     expect(result).toEqual({ found: 1, removed: 0, left: 1 });
-    expect(orphanGauge['simulated']).toBe(1);
+    expect(h.recorder.last('cf_orphans', { target: 'simulated' })).toBe(1);
     expect(readState(strayEnv).resources).toHaveLength(2);
     expect(await db.auditEvent.count({ where: { action: 'orphan.removed', targetId: strayEnv } })).toBe(0);
     // Clean up so later scans start empty.

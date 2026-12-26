@@ -2,12 +2,11 @@ import { delay, newId } from '@cloudforge/core';
 import type { Logger } from '@cloudforge/core';
 import { enqueueOutbox } from '@cloudforge/db';
 import type { OperationRow } from '@cloudforge/db';
+import { seedEnvironment, seedGithubOrg } from '@cloudforge/test-utils';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { relayMetrics } from '../src/relay/metrics.js';
 import { SCHEDULED_JOBS } from '../src/scheduler/registry.js';
 import { createJobRunner, createScheduler, schedulerMetrics } from '../src/scheduler/runner.js';
 import type { ScheduledJob } from '../src/scheduler/runner.js';
-import { dlqMetrics } from '../src/scheduler/jobs/dlq-monitor.js';
 import { createHarness, until } from './helpers.js';
 
 const h = await createHarness();
@@ -161,7 +160,7 @@ describe('job runner', () => {
     expect(new Set(SCHEDULED_JOBS.map((j) => j.name)).size).toBe(SCHEDULED_JOBS.length);
   });
 
-  it('the registry holds the eleven jobs registered so far with the documented intervals', () => {
+  it('the registry holds the twelve jobs registered so far with the documented intervals', () => {
     expect(SCHEDULED_JOBS.map((j) => [j.name, j.intervalMs])).toEqual([
       ['retry-dispatch', 15_000],
       ['lease-reaper', 30_000],
@@ -174,6 +173,7 @@ describe('job runner', () => {
       ['ttl-expiry', 60_000],
       ['periodic-reconcile', 300_000],
       ['orphan-scan', 600_000],
+      ['environment-gauge', 60_000],
     ]);
   });
 
@@ -383,7 +383,7 @@ describe('the other jobs', () => {
       'dlq-monitor',
     );
     expect(result).toEqual({ depth: 3 });
-    expect(dlqMetrics.depth).toBe(3);
+    expect(h.recorder.last('cf_dlq_depth')).toBe(3);
     expect(calls.filter((c) => c.level === 'error')).toHaveLength(1);
 
     calls.length = 0;
@@ -396,6 +396,29 @@ describe('the other jobs', () => {
     expect(calls.filter((c) => c.level === 'error')).toHaveLength(0);
   });
 
+  it('environment-gauge reports every status and target pair, with 0 for the empty ones', async () => {
+    const org = await seedGithubOrg(h.td.db);
+    await seedEnvironment(h.td.db, org, { refType: 'branch', refName: 'main', status: 'ready' });
+    await seedEnvironment(h.td.db, org, { refType: 'branch', refName: 'main', status: 'pending' });
+    h.recorder.clear();
+    const result = await createScheduler(depsFor('w-env'), SCHEDULED_JOBS).runJobNow('environment-gauge');
+    expect(result.environments).toBeGreaterThanOrEqual(2);
+    const samples = h.recorder.samples.filter((s) => s.name === 'cf_environments');
+    // 8 statuses (not `deleted`) times 3 target kinds.
+    expect(samples).toHaveLength(24);
+    expect(
+      new Set(samples.map((s) => `${s.labels?.['status'] ?? ''}/${s.labels?.['target'] ?? ''}`)).size,
+    ).toBe(24);
+    expect(
+      h.recorder.last('cf_environments', { status: 'ready', target: 'simulated' }),
+    ).toBeGreaterThanOrEqual(1);
+    expect(
+      h.recorder.last('cf_environments', { status: 'pending', target: 'simulated' }),
+    ).toBeGreaterThanOrEqual(1);
+    expect(h.recorder.last('cf_environments', { status: 'ready', target: 'aws' })).toBe(0);
+    expect(samples.some((s) => s.labels?.['status'] === 'deleted')).toBe(false);
+  });
+
   it('outbox-lag sets the lag gauge from the oldest unpublished operation row', async () => {
     await h.td.db.outboxMessage.deleteMany();
     const orgId = newId();
@@ -404,10 +427,9 @@ describe('the other jobs', () => {
     );
     await h.td.db
       .$executeRaw`UPDATE outbox_messages SET created_at = now() - interval '90 seconds' WHERE published_at IS NULL`;
-    relayMetrics.outboxLagSeconds = 0;
     const result = await createScheduler(depsFor('w-lag'), SCHEDULED_JOBS).runJobNow('outbox-lag');
     expect(result.lagSeconds).toBeGreaterThanOrEqual(89);
-    expect(relayMetrics.outboxLagSeconds).toBeGreaterThanOrEqual(89);
+    expect(h.recorder.last('cf_outbox_lag_seconds')).toBeGreaterThanOrEqual(89);
     await h.td.db.outboxMessage.deleteMany();
     expect(
       (await createScheduler(depsFor('w-lag2'), SCHEDULED_JOBS).runJobNow('outbox-lag')).lagSeconds,

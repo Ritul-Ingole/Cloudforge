@@ -1,4 +1,5 @@
 import { createFakeClock, createLogger, newId } from '@cloudforge/core';
+import type { Telemetry } from '@cloudforge/core';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -17,6 +18,44 @@ import type { TestDatabase } from '@cloudforge/test-utils';
 import { createRepoSourceFactory } from '../src/adapters/repo-provider.js';
 import { DEFAULT_TIMING } from '../src/deps.js';
 import type { WorkerDeps, WorkerTiming } from '../src/deps.js';
+
+export type Sample = { name: string; value: number; labels: Record<string, string> | undefined };
+
+/**
+ * A `Telemetry` that keeps every metric sample and span name in memory, so a test can assert what the worker
+ * recorded without starting the OpenTelemetry SDK.
+ */
+export function recordingTelemetry() {
+  const samples: Sample[] = [];
+  const spans: string[] = [];
+  const telemetry: Telemetry = {
+    withSpan: (name, _attrs, fn) => {
+      spans.push(name);
+      return fn({ setAttribute: () => undefined });
+    },
+    traceparent: () => null,
+    record: (name, value, labels) => {
+      samples.push({ name, value, labels });
+    },
+  };
+  const matches = (s: Sample, name: string, labels?: Record<string, string>): boolean =>
+    s.name === name && Object.entries(labels ?? {}).every(([k, v]) => s.labels?.[k] === v);
+  return {
+    telemetry,
+    samples,
+    spans,
+    /** The sum of the samples of `name` whose labels include `labels`. */
+    sum: (name: string, labels?: Record<string, string>) =>
+      samples.filter((s) => matches(s, name, labels)).reduce((a, s) => a + s.value, 0),
+    /** The most recent sample of `name` whose labels include `labels`, or undefined. */
+    last: (name: string, labels?: Record<string, string>) =>
+      samples.filter((s) => matches(s, name, labels)).at(-1)?.value,
+    clear() {
+      samples.length = 0;
+      spans.length = 0;
+    },
+  };
+}
 
 /** The key the test materializer seals generated secrets with. */
 export const TEST_SECRET_BOX = createSecretBox(Buffer.alloc(32, 7), 1);
@@ -47,6 +86,7 @@ export async function createHarness(
   const logger = createLogger({ service: 'script', level: 'silent' });
   const ids = { newId };
   let queue = createMemoryQueue();
+  const recorder = recordingTelemetry();
   const deps: WorkerDeps = {
     db,
     databaseUrl: td.url,
@@ -74,7 +114,7 @@ export async function createHarness(
     planExecutionTtlHours: 24,
     concurrency: 2,
     timing: { ...DEFAULT_TIMING, ...FAST_TIMING, ...timing },
-    metrics: { poison: 0 },
+    telemetry: recorder.telemetry,
     random: () => 1, // the longest jitter: a retry waits the full delay
   };
 
@@ -125,6 +165,8 @@ export async function createHarness(
     clock,
     queue,
     deps,
+    /** What the worker recorded through `deps.telemetry`. */
+    recorder,
     /** A new empty queue for the next test. */
     resetQueue() {
       queue = createMemoryQueue();

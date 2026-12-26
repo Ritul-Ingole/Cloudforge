@@ -1,4 +1,4 @@
-import { OperationExecuteMessageSchema } from '@cloudforge/contracts';
+import { OperationExecuteMessageSchema, TRACEPARENT_PATTERN } from '@cloudforge/contracts';
 import { AppError, newId } from '@cloudforge/core';
 import { clientOf } from '../tx.js';
 import type { TxDb } from '../tx.js';
@@ -14,7 +14,14 @@ export const OUTBOX_TOPIC_OPERATIONS = 'operations';
  */
 export async function enqueueOutbox(
   tx: TxDb,
-  m: { organizationId: string; operationId: string; correlationId: string; availableAt?: Date },
+  m: {
+    organizationId: string;
+    operationId: string;
+    correlationId: string;
+    availableAt?: Date;
+    /** The W3C `traceparent` of the request that queues the operation. Only API-side callers set it. */
+    traceparent?: string | null;
+  },
 ): Promise<void> {
   const parsed = OperationExecuteMessageSchema.safeParse({
     messageType: 'operation.execute',
@@ -22,6 +29,10 @@ export async function enqueueOutbox(
     operationId: m.operationId,
     organizationId: m.organizationId,
     correlationId: m.correlationId,
+    // A trace link is never worth failing the write for: a value that is not a traceparent is left out.
+    ...(m.traceparent != null && TRACEPARENT_PATTERN.test(m.traceparent)
+      ? { traceparent: m.traceparent }
+      : {}),
   });
   if (!parsed.success) {
     throw new AppError('INTERNAL', 'Outbox message is invalid', {

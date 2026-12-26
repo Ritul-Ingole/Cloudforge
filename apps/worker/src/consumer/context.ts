@@ -1,6 +1,8 @@
 import type { FailureCode } from '@cloudforge/contracts';
 import type { Clock, Logger } from '@cloudforge/core';
 import { createLogWriter, fencedUpdateOperation, LeaseLostError } from '@cloudforge/db';
+import { startSpan } from '@cloudforge/observability';
+import type { ManualSpan } from '@cloudforge/observability';
 import type { FencedKey, OperationRow, TenantRepositories, TxDb } from '@cloudforge/db';
 import type { RepoSourceFactory } from '../adapters/repo-provider.js';
 import type { ApplicationServices, WorkerDeps } from '../deps.js';
@@ -79,6 +81,8 @@ export type ContextHandle = {
   /** Called by the heartbeat; aborts the signal with reason `lease_lost`. */
   markLeaseLost(): void;
   flushLogs(): Promise<void>;
+  /** Ends the span and records the duration of the phase that is still open. Safe to call more than once. */
+  endPhase(): void;
 };
 
 export function createHandlerContext(
@@ -95,6 +99,23 @@ export function createHandlerContext(
   const orgId = key.organizationId;
   let cancelRequested = false;
   let phase: string | null = null;
+  let phaseSpan: ManualSpan | null = null;
+  let phaseStarted = 0;
+
+  /** Ends the open phase: its span, and `cf_operation_phase_duration_seconds` for it. */
+  const endPhase = (): void => {
+    if (phase === null || phaseSpan === null) return;
+    phaseSpan.end();
+    deps.telemetry.record(
+      'cf_operation_phase_duration_seconds',
+      (deps.clock.now().getTime() - phaseStarted) / 1000,
+      {
+        type: operation.type,
+        phase,
+      },
+    );
+    phaseSpan = null;
+  };
 
   const markLeaseLost = (): void => {
     if (!abort.signal.aborted) abort.abort(new LeaseLostError());
@@ -137,7 +158,10 @@ export function createHandlerContext(
           phaseRank(operation.type, current.phaseReached) > phaseRank(operation.type, next);
         if (!keep) await org.operationAttempts.setPhaseReached(operation.id, attempt, next);
       });
+      endPhase();
       phase = next;
+      phaseStarted = deps.clock.now().getTime();
+      phaseSpan = startSpan('operation.phase', { 'cf.phase': next, 'cf.operation.type': operation.type });
     },
     log(level, message) {
       writer.log(level, message, phase);
@@ -160,5 +184,6 @@ export function createHandlerContext(
     },
     markLeaseLost,
     flushLogs: () => writer.flush(),
+    endPhase,
   };
 }

@@ -1,6 +1,6 @@
 import { createTransitionService } from '@cloudforge/application';
 import { newId } from '@cloudforge/core';
-import type { Clock, Logger } from '@cloudforge/core';
+import type { Clock, Logger, Telemetry } from '@cloudforge/core';
 import { claimExpiredLeases, enqueueOutbox, revokeLease } from '@cloudforge/db';
 import type { Db } from '@cloudforge/db';
 import { UNSAFE_PHASES } from '../consumer/outcome.js';
@@ -20,9 +20,15 @@ export type ReapResult = { requeued: number; unknown: number; failed: number; ca
  * - otherwise `failed` with `INTERNAL_WORKER_ERROR`.
  * The scheduler (CF-047) runs it every 30 s.
  */
-export async function reapExpiredLeases(deps: { db: Db; clock: Clock; logger: Logger }): Promise<ReapResult> {
+export async function reapExpiredLeases(deps: {
+  db: Db;
+  clock: Clock;
+  logger: Logger;
+  telemetry?: Telemetry;
+}): Promise<ReapResult> {
   const result: ReapResult = { requeued: 0, unknown: 0, failed: 0, cancelled: 0 };
   const transitions = createTransitionService({ ...deps, ids: { newId } });
+  const counted = { requeue: 0, outcome_unknown: 0, fail: 0 };
   await deps.db.withTransaction(
     async (tx) => {
       const now = deps.clock.now();
@@ -48,6 +54,7 @@ export async function reapExpiredLeases(deps: { db: Db; clock: Clock; logger: Lo
             },
           });
           result.unknown += 1;
+          counted.outcome_unknown += 1;
         } else if (op.status === 'cancel_requested') {
           await move('cancelled');
           result.cancelled += 1;
@@ -59,6 +66,7 @@ export async function reapExpiredLeases(deps: { db: Db; clock: Clock; logger: Lo
             correlationId: op.correlationId,
           });
           result.requeued += 1;
+          counted.requeue += 1;
         } else {
           await move('failed', {
             failure: {
@@ -68,11 +76,16 @@ export async function reapExpiredLeases(deps: { db: Db; clock: Clock; logger: Lo
             },
           });
           result.failed += 1;
+          counted.fail += 1;
         }
         deps.logger.warn({ operationId: op.id, phase: op.phase }, 'lease reaped');
       }
     },
     { timeoutMs: REAP_TRANSACTION_TIMEOUT_MS },
   );
+  // Counted after the transaction committed, so a rollback never counts. A cancelled lease has no action label.
+  for (const [action, n] of Object.entries(counted)) {
+    if (n > 0) deps.telemetry?.record('cf_reaper_actions_total', n, { action });
+  }
   return result;
 }

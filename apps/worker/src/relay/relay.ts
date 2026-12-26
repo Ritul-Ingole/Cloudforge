@@ -1,10 +1,9 @@
-import { sanitizeLine } from '@cloudforge/core';
-import type { Clock, Logger } from '@cloudforge/core';
-import { claimOutboxBatch, markFailed, markPublished, outboxLagSeconds } from '@cloudforge/db';
+import { NOOP_TELEMETRY, sanitizeLine } from '@cloudforge/core';
+import type { Clock, Logger, Telemetry } from '@cloudforge/core';
+import { claimOutboxBatch, markFailed, markPublished } from '@cloudforge/db';
 import type { Db } from '@cloudforge/db';
 import { QueueError } from '@cloudforge/queue';
 import type { QueuePort } from '@cloudforge/queue';
-import { relayMetrics } from './metrics.js';
 
 const DEFAULT_INTERVAL_MS = 500;
 const BATCH_SIZE = 10;
@@ -23,6 +22,8 @@ export type RelayDeps = {
   intervalMs?: number;
   /** Send timeout. Default 5000; tests lower it. */
   sendTimeoutMs?: number;
+  /** Spans and `cf_outbox_publish_failures_total`. Optional. */
+  telemetry?: Telemetry;
 };
 
 export type Relay = {
@@ -63,38 +64,42 @@ function describe(err: unknown): string {
 export function createRelay(deps: RelayDeps): Relay {
   const intervalMs = deps.intervalMs ?? DEFAULT_INTERVAL_MS;
   const sendTimeoutMs = deps.sendTimeoutMs ?? SEND_TIMEOUT_MS;
+  const telemetry = deps.telemetry ?? NOOP_TELEMETRY;
   let running = false;
   let ticking: Promise<unknown> | undefined;
   let timer: NodeJS.Timeout | undefined;
 
   /** One batch in one transaction. Returns null when there was nothing to send. */
   async function sendBatch(): Promise<{ sent: number; failed: number } | null> {
-    return deps.db.withTransaction(
-      async (tx) => {
-        const rows = await claimOutboxBatch(tx, BATCH_SIZE);
-        if (rows.length === 0) return null;
-        const messages = rows.map((r) => ({ id: r.id, body: JSON.stringify(r.payload) }));
-        let failedIds: string[];
-        let error = '';
-        try {
-          failedIds = (await withTimeout(deps.queue.send(messages), sendTimeoutMs)).failedIds;
-          error = 'The queue rejected the message.';
-        } catch (err) {
-          failedIds = rows.map((r) => r.id);
-          error = describe(err);
-        }
-        const failed = new Set(failedIds);
-        await markPublished(
-          tx,
-          rows.filter((r) => !failed.has(r.id)).map((r) => r.id),
-        );
-        await markFailed(
-          tx,
-          rows.filter((r) => failed.has(r.id)).map((r) => ({ id: r.id, error })),
-        );
-        return { sent: rows.length - failed.size, failed: failed.size };
-      },
-      { timeoutMs: TRANSACTION_TIMEOUT_MS },
+    return telemetry.withSpan('outbox.relay.batch', {}, (span) =>
+      deps.db.withTransaction(
+        async (tx) => {
+          const rows = await claimOutboxBatch(tx, BATCH_SIZE);
+          if (rows.length === 0) return null;
+          const messages = rows.map((r) => ({ id: r.id, body: JSON.stringify(r.payload) }));
+          let failedIds: string[];
+          let error = '';
+          try {
+            failedIds = (await withTimeout(deps.queue.send(messages), sendTimeoutMs)).failedIds;
+            error = 'The queue rejected the message.';
+          } catch (err) {
+            failedIds = rows.map((r) => r.id);
+            error = describe(err);
+          }
+          const failed = new Set(failedIds);
+          await markPublished(
+            tx,
+            rows.filter((r) => !failed.has(r.id)).map((r) => r.id),
+          );
+          await markFailed(
+            tx,
+            rows.filter((r) => failed.has(r.id)).map((r) => ({ id: r.id, error })),
+          );
+          span.setAttribute('cf.rows', rows.length);
+          return { sent: rows.length - failed.size, failed: failed.size };
+        },
+        { timeoutMs: TRANSACTION_TIMEOUT_MS },
+      ),
     );
   }
 
@@ -109,11 +114,8 @@ export function createRelay(deps: RelayDeps): Relay {
         if (result.failed > 0) break; // retry at the next tick instead of spinning on a failing queue
       }
     } finally {
-      relayMetrics.published += total.sent;
-      relayMetrics.failed += total.failed;
-      relayMetrics.outboxLagSeconds = await outboxLagSeconds(deps.db).catch(
-        () => relayMetrics.outboxLagSeconds,
-      );
+      // The outbox lag gauge belongs to the scheduler leader's `outbox-lag` job, not to every relay.
+      if (total.failed > 0) telemetry.record('cf_outbox_publish_failures_total', total.failed);
     }
     return total;
   }

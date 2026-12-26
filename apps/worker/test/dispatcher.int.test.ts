@@ -1,8 +1,9 @@
 import http from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
 import { WebhookPingEnvelopeSchema, EventEnvelopeSchema } from '@cloudforge/contracts';
-import { newId } from '@cloudforge/core';
+import { createLogger, newId } from '@cloudforge/core';
 import { ADVISORY_LOCK_IDS } from '@cloudforge/db';
+import { createTelemetry, memoryExporters, startTelemetry } from '@cloudforge/observability';
 import { waitFor } from '@cloudforge/test-utils';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { AUTO_DISABLE_FAILURES, LEASE_MS, runDeliveries } from '../src/dispatcher/deliver.js';
@@ -205,6 +206,30 @@ describe('T-EVT-03: fan-out and a signed delivery', () => {
     });
     expect(delivery?.deliveredAt).not.toBeNull();
     expect(delivery?.nextAttemptAt).toBeNull();
+  });
+
+  it('records a webhook.deliver span and counts the delivery outcome', async () => {
+    const exporters = memoryExporters();
+    const handle = await startTelemetry({
+      serviceName: 'worker',
+      version: '0.0.0-test',
+      endpoint: null,
+      logger: createLogger({ service: 'script', level: 'silent' }),
+      overrides: { traceExporter: exporters.traceExporter, metricReader: exporters.metricReader },
+    });
+    const orgId = await org();
+    await subscribe(orgId);
+    await event(orgId);
+    const d = deps({ telemetry: createTelemetry() });
+    await runFanout(d);
+    await runDeliveries(d);
+    await handle.shutdown();
+
+    const spans = exporters.spans.filter((s) => s.name === 'webhook.deliver');
+    expect(spans.map((s) => s.attributes)).toEqual([{ 'cf.webhook.event_type': 'operation.started' }]);
+    expect(
+      exporters.points('cf_webhook_deliveries_total').map((p) => [p.attributes['outcome'], p.value]),
+    ).toEqual([['succeeded', 1]]);
   });
 
   it('T-EVT-03: only subscriptions that list the type, or *, get the event', async () => {

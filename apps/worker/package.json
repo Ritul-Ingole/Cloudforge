@@ -15,6 +15,7 @@
     "@cloudforge/contracts": "workspace:*",
     "@cloudforge/core": "workspace:*",
     "@cloudforge/db": "workspace:*",
+    "@cloudforge/observability": "workspace:*",
     "@cloudforge/provisioner": "workspace:*",
     "@cloudforge/queue": "workspace:*",
     "@cloudforge/repo-intel": "workspace:*"
