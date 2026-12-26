@@ -128,6 +128,7 @@ function scopesFor(permission: RouteDef<unknown, unknown>['permission']): string
 
 function security(def: RouteDef<unknown, unknown>): NonNullable<RouteConfig['security']> {
   if (def.permission === 'public') return [];
+  if (def.auth === 'session') return [{ sessionCookie: [] }];
   return [{ sessionCookie: [] }, ...scopesFor(def.permission).map((scope) => ({ bearerApiKey: [scope] }))];
 }
 

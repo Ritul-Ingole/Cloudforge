@@ -27,6 +27,8 @@ export type RouteDef<B, Q> = {
   method: 'get' | 'post' | 'put' | 'patch' | 'delete';
   path: string;
   permission: Permission | 'public' | 'authenticated';
+  /** `session` marks a route that API.md lists as `S` only: an API key is refused whatever its scopes. */
+  auth?: 'session';
   body?: z.ZodType<B>;
   query?: z.ZodType<Q>;
   /** Honor `Idempotency-Key` for this route (API section 12). */
@@ -62,6 +64,8 @@ export function route<B = unknown, Q = unknown>(def: RouteDef<B, Q>): RouteDef<B
 /** Enforces a named permission for the current request (see `middleware/authorize.ts`). */
 export type RouteAuthorizer = {
   check(req: AuthzRequest, permission: Permission, method: string): Promise<void>;
+  /** Runs `fn` and records a sampled `authz.denied` row when it fails with a denial on an unsafe method. */
+  guard<T>(req: AuthzRequest, permission: Permission, fn: () => Promise<T>): Promise<T>;
 };
 
 /**
@@ -76,6 +80,14 @@ async function authorize(
   authorizer: RouteAuthorizer,
 ): Promise<void> {
   const { permission } = def;
+  const { principal } = getContext(req);
+  // Before the permission check: a key that holds the permission is still refused on a session-only route.
+  if (def.auth === 'session' && principal.kind === 'api_key') {
+    // `guard` writes the sampled `authz.denied` row. For `public` and `authenticated` routes that name is recorded.
+    await authorizer.guard(req as unknown as TypedRequest<unknown, unknown>, permission as Permission, () =>
+      Promise.reject(new AppError('SCOPE_INSUFFICIENT', 'This endpoint requires a signed-in user.')),
+    );
+  }
   if (permission === 'public') return;
   if (getContext(req).principal.kind === 'anonymous') {
     if (wasSessionRejected(res)) throw new AppError('SESSION_EXPIRED', 'The session has expired.');

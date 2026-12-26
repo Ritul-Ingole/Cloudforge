@@ -1376,11 +1376,6 @@
         "security": [
           {
             "sessionCookie": []
-          },
-          {
-            "bearerApiKey": [
-              "read"
-            ]
           }
         ],
         "summary": "Get architect proposal",
@@ -5015,11 +5010,6 @@
         "security": [
           {
             "sessionCookie": []
-          },
-          {
-            "bearerApiKey": [
-              "read"
-            ]
           }
         ],
         "summary": "Remove member",
@@ -5713,11 +5703,6 @@
         "security": [
           {
             "sessionCookie": []
-          },
-          {
-            "bearerApiKey": [
-              "read"
-            ]
           }
         ],
         "summary": "List diagnoses",
@@ -7721,11 +7706,6 @@
         "security": [
           {
             "sessionCookie": []
-          },
-          {
-            "bearerApiKey": [
-              "environments:write"
-            ]
           }
         ],
         "summary": "Update project",
@@ -8189,11 +8169,6 @@
         "security": [
           {
             "sessionCookie": []
-          },
-          {
-            "bearerApiKey": [
-              "environments:write"
-            ]
           }
         ],
         "summary": "Archive project",
@@ -8471,11 +8446,6 @@
         "security": [
           {
             "sessionCookie": []
-          },
-          {
-            "bearerApiKey": [
-              "environments:write"
-            ]
           }
         ],
         "summary": "Put component overrides",
@@ -10334,11 +10304,6 @@
         "security": [
           {
             "sessionCookie": []
-          },
-          {
-            "bearerApiKey": [
-              "environments:write"
-            ]
           }
         ],
         "summary": "Archive spec",

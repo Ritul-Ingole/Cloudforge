@@ -28,6 +28,7 @@ export function orgRoutes(orgs: OrganizationService): RouteDef<unknown, unknown>
     route({
       method: 'post',
       path: '/v1/orgs',
+      auth: 'session',
       operationId: 'createOrganization',
       summary: 'Create organization',
       responses: { 201: OrganizationDtoSchema },
@@ -50,6 +51,7 @@ export function orgRoutes(orgs: OrganizationService): RouteDef<unknown, unknown>
     route({
       method: 'patch',
       path: '/v1/orgs/:orgId',
+      auth: 'session',
       operationId: 'updateOrganization',
       summary: 'Update organization',
       responses: { 200: OrganizationDtoSchema },

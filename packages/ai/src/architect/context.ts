@@ -1,6 +1,7 @@
 import type { AnalysisResult } from '@cloudforge/contracts';
 import { estimateTokens } from '../tokens.js';
 import type { ArchitectAnalysisComponent, ArchitectContext } from '../provider.js';
+import { redactBaseSpec } from './redact.js';
 import { SYSTEM_PROMPT, buildUserMessage } from './template.js';
 
 /** The fixed limits of AI.md section 4.2. */
@@ -68,7 +69,8 @@ export function buildArchitectContext(input: BuildContextInput): ArchitectContex
             })),
             findingCodes: unique(analysis.findings.map((f) => f.code)),
           },
-    baseSpecYaml: input.baseSpecYaml,
+    // Env values are hidden here, so both copies in the user message are covered.
+    baseSpecYaml: input.baseSpecYaml === null ? null : redactBaseSpec(input.baseSpecYaml).yaml,
     secretNames: unique(input.secretNames),
   };
 }

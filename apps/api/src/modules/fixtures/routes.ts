@@ -12,6 +12,7 @@ export function fixtureRoutes(repos: RepositoryService, authz: Authorizer): Rout
     route({
       method: 'get',
       path: '/v1/orgs/:orgId/fixtures',
+      auth: 'session',
       operationId: 'listFixtureRepositories',
       summary: 'List fixture repositories',
       responses: { 200: z.array(FixtureDtoSchema) },

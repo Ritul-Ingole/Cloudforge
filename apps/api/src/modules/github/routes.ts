@@ -30,6 +30,7 @@ export function githubRoutes(
     route({
       method: 'get',
       path: '/v1/github/app',
+      auth: 'session',
       operationId: 'getGithubAppInfo',
       summary: 'Get github app info',
       responses: { 200: GithubAppInfoDtoSchema },
@@ -39,6 +40,7 @@ export function githubRoutes(
     route({
       method: 'post',
       path: '/v1/orgs/:orgId/github/install-links',
+      auth: 'session',
       operationId: 'createGithubInstallLink',
       summary: 'Create github install link',
       responses: { 200: GithubInstallLinkDtoSchema },
@@ -70,6 +72,7 @@ export function githubRoutes(
     route({
       method: 'get',
       path: '/v1/orgs/:orgId/github/installations/:installationRecordId/repositories',
+      auth: 'session',
       operationId: 'listInstallationRepositories',
       summary: 'List installation repositories',
       responses: { 200: pageSchema(GithubRepositoryCandidateDtoSchema) },

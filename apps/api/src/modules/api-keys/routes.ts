@@ -19,6 +19,7 @@ export function apiKeyRoutes(keys: ApiKeyService): RouteDef<unknown, unknown>[] 
     route({
       method: 'post',
       path: '/v1/orgs/:orgId/api-keys',
+      auth: 'session',
       operationId: 'createApiKey',
       summary: 'Create api key',
       responses: { 201: CreateApiKeyResponseSchema },
@@ -31,6 +32,7 @@ export function apiKeyRoutes(keys: ApiKeyService): RouteDef<unknown, unknown>[] 
     route({
       method: 'get',
       path: '/v1/orgs/:orgId/api-keys',
+      auth: 'session',
       operationId: 'listApiKeys',
       summary: 'List api keys',
       responses: { 200: z.array(ApiKeyDtoSchema) },
@@ -40,6 +42,7 @@ export function apiKeyRoutes(keys: ApiKeyService): RouteDef<unknown, unknown>[] 
     route({
       method: 'delete',
       path: '/v1/orgs/:orgId/api-keys/:keyId',
+      auth: 'session',
       operationId: 'revokeApiKey',
       summary: 'Revoke api key',
       responses: { 204: null },

@@ -8,6 +8,7 @@ import { AiProviderError } from '../errors.js';
 import type { AiProviderErrorCode } from '../errors.js';
 import type { ArchitectContext, ModelProvider, StructuredRequest } from '../provider.js';
 import { ArchitectProposalSchema } from './schema.js';
+import { redactBaseSpec, restoreHiddenValues } from './redact.js';
 import { repairMessage, previousOutputText } from './repair.js';
 import { evaluateOutput } from './validate.js';
 import type { SpecCheck } from './validate.js';
@@ -26,6 +27,8 @@ export type ArchitectInput = {
   prompt: string;
   /** The fitted context (`fitToTokenBudget`). */
   context: ArchitectContext;
+  /** The base spec as stored, never sent. Used to restore the env values that the context hides. */
+  baseSpecYaml?: string | null;
   /** Evidence IDs of the analysis, for example "E1". Unknown references are dropped from assumptions. */
   evidenceIds: string[];
   /** The compile input for a spec, with the environment, commit and target filled in. Null when no target matches. */
@@ -162,6 +165,16 @@ function finish(
   }
   const checked: ArchitectProposal = { ...proposal, assumptions };
 
+  const base = input.baseSpecYaml == null ? null : redactBaseSpec(input.baseSpecYaml);
+  if (base !== null && base.yaml === null) {
+    issues.push({
+      path: '/spec',
+      code: 'ai.base_spec_omitted',
+      message: 'The base spec could not be read, so it was not sent to the model.',
+      severity: 'warning',
+    });
+  }
+
   const result = (
     status: 'valid' | 'partial' | 'invalid',
     specYaml: string | null,
@@ -192,8 +205,15 @@ function finish(
     return result('invalid', null);
   }
 
+  // Hidden env values come back before the deterministic checks. The proposal keeps the placeholders.
+  const restored = restoreHiddenValues(specCheck.spec, base?.originals ?? new Map<string, string>());
+  if (restored.issues.length > 0) {
+    issues.push(...restored.issues);
+    return result('invalid', null);
+  }
+
   // Step 3: the target must be one of the targets in the context.
-  const spec = specCheck.spec;
+  const spec = restored.spec;
   if (!input.context.targets.some((t) => t.name === spec.spec.target)) {
     issues.push({
       path: '/spec/spec/target',

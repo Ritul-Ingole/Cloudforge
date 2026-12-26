@@ -65,6 +65,7 @@ export function createArchitectAdapter(deps: { provider: ModelProvider }): Archi
           organizationId: req.organizationId,
           prompt: req.prompt,
           context: fitted.ctx,
+          baseSpecYaml: req.baseSpecYaml,
           evidenceIds: req.analysis === null ? [] : req.analysis.evidence.map((e) => e.id),
           compileInputFor(spec: CompileInput['spec']): CompileInput | null {
             const target = req.targets.find((t) => t.name === spec.target);

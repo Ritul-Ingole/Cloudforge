@@ -26,6 +26,7 @@ export function memberRoutes(members: MemberService, authz: Authorizer): RouteDe
     route({
       method: 'patch',
       path: '/v1/orgs/:orgId/members/:userId',
+      auth: 'session',
       operationId: 'updateMemberRole',
       summary: 'Update member role',
       responses: { 200: MemberDtoSchema },
@@ -37,6 +38,7 @@ export function memberRoutes(members: MemberService, authz: Authorizer): RouteDe
     route({
       method: 'delete',
       path: '/v1/orgs/:orgId/members/:userId',
+      auth: 'session',
       operationId: 'removeMember',
       summary: 'Remove member',
       responses: { 204: null },

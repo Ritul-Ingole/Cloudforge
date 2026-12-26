@@ -101,7 +101,16 @@ describe('fitToTokenBudget', () => {
   const base: ArchitectContext = buildArchitectContext({
     targets,
     analysis,
-    baseSpecYaml: 'apiVersion: cloudforge.dev/v1\n'.repeat(20),
+    // A valid spec: an unreadable one is not sent at all.
+    baseSpecYaml: JSON.stringify({
+      apiVersion: 'cloudforge.dev/v1',
+      kind: 'EnvironmentSpec',
+      metadata: { name: 'base' },
+      spec: {
+        target: 'sim',
+        components: [{ name: 'api', type: 'container-service', build: { context: 'api' }, port: 8080 }],
+      },
+    }),
     secretNames: [],
   });
 

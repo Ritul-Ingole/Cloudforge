@@ -69,6 +69,7 @@ export function analysisRoutes(
     route({
       method: 'put',
       path: '/v1/orgs/:orgId/projects/:projectId/component-overrides',
+      auth: 'session',
       operationId: 'putComponentOverrides',
       summary: 'Put component overrides',
       responses: { 200: ComponentOverridesDtoSchema },

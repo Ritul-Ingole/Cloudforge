@@ -103,6 +103,7 @@ export function environmentRoutes(
     route({
       method: 'post',
       path: '/v1/orgs/:orgId/environments/:envId/force-destroy',
+      auth: 'session',
       operationId: 'forceDestroyEnvironment',
       summary: 'Force destroy environment',
       responses: { 202: ForceDestroyEnvironmentResponseSchema },
@@ -126,6 +127,7 @@ export function environmentRoutes(
     route({
       method: 'post',
       path: '/v1/orgs/:orgId/environments/:envId/reconcile',
+      auth: 'session',
       operationId: 'reconcileEnvironment',
       summary: 'Reconcile environment',
       responses: { 202: ReconcileEnvironmentResponseSchema },

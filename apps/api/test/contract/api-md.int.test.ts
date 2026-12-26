@@ -34,26 +34,9 @@ const PERMISSION_EXCEPTIONS: Readonly<
   },
   removeMember: {
     permission: 'org.read',
-    // The route permission is org.read, which the `read` key scope holds, so the document offers that scope although
-    // API.md lists the row as S only. The handler still refuses a key that is not the member (see the handoff).
-    keyScopes: ['read'],
+    // The route permission is org.read so that any member can leave; the route is session-only, so no key reaches it.
     reason: 'a member may remove themselves; the handler checks members.manage for others',
   },
-};
-
-/**
- * Rows whose Auth column lists S only, while the route permission belongs to an API key scope in
- * `API_KEY_SCOPE_PERMISSIONS`. The authorizer lets such a key through, and AUTHZ_MATRIX (which that table is tested
- * against) agrees, so the document offers the key. The API.md table is the one that is behind. Reported in the
- * handoff for a documentation fix; nothing else may differ.
- */
-const KEY_SCOPE_BEHIND_TABLE: Readonly<Record<string, string[]>> = {
-  archiveProject: ['environments:write'],
-  archiveSpec: ['environments:write'],
-  getArchitectProposal: ['read'],
-  listDiagnoses: ['read'],
-  putComponentOverrides: ['environments:write'],
-  updateProject: ['environments:write'],
 };
 
 const pending: string[] = JSON.parse(
@@ -129,17 +112,7 @@ describe.skipIf(!hasPack)('T-API-06: the document against API.md sections 4 to 1
       const session = security.some((s) => 'sessionCookie' in s);
       const scopes = security.flatMap((s) => s['bearerApiKey'] ?? []).sort();
       expect(session, `${where}: session auth`).toBe(exception?.session ?? row.auth.session);
-      expect(scopes, `${where}: key scopes`).toEqual(
-        (exception?.keyScopes ?? KEY_SCOPE_BEHIND_TABLE[row.operationId] ?? [...row.auth.scopes]).sort(),
-      );
-    }
-  });
-
-  it('T-API-06: the six rows where the table is behind the authorizer are exactly those named', () => {
-    const rows = parseApiMd();
-    for (const id of Object.keys(KEY_SCOPE_BEHIND_TABLE)) {
-      const row = rows.find((r) => r.operationId === id);
-      expect(row?.auth.key, `${id}: the table lists no key, which is why it is named`).toBe(false);
+      expect(scopes, `${where}: key scopes`).toEqual((exception?.keyScopes ?? [...row.auth.scopes]).sort());
     }
   });
 

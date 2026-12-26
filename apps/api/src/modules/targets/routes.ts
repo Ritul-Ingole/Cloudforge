@@ -21,6 +21,7 @@ export function targetRoutes(targets: TargetService, authz: Authorizer): RouteDe
     route({
       method: 'post',
       path: '/v1/orgs/:orgId/targets',
+      auth: 'session',
       operationId: 'createTarget',
       summary: 'Create target',
       responses: { 201: TargetDtoSchema },
@@ -42,6 +43,7 @@ export function targetRoutes(targets: TargetService, authz: Authorizer): RouteDe
     route({
       method: 'patch',
       path: '/v1/orgs/:orgId/targets/:targetId',
+      auth: 'session',
       operationId: 'updateTarget',
       summary: 'Update target',
       responses: { 200: TargetDtoSchema },

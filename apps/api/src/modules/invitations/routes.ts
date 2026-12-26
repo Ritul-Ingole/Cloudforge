@@ -25,6 +25,7 @@ export function invitationRoutes(
     route({
       method: 'post',
       path: '/v1/orgs/:orgId/invitations',
+      auth: 'session',
       operationId: 'createInvitation',
       summary: 'Create invitation',
       responses: { 201: CreateInvitationResponseSchema },
@@ -38,6 +39,7 @@ export function invitationRoutes(
     route({
       method: 'get',
       path: '/v1/orgs/:orgId/invitations',
+      auth: 'session',
       operationId: 'listInvitations',
       summary: 'List invitations',
       responses: { 200: z.array(InvitationDtoSchema) },
@@ -47,6 +49,7 @@ export function invitationRoutes(
     route({
       method: 'delete',
       path: '/v1/orgs/:orgId/invitations/:invitationId',
+      auth: 'session',
       operationId: 'revokeInvitation',
       summary: 'Revoke invitation',
       responses: { 204: null },

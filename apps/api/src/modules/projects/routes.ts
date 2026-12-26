@@ -48,6 +48,7 @@ export function projectRoutes(projects: ProjectService, authz: Authorizer): Rout
     route({
       method: 'patch',
       path: '/v1/orgs/:orgId/projects/:projectId',
+      auth: 'session',
       operationId: 'updateProject',
       summary: 'Update project',
       responses: { 200: ProjectDtoSchema },
@@ -58,6 +59,7 @@ export function projectRoutes(projects: ProjectService, authz: Authorizer): Rout
     route({
       method: 'post',
       path: '/v1/orgs/:orgId/projects/:projectId/archive',
+      auth: 'session',
       operationId: 'archiveProject',
       summary: 'Archive project',
       responses: { 200: ProjectDtoSchema },

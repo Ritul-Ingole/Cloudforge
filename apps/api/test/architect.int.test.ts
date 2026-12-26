@@ -16,6 +16,7 @@ import {
   recording,
   scripted,
   userMessageOf,
+  VALID_SPEC,
 } from './helpers/architect.js';
 import type { Recorded } from './helpers/architect.js';
 import { createHarness, setupOrg } from './helpers/people.js';
@@ -278,6 +279,48 @@ describe('ids in the request must belong to this organization and project', () =
       baseSpecRevisionId: newId(),
     });
     expect(unknown.status).toBe(404);
+  });
+});
+
+describe('base spec env values stay out of the model request', () => {
+  it('stores and returns the real value while the request and the proposal hold the placeholder', async () => {
+    const value = 'cf-test-secret-base-spec-3c1d';
+    const spec = structuredClone(VALID_SPEC) as unknown as {
+      spec: { components: { env?: Record<string, unknown> }[] };
+    };
+    const api = spec.spec.components[1];
+    if (api === undefined) throw new Error('fixture changed');
+    api.env = { ...api.env, API_TOKEN: { value } };
+    const made = await s.t.developer.agent.call(
+      'post',
+      `/v1/orgs/${s.t.org.id}/projects/${s.projectId}/specs`,
+      {
+        name: 'literal',
+        contentYaml: JSON.stringify(spec), // JSON is valid YAML
+      },
+    );
+    expect(made.status).toBe(201);
+    const revisionId = (made.body as { revision: { id: string } }).revision.id;
+
+    const answer = structuredClone(spec);
+    const answered = answer.spec.components[1];
+    if (answered?.env === undefined) throw new Error('fixture changed');
+    answered.env['API_TOKEN'] = { value: '__CLOUDFORGE_HIDDEN_VALUE__' };
+    const calls = use(scripted([proposalOutput({ spec: answer })]));
+    const res = await s.propose({
+      projectId: s.projectId,
+      prompt: 'keep it',
+      baseSpecRevisionId: revisionId,
+    });
+    expect(res.status).toBe(201);
+    const body = AiProposalDtoSchema.parse(res.body);
+    expect(calls).toHaveLength(1);
+    expect(JSON.stringify(calls)).not.toContain(value);
+    expect(body.specYaml).toContain(value);
+    expect(JSON.stringify(body.proposal)).not.toContain(value);
+    const stored = await h.td.db.aiProposal.findUniqueOrThrow({ where: { id: body.id } });
+    expect(stored.specYaml).toContain(value);
+    expect(JSON.stringify(stored.proposal)).not.toContain(value);
   });
 });
 

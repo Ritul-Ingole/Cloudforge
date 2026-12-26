@@ -93,6 +93,7 @@ export function specRoutes(specs: SpecService, authz: Authorizer): RouteDef<unkn
     route({
       method: 'post',
       path: '/v1/orgs/:orgId/specs/:specId/archive',
+      auth: 'session',
       operationId: 'archiveSpec',
       summary: 'Archive spec',
       responses: { 200: SpecDtoSchema },

@@ -26,6 +26,7 @@ export function aiRoutes(
     route({
       method: 'get',
       path: '/v1/orgs/:orgId/ai/usage',
+      auth: 'session',
       operationId: 'getAiUsage',
       summary: 'Get ai usage',
       responses: { 200: AiUsageDtoSchema },
@@ -35,6 +36,7 @@ export function aiRoutes(
     route({
       method: 'post',
       path: '/v1/orgs/:orgId/ai/architect-proposals',
+      auth: 'session',
       operationId: 'createArchitectProposal',
       summary: 'Create architect proposal',
       responses: { 201: AiProposalDtoSchema },
@@ -47,6 +49,7 @@ export function aiRoutes(
     route({
       method: 'get',
       path: '/v1/orgs/:orgId/ai/architect-proposals/:proposalId',
+      auth: 'session',
       operationId: 'getArchitectProposal',
       summary: 'Get architect proposal',
       responses: { 200: AiProposalDtoSchema },
@@ -56,6 +59,7 @@ export function aiRoutes(
     route({
       method: 'post',
       path: '/v1/orgs/:orgId/operations/:operationId/diagnoses',
+      auth: 'session',
       operationId: 'createDiagnosis',
       summary: 'Create diagnosis',
       responses: { 201: AiDiagnosisDtoSchema },
@@ -67,6 +71,7 @@ export function aiRoutes(
     route({
       method: 'get',
       path: '/v1/orgs/:orgId/operations/:operationId/diagnoses',
+      auth: 'session',
       operationId: 'listDiagnoses',
       summary: 'List diagnoses',
       responses: { 200: z.array(AiDiagnosisDtoSchema) },

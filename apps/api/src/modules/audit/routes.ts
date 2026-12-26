@@ -14,6 +14,7 @@ export function auditRoutes(deps: ApiDeps): RouteDef<unknown, unknown>[] {
     route({
       method: 'get',
       path: '/v1/orgs/:orgId/audit-events',
+      auth: 'session',
       operationId: 'listAuditEvents',
       summary: 'List audit events',
       responses: { 200: pageSchema(AuditEventDtoSchema) },

@@ -26,6 +26,7 @@ export function repositoryRoutes(repos: RepositoryService, authz: Authorizer): R
     route({
       method: 'post',
       path: '/v1/orgs/:orgId/repositories',
+      auth: 'session',
       operationId: 'connectRepository',
       summary: 'Connect repository',
       responses: { 201: RepositoryDtoSchema },
@@ -57,6 +58,7 @@ export function repositoryRoutes(repos: RepositoryService, authz: Authorizer): R
     route({
       method: 'patch',
       path: '/v1/orgs/:orgId/repositories/:repoId',
+      auth: 'session',
       operationId: 'updateRepository',
       summary: 'Update repository',
       responses: { 200: RepositoryDtoSchema },
@@ -67,6 +69,7 @@ export function repositoryRoutes(repos: RepositoryService, authz: Authorizer): R
     route({
       method: 'delete',
       path: '/v1/orgs/:orgId/repositories/:repoId',
+      auth: 'session',
       operationId: 'disconnectRepository',
       summary: 'Disconnect repository',
       responses: { 204: null },

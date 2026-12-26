@@ -12,6 +12,7 @@ export function secretRoutes(secrets: SecretService, authz: Authorizer): RouteDe
     route({
       method: 'get',
       path: '/v1/orgs/:orgId/secrets',
+      auth: 'session',
       operationId: 'listSecrets',
       summary: 'List secrets',
       responses: { 200: z.array(SecretDtoSchema) },
@@ -21,6 +22,7 @@ export function secretRoutes(secrets: SecretService, authz: Authorizer): RouteDe
     route({
       method: 'put',
       path: '/v1/orgs/:orgId/secrets/:name',
+      auth: 'session',
       operationId: 'putSecret',
       summary: 'Put secret',
       responses: { 200: SecretDtoSchema },
@@ -32,6 +34,7 @@ export function secretRoutes(secrets: SecretService, authz: Authorizer): RouteDe
     route({
       method: 'delete',
       path: '/v1/orgs/:orgId/secrets/:name',
+      auth: 'session',
       operationId: 'deleteSecret',
       summary: 'Delete secret',
       responses: { 204: null },

@@ -27,6 +27,7 @@ export function approvalRoutes(approvals: ApprovalService, authz: Authorizer): R
     route({
       method: 'delete',
       path: '/v1/orgs/:orgId/approvals/:approvalId',
+      auth: 'session',
       operationId: 'revokeApproval',
       summary: 'Revoke approval',
       responses: { 200: ApprovalDtoSchema },

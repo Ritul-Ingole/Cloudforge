@@ -20,6 +20,7 @@ export function policyRoutes(policy: OrgPolicyService, authz: Authorizer): Route
     route({
       method: 'put',
       path: '/v1/orgs/:orgId/policy',
+      auth: 'session',
       operationId: 'updateOrgPolicy',
       summary: 'Update org policy',
       responses: { 200: OrgPolicyDtoSchema },
