@@ -142,6 +142,9 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The Prisma client is generated, not committed (packages/db/src/generated is git-ignored). Without this step
+      # the e2e setup fails: scripts/e2e.mjs migrates and seeds through tsx, which imports the generated client.
+      - run: pnpm db:generate
       - run: pnpm exec playwright install --with-deps chromium
       # scripts/e2e.mjs needs a .env in the repository root (LOCAL_SETUP section 3). The file only holds the public dev
       # values from .env.example; it is git-ignored and never committed.
@@ -236,6 +239,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The Prisma client is generated, not committed (packages/db/src/generated is git-ignored).
+      - run: pnpm db:generate
       - run: pnpm test:ai-eval
 
   openapi:

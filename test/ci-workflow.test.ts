@@ -200,15 +200,25 @@ describe('e2e job', () => {
     expect(ci).toContain('scripts/e2e.mjs starts its own Postgres and ElasticMQ through compose');
   });
 
-  it('installs chromium, runs the Playwright journeys and uploads the report on failure for 7 days', () => {
-    expect(e2e).toContain('- run: pnpm exec playwright install --with-deps chromium\n');
-    expect(e2e).toContain('- run: cp .env.example .env\n');
-    expect(e2e.indexOf('- run: cp .env.example .env')).toBeLessThan(e2e.indexOf('- run: pnpm test:e2e'));
+  it('runs the Playwright journeys and uploads the report on failure for 7 days', () => {
     expect(e2e).toContain('- run: pnpm test:e2e\n');
     expect(e2e).toContain('if: failure()');
     expect(e2e).toContain('name: playwright-report');
     expect(e2e).toContain('path: e2e/.results/');
     expect(e2e).toContain('retention-days: 7');
+  });
+
+  it('installs chromium and copies .env.example to .env before the e2e command', () => {
+    expect(e2e).toContain('- run: pnpm exec playwright install --with-deps chromium\n');
+    expect(e2e).toContain('- run: cp .env.example .env\n');
+    expect(e2e.indexOf('- run: cp .env.example .env')).toBeLessThan(e2e.indexOf('- run: pnpm test:e2e'));
+  });
+
+  it('generates the Prisma client after the install and before the e2e command', () => {
+    const generate = e2e.indexOf('- run: pnpm db:generate\n');
+    expect(generate, 'e2e runs db:generate').toBeGreaterThan(-1);
+    expect(generate).toBeGreaterThan(e2e.indexOf('- run: pnpm install --frozen-lockfile\n'));
+    expect(generate).toBeLessThan(e2e.indexOf('- run: pnpm test:e2e\n'));
   });
 });
 
@@ -230,6 +240,13 @@ describe('terraform, images, ai-eval and openapi jobs', () => {
   it('run the AI evaluation and the OpenAPI check', () => {
     expect(job('ai-eval')).toContain('- run: pnpm test:ai-eval\n');
     expect(job('openapi')).toContain('- run: pnpm openapi:check\n');
+  });
+
+  it('generate the Prisma client before the AI evaluation, which imports it through the database package', () => {
+    const text = job('ai-eval');
+    const generate = text.indexOf('- run: pnpm db:generate\n');
+    expect(generate, 'ai-eval runs db:generate').toBeGreaterThan(-1);
+    expect(generate).toBeLessThan(text.indexOf('- run: pnpm test:ai-eval\n'));
   });
 });
 
