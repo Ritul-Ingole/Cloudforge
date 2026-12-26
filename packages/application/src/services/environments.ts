@@ -34,6 +34,11 @@ export type EnvironmentService = {
     opts?: { requestId?: string | null },
   ): Promise<EnvironmentView>;
   get(orgId: string, subject: AuthzSubject, id: string): Promise<EnvironmentView>;
+  /**
+   * The view a write answers with. It does not check `environments.read`, because a caller may hold the write and not
+   * the read (an API key with `environments:write`). Call it only after the guarded write on the same id succeeded.
+   */
+  viewAfterWrite(orgId: string, id: string): Promise<EnvironmentView>;
   listPage(
     orgId: string,
     subject: AuthzSubject,
@@ -247,6 +252,8 @@ export function createEnvironmentService(deps: ServiceDeps): EnvironmentService 
       assertCan(subject, 'environments.read');
       return load(orgId, id);
     },
+
+    viewAfterWrite: (orgId, id) => load(orgId, id),
 
     async listPage(orgId, subject, filter, sort, after, take) {
       assertCan(subject, 'environments.read');

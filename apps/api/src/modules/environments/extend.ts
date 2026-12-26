@@ -32,7 +32,7 @@ export function extendEnvironment(
     const actor = actorOf(subject.principal);
     if (actor === null) throw new AppError('UNAUTHENTICATED', 'Authentication is required.');
     await authz.guard(req, 'environments.extend', () => intents.extend(org.id, actor, envId, req.body.hours));
-    const view = await environments.get(org.id, subject, envId);
+    const view = await environments.viewAfterWrite(org.id, envId);
     respond(res, 200, toEnvironmentDto(view));
   };
 }

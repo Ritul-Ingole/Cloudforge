@@ -26,3 +26,5 @@ export {
   NODE_BASE,
 } from './docker-env.js';
 export type { DockerTestEnv, Resolution } from './docker-env.js';
+export { createSecretScanner } from './secret-scanner.js';
+export type { ScanChannel, SecretFinding, SecretScanner } from './secret-scanner.js';

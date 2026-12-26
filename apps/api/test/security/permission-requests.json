@@ -1,0 +1,535 @@
+{
+  "matrix": {
+    "org.read": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "yes",
+      "viewer": "yes",
+      "scope": "read"
+    },
+    "org.update": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "no",
+      "viewer": "no",
+      "scope": null
+    },
+    "members.read": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "yes",
+      "viewer": "yes",
+      "scope": "read"
+    },
+    "members.manage": {
+      "owner": "yes",
+      "admin": "c1",
+      "developer": "no",
+      "viewer": "no",
+      "scope": null
+    },
+    "invitations.manage": {
+      "owner": "yes",
+      "admin": "c1",
+      "developer": "no",
+      "viewer": "no",
+      "scope": null
+    },
+    "policy.read": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "yes",
+      "viewer": "yes",
+      "scope": "read"
+    },
+    "policy.update": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "no",
+      "viewer": "no",
+      "scope": null
+    },
+    "targets.read": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "yes",
+      "viewer": "yes",
+      "scope": "read"
+    },
+    "targets.manage": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "no",
+      "viewer": "no",
+      "scope": null
+    },
+    "targets.manage_aws": {
+      "owner": "yes",
+      "admin": "no",
+      "developer": "no",
+      "viewer": "no",
+      "scope": null
+    },
+    "secrets.read_names": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "no",
+      "viewer": "no",
+      "scope": null
+    },
+    "secrets.write": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "no",
+      "viewer": "no",
+      "scope": null
+    },
+    "api_keys.manage": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "no",
+      "viewer": "no",
+      "scope": null
+    },
+    "audit.read": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "no",
+      "viewer": "no",
+      "scope": null
+    },
+    "github.manage": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "no",
+      "viewer": "no",
+      "scope": null
+    },
+    "repositories.read": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "yes",
+      "viewer": "yes",
+      "scope": "read"
+    },
+    "repositories.connect": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "no",
+      "viewer": "no",
+      "scope": null
+    },
+    "repositories.trust": {
+      "owner": "yes",
+      "admin": "no",
+      "developer": "no",
+      "viewer": "no",
+      "scope": null
+    },
+    "projects.read": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "yes",
+      "viewer": "yes",
+      "scope": "read"
+    },
+    "projects.write": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "yes",
+      "viewer": "no",
+      "scope": "environments:write"
+    },
+    "analyses.create": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "yes",
+      "viewer": "no",
+      "scope": "environments:write"
+    },
+    "specs.read": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "yes",
+      "viewer": "yes",
+      "scope": "read"
+    },
+    "specs.write": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "yes",
+      "viewer": "no",
+      "scope": "environments:write"
+    },
+    "environments.read": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "yes",
+      "viewer": "yes",
+      "scope": "read"
+    },
+    "environments.create": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "yes",
+      "viewer": "no",
+      "scope": "environments:write"
+    },
+    "environments.delete": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "c2",
+      "viewer": "no",
+      "scope": "environments:write"
+    },
+    "environments.extend": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "yes",
+      "viewer": "no",
+      "scope": "environments:write"
+    },
+    "environments.force_destroy": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "no",
+      "viewer": "no",
+      "scope": null
+    },
+    "plans.create": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "yes",
+      "viewer": "no",
+      "scope": "environments:write"
+    },
+    "plans.cancel": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "yes",
+      "viewer": "no",
+      "scope": "environments:write"
+    },
+    "plans.approve_local": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "c3",
+      "viewer": "no",
+      "scope": "plans:approve-local"
+    },
+    "plans.approve_aws": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "no",
+      "viewer": "no",
+      "scope": null
+    },
+    "operations.read": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "yes",
+      "viewer": "yes",
+      "scope": "read"
+    },
+    "operations.cancel": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "yes",
+      "viewer": "no",
+      "scope": "environments:write"
+    },
+    "operations.retry": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "yes",
+      "viewer": "no",
+      "scope": "environments:write"
+    },
+    "operations.reconcile": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "no",
+      "viewer": "no",
+      "scope": null
+    },
+    "ai.use": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "yes",
+      "viewer": "no",
+      "scope": null
+    },
+    "webhooks.manage": {
+      "owner": "yes",
+      "admin": "yes",
+      "developer": "no",
+      "viewer": "no",
+      "scope": "webhooks:manage"
+    }
+  },
+  "routes": {
+    "get /v1/session": "session-401",
+    "post /v1/auth/logout": "session-401",
+    "get /v1/orgs": "session-401",
+    "post /v1/orgs": "session",
+    "get /v1/orgs/:orgId": "read",
+    "patch /v1/orgs/:orgId": "session",
+    "get /v1/orgs/:orgId/members": "read",
+    "patch /v1/orgs/:orgId/members/:userId": "session",
+    "delete /v1/orgs/:orgId/members/:userId": "session",
+    "post /v1/orgs/:orgId/invitations": "session",
+    "get /v1/orgs/:orgId/invitations": "session",
+    "delete /v1/orgs/:orgId/invitations/:invitationId": "session",
+    "post /v1/invitations/accept": "session-401",
+    "get /v1/orgs/:orgId/policy": "read",
+    "put /v1/orgs/:orgId/policy": "session",
+    "get /v1/orgs/:orgId/targets": "read",
+    "post /v1/orgs/:orgId/targets": "session",
+    "get /v1/orgs/:orgId/targets/:targetId": "read",
+    "patch /v1/orgs/:orgId/targets/:targetId": "session",
+    "get /v1/orgs/:orgId/secrets": "session",
+    "put /v1/orgs/:orgId/secrets/:name": "session",
+    "delete /v1/orgs/:orgId/secrets/:name": "session",
+    "post /v1/orgs/:orgId/api-keys": "session",
+    "get /v1/orgs/:orgId/api-keys": "session",
+    "delete /v1/orgs/:orgId/api-keys/:keyId": "session",
+    "get /v1/orgs/:orgId/audit-events": "session",
+    "get /v1/github/app": "session",
+    "post /v1/orgs/:orgId/github/install-links": "session",
+    "get /v1/github/setup": "session-redirect",
+    "get /v1/orgs/:orgId/github/installations": "read",
+    "get /v1/orgs/:orgId/github/installations/:installationRecordId/repositories": "session",
+    "get /v1/orgs/:orgId/fixtures": "session",
+    "post /v1/orgs/:orgId/repositories": "session",
+    "get /v1/orgs/:orgId/repositories": "read",
+    "get /v1/orgs/:orgId/repositories/:repoId": "read",
+    "patch /v1/orgs/:orgId/repositories/:repoId": "session",
+    "delete /v1/orgs/:orgId/repositories/:repoId": "session",
+    "get /v1/orgs/:orgId/repositories/:repoId/refs": "read",
+    "post /v1/orgs/:orgId/projects": "environments:write",
+    "get /v1/orgs/:orgId/projects": "read",
+    "get /v1/orgs/:orgId/projects/:projectId": "read",
+    "patch /v1/orgs/:orgId/projects/:projectId": "session",
+    "post /v1/orgs/:orgId/projects/:projectId/archive": "session",
+    "post /v1/orgs/:orgId/projects/:projectId/analyses": "environments:write",
+    "get /v1/orgs/:orgId/projects/:projectId/analyses": "read",
+    "get /v1/orgs/:orgId/analyses/:analysisId": "read",
+    "get /v1/orgs/:orgId/projects/:projectId/component-overrides": "read",
+    "put /v1/orgs/:orgId/projects/:projectId/component-overrides": "session",
+    "post /v1/orgs/:orgId/projects/:projectId/specs": "environments:write",
+    "get /v1/orgs/:orgId/projects/:projectId/specs": "read",
+    "get /v1/orgs/:orgId/specs/:specId": "read",
+    "get /v1/orgs/:orgId/specs/:specId/revisions": "read",
+    "get /v1/orgs/:orgId/specs/:specId/revisions/:revision": "read",
+    "post /v1/orgs/:orgId/specs/:specId/revisions": "environments:write",
+    "post /v1/orgs/:orgId/specs/:specId/archive": "session",
+    "post /v1/orgs/:orgId/spec-validations": "read",
+    "post /v1/orgs/:orgId/environments": "environments:write",
+    "get /v1/orgs/:orgId/environments": "read",
+    "get /v1/orgs/:orgId/environments/:envId": "read",
+    "delete /v1/orgs/:orgId/environments/:envId": "environments:write",
+    "post /v1/orgs/:orgId/environments/:envId/force-destroy": "session",
+    "post /v1/orgs/:orgId/environments/:envId/extend": "environments:write",
+    "post /v1/orgs/:orgId/environments/:envId/reconcile": "session",
+    "get /v1/orgs/:orgId/environments/:envId/resources": "read",
+    "get /v1/orgs/:orgId/environments/:envId/events": "read",
+    "post /v1/orgs/:orgId/environments/:envId/plans": "environments:write",
+    "get /v1/orgs/:orgId/environments/:envId/plans": "read",
+    "get /v1/orgs/:orgId/plans/:planId": "read",
+    "post /v1/orgs/:orgId/plans/:planId/prepare": "environments:write",
+    "post /v1/orgs/:orgId/plans/:planId/cancel": "environments:write",
+    "post /v1/orgs/:orgId/plans/:planId/approvals": "plans:approve-local",
+    "post /v1/orgs/:orgId/plans/:planId/apply": "environments:write",
+    "delete /v1/orgs/:orgId/approvals/:approvalId": "session",
+    "get /v1/orgs/:orgId/operations": "read",
+    "get /v1/orgs/:orgId/operations/:operationId": "read",
+    "get /v1/orgs/:orgId/operations/:operationId/logs": "read",
+    "post /v1/orgs/:orgId/operations/:operationId/cancel": "environments:write",
+    "post /v1/orgs/:orgId/operations/:operationId/retry": "environments:write",
+    "get /v1/orgs/:orgId/stream": "read",
+    "post /v1/orgs/:orgId/ai/architect-proposals": "session",
+    "get /v1/orgs/:orgId/ai/architect-proposals/:proposalId": "session",
+    "post /v1/orgs/:orgId/operations/:operationId/diagnoses": "session",
+    "get /v1/orgs/:orgId/operations/:operationId/diagnoses": "session",
+    "get /v1/orgs/:orgId/ai/usage": "session",
+    "post /v1/orgs/:orgId/webhook-subscriptions": "webhooks:manage",
+    "get /v1/orgs/:orgId/webhook-subscriptions": "webhooks:manage",
+    "get /v1/orgs/:orgId/webhook-subscriptions/:subscriptionId": "webhooks:manage",
+    "patch /v1/orgs/:orgId/webhook-subscriptions/:subscriptionId": "webhooks:manage",
+    "delete /v1/orgs/:orgId/webhook-subscriptions/:subscriptionId": "webhooks:manage",
+    "post /v1/orgs/:orgId/webhook-subscriptions/:subscriptionId/rotate-secret": "webhooks:manage",
+    "post /v1/orgs/:orgId/webhook-subscriptions/:subscriptionId/test": "webhooks:manage",
+    "get /v1/orgs/:orgId/webhook-subscriptions/:subscriptionId/deliveries": "webhooks:manage"
+  },
+  "requests": {
+    "org.read": {
+      "method": "get",
+      "path": "/v1/orgs/:orgId"
+    },
+    "org.update": {
+      "method": "patch",
+      "path": "/v1/orgs/:orgId",
+      "body": {}
+    },
+    "members.read": {
+      "method": "get",
+      "path": "/v1/orgs/:orgId/members"
+    },
+    "members.manage": {
+      "method": "patch",
+      "path": "/v1/orgs/:orgId/members/:viewerId",
+      "body": {}
+    },
+    "invitations.manage": {
+      "method": "get",
+      "path": "/v1/orgs/:orgId/invitations"
+    },
+    "policy.read": {
+      "method": "get",
+      "path": "/v1/orgs/:orgId/policy"
+    },
+    "policy.update": {
+      "method": "put",
+      "path": "/v1/orgs/:orgId/policy",
+      "body": {}
+    },
+    "targets.read": {
+      "method": "get",
+      "path": "/v1/orgs/:orgId/targets"
+    },
+    "targets.manage": {
+      "method": "post",
+      "path": "/v1/orgs/:orgId/targets",
+      "body": {}
+    },
+    "targets.manage_aws": {
+      "method": "post",
+      "path": "/v1/orgs/:orgId/targets",
+      "body": ":awsTargetBody"
+    },
+    "secrets.read_names": {
+      "method": "get",
+      "path": "/v1/orgs/:orgId/secrets"
+    },
+    "secrets.write": {
+      "method": "put",
+      "path": "/v1/orgs/:orgId/secrets/sample",
+      "body": {}
+    },
+    "api_keys.manage": {
+      "method": "get",
+      "path": "/v1/orgs/:orgId/api-keys"
+    },
+    "audit.read": {
+      "method": "get",
+      "path": "/v1/orgs/:orgId/audit-events"
+    },
+    "github.manage": {
+      "method": "post",
+      "path": "/v1/orgs/:orgId/github/install-links"
+    },
+    "repositories.read": {
+      "method": "get",
+      "path": "/v1/orgs/:orgId/repositories"
+    },
+    "repositories.connect": {
+      "method": "post",
+      "path": "/v1/orgs/:orgId/repositories",
+      "body": {}
+    },
+    "repositories.trust": {
+      "method": "patch",
+      "path": "/v1/orgs/:orgId/repositories/:randomId",
+      "body": {}
+    },
+    "projects.read": {
+      "method": "get",
+      "path": "/v1/orgs/:orgId/projects"
+    },
+    "projects.write": {
+      "method": "post",
+      "path": "/v1/orgs/:orgId/projects",
+      "body": {}
+    },
+    "analyses.create": {
+      "method": "post",
+      "path": "/v1/orgs/:orgId/projects/:randomId/analyses",
+      "body": {}
+    },
+    "specs.read": {
+      "method": "get",
+      "path": "/v1/orgs/:orgId/specs/:randomId"
+    },
+    "specs.write": {
+      "method": "post",
+      "path": "/v1/orgs/:orgId/specs/:randomId/revisions",
+      "body": {}
+    },
+    "environments.read": {
+      "method": "get",
+      "path": "/v1/orgs/:orgId/environments"
+    },
+    "environments.create": {
+      "method": "post",
+      "path": "/v1/orgs/:orgId/environments",
+      "body": {}
+    },
+    "environments.delete": {
+      "method": "delete",
+      "path": "/v1/orgs/:orgId/environments/:randomId"
+    },
+    "environments.extend": {
+      "method": "post",
+      "path": "/v1/orgs/:orgId/environments/:randomId/extend",
+      "body": {}
+    },
+    "environments.force_destroy": {
+      "method": "post",
+      "path": "/v1/orgs/:orgId/environments/:randomId/force-destroy",
+      "body": {}
+    },
+    "plans.create": {
+      "method": "post",
+      "path": "/v1/orgs/:orgId/environments/:randomId/plans",
+      "body": {}
+    },
+    "plans.cancel": {
+      "method": "post",
+      "path": "/v1/orgs/:orgId/plans/:randomId/cancel"
+    },
+    "plans.approve_local": {
+      "method": "post",
+      "path": "/v1/orgs/:orgId/plans/:localPlanId/approvals",
+      "body": ":approveBody"
+    },
+    "plans.approve_aws": {
+      "method": "post",
+      "path": "/v1/orgs/:orgId/plans/:awsPlanId/approvals",
+      "body": ":approveBody"
+    },
+    "operations.read": {
+      "method": "get",
+      "path": "/v1/orgs/:orgId/operations"
+    },
+    "operations.cancel": {
+      "method": "post",
+      "path": "/v1/orgs/:orgId/operations/:randomId/cancel"
+    },
+    "operations.retry": {
+      "method": "post",
+      "path": "/v1/orgs/:orgId/operations/:randomId/retry"
+    },
+    "operations.reconcile": {
+      "method": "post",
+      "path": "/v1/orgs/:orgId/environments/:randomId/reconcile"
+    },
+    "ai.use": {
+      "method": "get",
+      "path": "/v1/orgs/:orgId/ai/usage"
+    },
+    "webhooks.manage": {
+      "method": "get",
+      "path": "/v1/orgs/:orgId/webhook-subscriptions"
+    }
+  }
+}

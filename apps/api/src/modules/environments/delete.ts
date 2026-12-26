@@ -28,7 +28,7 @@ export function deleteEnvironment(
     const operation = await authz.guard(req, 'environments.delete', () =>
       intents.deleteEnvironment(org.id, subject, envId, { requestId: req.ctx.requestId }),
     );
-    const view = await environments.get(org.id, subject, envId);
+    const view = await environments.viewAfterWrite(org.id, envId);
     respond(res, 202, {
       environment: toEnvironmentDto(view),
       operation: operation === null ? null : toOperationDto(operation),
