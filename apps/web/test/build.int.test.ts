@@ -1,8 +1,9 @@
-import { spawn } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { spawn, type ChildProcess } from 'node:child_process';
+import { cpSync, existsSync, readdirSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { join, relative, sep } from 'node:path';
 import { parseEnv } from 'node:util';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '../../..');
 const WEB = join(ROOT, 'apps/web');
@@ -103,5 +104,92 @@ describe('next build', () => {
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).not.toContain('unsafe-eval');
     expect(headers.get('X-Content-Type-Options')).toBe('nosniff');
+  });
+});
+
+/** Asks the OS for an unused TCP port on 127.0.0.1. The test does not use a fixed port. */
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.on('error', reject);
+    probe.listen(0, '127.0.0.1', () => {
+      const address = probe.address();
+      const port = typeof address === 'object' && address !== null ? address.port : 0;
+      probe.close(() => {
+        resolve(port);
+      });
+    });
+  });
+}
+
+async function waitForServer(url: string, timeoutMs: number): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  let lastError: unknown = null;
+  while (Date.now() < deadline) {
+    try {
+      await fetch(url, { redirect: 'manual' });
+      return;
+    } catch (err) {
+      lastError = err;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+  }
+  throw new Error(`server did not answer at ${url}: ${String(lastError)}`);
+}
+
+describe('standalone server (T-SEC-06, web part)', () => {
+  const standalone = join(NEXT_DIR, 'standalone', 'apps', 'web');
+  const staticDir = join(NEXT_DIR, 'static');
+  let child: ChildProcess | undefined;
+  let base = '';
+  let chunkUrlPath = '';
+
+  beforeAll(async () => {
+    // The same copy apps/web/Dockerfile makes: server.js serves .next/static only from the standalone tree.
+    cpSync(staticDir, join(standalone, '.next', 'static'), { recursive: true });
+    const port = await freePort();
+    base = `http://127.0.0.1:${String(port)}`;
+    // Only what the server needs: no secrets in its environment.
+    child = spawn(process.execPath, ['server.js'], {
+      cwd: standalone,
+      shell: false,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: {
+        PATH: process.env['PATH'] ?? '',
+        HOME: process.env['HOME'] ?? '',
+        NODE_ENV: 'production',
+        NEXT_TELEMETRY_DISABLED: '1',
+        HOSTNAME: '127.0.0.1',
+        PORT: String(port),
+      },
+    });
+    child.stdout?.resume();
+    child.stderr?.resume();
+    await waitForServer(`${base}/`, 60_000);
+    const chunk = [...walk(staticDir)].find((file) => file.endsWith('.js'));
+    expect(chunk, 'a static JS chunk exists').toBeDefined();
+    chunkUrlPath = `/_next/static/${relative(staticDir, chunk ?? '')
+      .split(sep)
+      .join('/')}`;
+  }, 120_000);
+
+  afterAll(() => {
+    child?.kill();
+  });
+
+  it('T-SEC-06 sends the CSP with frame-ancestors and nosniff from the running server', async () => {
+    const res = await fetch(`${base}/`, { redirect: 'manual' });
+    const csp = res.headers.get('content-security-policy') ?? '';
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).not.toContain('unsafe-eval');
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+  });
+
+  it('T-SEC-06 serves a static chunk with status 200 and the same security headers', async () => {
+    const res = await fetch(`${base}${chunkUrlPath}`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
   });
 });

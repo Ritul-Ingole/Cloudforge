@@ -1,0 +1,105 @@
+# Full local stack from images (CF-079). Local demos only.
+#
+# Use with the base file and the `full` profile:
+#   node scripts/images.mjs init-env        # writes .env.full from .env.example (once)
+#   pnpm images:build                       # builds cloudforge-api, -worker and -web (linux/amd64)
+#   docker compose -f infra/local/compose.yaml -f infra/local/compose.full.yaml --profile full up -d
+#
+# Postgres and ElasticMQ come from compose.yaml. Every published port binds to 127.0.0.1.
+# No Docker socket is mounted: the worker image has no Docker CLI, so LOCAL_DOCKER_ENABLED=false in .env.full.
+# NODE_ENV in .env.full is development, because production refuses dev login and the dev placeholder secrets.
+# The images themselves are built with NODE_ENV=production.
+#
+# fixtures/repos and evals are mounted read-only because the API and worker read them from the working directory.
+
+services:
+  cloudforge-migrate:
+    profiles: [full]
+    platform: linux/amd64
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+      target: migrate
+    image: cloudforge-migrate:${CF_IMAGE_TAG:-dev}
+    env_file: ../../.env.full
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+
+  api:
+    profiles: [full]
+    platform: linux/amd64
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+      target: runtime
+      args:
+        CF_BUILD_COMMIT: ${CF_BUILD_COMMIT:-dev}
+    image: cloudforge-api:${CF_IMAGE_TAG:-dev}
+    env_file: ../../.env.full
+    ports:
+      - '127.0.0.1:4000:4000'
+    volumes:
+      - cloudforge-data:/app/.cloudforge
+      - ../../fixtures/repos:/app/fixtures/repos:ro
+      - ../../evals:/app/evals:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      elasticmq:
+        condition: service_started
+      cloudforge-migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+
+  worker:
+    profiles: [full]
+    platform: linux/amd64
+    build:
+      context: ../..
+      dockerfile: apps/worker/Dockerfile
+      target: runtime
+      args:
+        CF_BUILD_COMMIT: ${CF_BUILD_COMMIT:-dev}
+    image: cloudforge-worker:${CF_IMAGE_TAG:-dev}
+    env_file: ../../.env.full
+    volumes:
+      - cloudforge-data:/app/.cloudforge
+      - ../../fixtures/repos:/app/fixtures/repos:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      elasticmq:
+        condition: service_started
+      cloudforge-migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+
+  web:
+    profiles: [full]
+    platform: linux/amd64
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+      target: runtime
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:4000
+    image: cloudforge-web:${CF_IMAGE_TAG:-dev}
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+
+volumes:
+  cloudforge-data:

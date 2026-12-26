@@ -34,6 +34,7 @@
     "infra:reset": "node scripts/infra.mjs reset",
     "infra:status": "node scripts/infra.mjs status",
     "infra:obs:up": "node scripts/infra-obs.mjs up",
+    "images:build": "node scripts/images.mjs build",
     "infra:obs:down": "node scripts/infra-obs.mjs down",
     "queue:dlq": "tsx --env-file-if-exists=.env scripts/queue-dlq.ts",
     "catalog:digests": "pnpm --filter @cloudforge/compiler catalog:digests",
