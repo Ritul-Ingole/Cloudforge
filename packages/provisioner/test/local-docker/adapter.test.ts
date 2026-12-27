@@ -264,6 +264,30 @@ describe('local_docker adapter', () => {
     ).rejects.toMatchObject({ code: 'APPROVAL_INVALID_AT_EXECUTION' });
   });
 
+  it('refuses an apply when the saved plan file changed, before terraform apply runs', async () => {
+    const dataDir = tempDataDir();
+    const f = fakes();
+    const adapter = createLocalDockerAdapter(settingsFor(f, dataDir));
+    const { ctx } = makeCtx(dataDir);
+    const prepared = await adapter.prepare(prepareInput(f), ctx);
+    writeFileSync(layoutOf(dataDir, ORG, ENV).planFile, 'TAMPERED-PLAN\n');
+    await expect(
+      adapter.apply(
+        {
+          target: TARGET,
+          candidate: notesLocalCandidate(),
+          images: [],
+          artifact: null,
+          expectedConfigDigest: prepared.configDigest,
+          secrets: SECRETS,
+        },
+        ctx,
+      ),
+    ).rejects.toMatchObject({ code: 'APPROVAL_INVALID_AT_EXECUTION' });
+    // `planFile` is what the fake Terraform records when `apply` reads a saved plan.
+    expect(f.tf.calls().filter((c) => c.event === 'planFile')).toHaveLength(0);
+  });
+
   it('refuses an apply after a secret changed, with TF_PLAN_STALE', async () => {
     const dataDir = tempDataDir();
     const f = fakes();

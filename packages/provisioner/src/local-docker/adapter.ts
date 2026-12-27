@@ -42,6 +42,7 @@ import {
   copyLock,
   copyModules,
   copyWithMode,
+  hasPlanDigest,
   ensureDir,
   exists,
   layoutOf,
@@ -196,6 +197,13 @@ export function createLocalDockerAdapter(s: Settings): ProvisionerAdapter {
         await copyModules(s.modulesDir, work);
         await copyLock(s.providerLockFile, work);
         await copyWithMode(layout.planFile, join(work, 'tfplan'), 0o600);
+        // TERRAFORM_EXECUTION section 4: the copy Terraform reads must be the plan that was saved.
+        if (!(await hasPlanDigest(join(work, 'tfplan'), sidecar.planSha256))) {
+          throw new AdapterError(
+            'APPROVAL_INVALID_AT_EXECUTION',
+            'The saved plan file changed after it was prepared. Prepare and approve the plan again.',
+          );
+        }
         const env = tfEnv(s, layout, secretsJsonOf(planSecrets(input.candidate, values)));
 
         await terraform(s, 'init', work, env, ctx);
@@ -296,6 +304,14 @@ export function createLocalDockerAdapter(s: Settings): ProvisionerAdapter {
         await copyModules(s.modulesDir, work);
         await copyLock(s.providerLockFile, work);
         await copyWithMode(layout.planFile, join(work, 'tfplan'), 0o600);
+        // Checked before the sweep, so a refused destroy removes nothing. Beyond TERRAFORM_EXECUTION section 4,
+        // which names apply only.
+        if (!(await hasPlanDigest(join(work, 'tfplan'), sidecar.planSha256))) {
+          throw new AdapterError(
+            'TF_PLAN_STALE',
+            'The saved destroy plan changed after it was made. Plan the destroy again.',
+          );
+        }
         const env = tfEnv(s, layout, secretsJsonOf(destroy.secrets));
 
         // A crash can leave a container that Terraform never recorded. It would keep its network in use and the

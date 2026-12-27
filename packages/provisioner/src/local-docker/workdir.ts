@@ -222,6 +222,15 @@ export async function savePlan(
   return sidecar;
 }
 
+/** Whether the file's bytes still have the SHA-256 that `savePlan` recorded. */
+export async function hasPlanDigest(file: string, planSha256: string): Promise<boolean> {
+  return (
+    createHash('sha256')
+      .update(await readFile(file))
+      .digest('hex') === planSha256
+  );
+}
+
 /** The sidecar of the saved plan, or null when there is none or it does not parse. */
 export async function readSidecar(layout: Layout): Promise<Sidecar | null> {
   if (!(await exists(layout.sidecarFile))) return null;

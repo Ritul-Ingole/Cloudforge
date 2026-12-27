@@ -182,6 +182,22 @@ function world(): Obj[] {
 }
 
 describe('destroy removes env-labelled objects that Terraform does not record', () => {
+  it('refuses a destroy whose saved plan file changed, with TF_PLAN_STALE, before any container is removed', async () => {
+    const r = rig(world());
+    writeState(r, [{ type: 'docker_container', id: TRACKED }]);
+    await r.adapter.planDestroy({ target: TARGET, environmentId: ENV, lastAppliedCandidate: null }, r.ctx);
+    writeFileSync(layoutOf(r.dataDir, ORG, ENV).planFile, 'TAMPERED-PLAN\n');
+
+    await expect(
+      r.adapter.destroy({ target: TARGET, artifact: null, lastAppliedCandidate: null }, r.ctx),
+    ).rejects.toMatchObject({ code: 'TF_PLAN_STALE' });
+
+    // Nothing was removed: the untracked container is still there, and Terraform never ran apply-plan.
+    expect(r.dockerCalls('rm')).toEqual([]);
+    expect(r.remaining()).toContain(UNTRACKED);
+    expect(r.tf.calls().filter((c) => c.event === 'start' && c.args?.[0] === 'apply')).toEqual([]);
+  });
+
   it('T-NET-01 removes an untracked container before the Terraform destroy and leaves the tracked one and every foreign object', async () => {
     const r = rig(world(), { exitCode: 1 });
     writeState(r, [{ type: 'docker_container', id: TRACKED }]);
