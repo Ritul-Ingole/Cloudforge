@@ -1,0 +1,146 @@
+{
+  "benchmark": "BM-006",
+  "date": "2026-12-26",
+  "code": {
+    "commit": "72f82ab0b9c34f3c701a5572c08323568cb6fc3d",
+    "dirty": true
+  },
+  "machine": {
+    "cpu": "Apple M3",
+    "cores": 8,
+    "ramGiB": 16,
+    "os": "Darwin 27.2.0 (arm64)",
+    "node": "v24.21.0"
+  },
+  "stack": {
+    "database": "cloudforge_bench, reset before every run and demo-seeded",
+    "queues": "cloudforge-bench-operations and its DLQ, purged before every run",
+    "apiPort": 4200,
+    "rateLimitEnabled": false,
+    "workerConcurrency": 2
+  },
+  "method": "200 analyze operations on the demo-notes fixture per run, enqueued through the API, then 1 or 2 worker processes; 3 runs per worker count",
+  "runs": [
+    {
+      "workers": 1,
+      "run": 1,
+      "operations": 200,
+      "statusCounts": {
+        "succeeded": 200
+      },
+      "timedOut": false,
+      "throughputPerMinute": 3939.5929087327645,
+      "windowSeconds": 3.046,
+      "queueToStartMs": {
+        "runs": 200,
+        "median": 3770,
+        "p95": 4273,
+        "min": 3121,
+        "max": 4348,
+        "mean": 3778.295,
+        "stddev": 330.218803182072
+      }
+    },
+    {
+      "workers": 1,
+      "run": 2,
+      "operations": 200,
+      "statusCounts": {
+        "succeeded": 200
+      },
+      "timedOut": false,
+      "throughputPerMinute": 199.93335554815062,
+      "windowSeconds": 60.02,
+      "queueToStartMs": {
+        "runs": 200,
+        "median": 3725,
+        "p95": 4220,
+        "min": 3047,
+        "max": 63066,
+        "mean": 4019.125,
+        "stddev": 4198.1392198657495
+      }
+    },
+    {
+      "workers": 1,
+      "run": 3,
+      "operations": 200,
+      "statusCounts": {
+        "succeeded": 200
+      },
+      "timedOut": false,
+      "throughputPerMinute": 199.6738660188359,
+      "windowSeconds": 60.098,
+      "queueToStartMs": {
+        "runs": 200,
+        "median": 3687,
+        "p95": 4157,
+        "min": 3016,
+        "max": 63049,
+        "mean": 3972.885,
+        "stddev": 4199.3906726780015
+      }
+    },
+    {
+      "workers": 2,
+      "run": 1,
+      "operations": 200,
+      "statusCounts": {
+        "succeeded": 200
+      },
+      "timedOut": false,
+      "throughputPerMinute": 199.69047975637758,
+      "windowSeconds": 60.093,
+      "queueToStartMs": {
+        "runs": 200,
+        "median": 3425,
+        "p95": 3653,
+        "min": 2961,
+        "max": 62974,
+        "mean": 3717.055,
+        "stddev": 4203.555105143146
+      }
+    },
+    {
+      "workers": 2,
+      "run": 2,
+      "operations": 200,
+      "statusCounts": {
+        "succeeded": 200
+      },
+      "timedOut": false,
+      "throughputPerMinute": 199.75363718081036,
+      "windowSeconds": 60.074,
+      "queueToStartMs": {
+        "runs": 200,
+        "median": 3389,
+        "p95": 3593,
+        "min": 2973,
+        "max": 62970,
+        "mean": 3693.8,
+        "stddev": 4204.106589990315
+      }
+    },
+    {
+      "workers": 2,
+      "run": 3,
+      "operations": 200,
+      "statusCounts": {
+        "succeeded": 200
+      },
+      "timedOut": false,
+      "throughputPerMinute": 199.75031210986268,
+      "windowSeconds": 60.075,
+      "queueToStartMs": {
+        "runs": 200,
+        "median": 3402,
+        "p95": 3619,
+        "min": 2970,
+        "max": 63080,
+        "mean": 3705.315,
+        "stddev": 4211.47843824173
+      }
+    }
+  ],
+  "runsNotAllSucceeded": 0
+}

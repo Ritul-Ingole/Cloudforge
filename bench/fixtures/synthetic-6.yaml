@@ -1,0 +1,52 @@
+apiVersion: cloudforge.dev/v1
+kind: EnvironmentSpec
+metadata:
+  name: bench-synthetic
+spec:
+  target: local
+  ttl: { hours: 4 }
+  components:
+    - name: web
+      type: container-service
+      build: { context: web }
+      port: 3000
+      expose: public
+      healthCheck: { path: / }
+      env:
+        API_URL: { fromComponent: { name: api, output: internalUrl } }
+      dependsOn: [api]
+    - name: admin
+      type: container-service
+      build: { context: admin }
+      port: 3001
+      healthCheck: { path: / }
+      env:
+        API_URL: { fromComponent: { name: api, output: internalUrl } }
+      dependsOn: [api]
+    - name: api
+      type: container-service
+      build: { context: api }
+      port: 8080
+      healthCheck: { path: /healthz }
+      env:
+        DATABASE_URL: { fromComponent: { name: db, output: connectionUrl } }
+      dependsOn: [db]
+    - name: worker
+      type: container-service
+      build: { context: worker }
+      port: 9000
+      healthCheck: { path: /healthz }
+      env:
+        DATABASE_URL: { fromComponent: { name: db, output: connectionUrl } }
+      dependsOn: [db]
+    - name: reports
+      type: container-service
+      build: { context: reports }
+      port: 9100
+      healthCheck: { path: /healthz }
+      env:
+        DATABASE_URL: { fromComponent: { name: db, output: connectionUrl } }
+      dependsOn: [db]
+    - name: db
+      type: postgres
+      postgres: { version: '17', database: bench, user: bench }

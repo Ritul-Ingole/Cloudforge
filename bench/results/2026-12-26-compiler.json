@@ -1,0 +1,109 @@
+{
+  "benchmark": ["BM-001", "BM-004"],
+  "startedUtc": "2026-12-26T15:20:35.320Z",
+  "date": "2026-12-26",
+  "code": {
+    "commit": "72f82ab0b9c34f3c701a5572c08323568cb6fc3d",
+    "dirty": true
+  },
+  "machine": {
+    "cpu": "Apple M3",
+    "cores": 8,
+    "ramGiB": 16,
+    "os": "Darwin 27.2.0 (arm64)",
+    "node": "v24.21.0"
+  },
+  "method": {
+    "bm001": "50 warm-up + 1000 measured compile() calls per workload, performance.now()",
+    "bm004": "1000 compile() calls per golden case; pass means one distinct planDigest and no rejected compile"
+  },
+  "bm001": [
+    {
+      "workload": "notes-local",
+      "status": "feasible",
+      "failedCompiles": 0,
+      "runs": 1000,
+      "median": 0.14795799999996007,
+      "p95": 0.20095800000001418,
+      "min": 0.13741599999997334,
+      "max": 0.358333000000016,
+      "mean": 0.1527801399999989,
+      "stddev": 0.024377592045982405
+    },
+    {
+      "workload": "notes-aws",
+      "status": "feasible",
+      "failedCompiles": 0,
+      "runs": 1000,
+      "median": 0.20166700000004312,
+      "p95": 0.2457499999999868,
+      "min": 0.18762500000002547,
+      "max": 0.6403750000000059,
+      "mean": 0.20848361000000085,
+      "stddev": 0.027849775454747594
+    },
+    {
+      "workload": "synthetic-6-component",
+      "status": "feasible",
+      "failedCompiles": 0,
+      "runs": 1000,
+      "median": 0.22337499999991905,
+      "p95": 0.2522910000000138,
+      "min": 0.20612500000004275,
+      "max": 0.3632910000000038,
+      "mean": 0.22656849400000031,
+      "stddev": 0.0177836784753879
+    }
+  ],
+  "bm004": [
+    {
+      "golden": "notes-aws",
+      "compiles": 1000,
+      "failedCompiles": 0,
+      "distinctDigests": 1,
+      "pass": true,
+      "digestCounts": [1000]
+    },
+    {
+      "golden": "notes-aws-too-cheap",
+      "compiles": 1000,
+      "failedCompiles": 0,
+      "distinctDigests": 1,
+      "pass": true,
+      "digestCounts": [1000]
+    },
+    {
+      "golden": "notes-aws.balanced",
+      "compiles": 1000,
+      "failedCompiles": 0,
+      "distinctDigests": 1,
+      "pass": true,
+      "digestCounts": [1000]
+    },
+    {
+      "golden": "notes-local",
+      "compiles": 1000,
+      "failedCompiles": 0,
+      "distinctDigests": 1,
+      "pass": true,
+      "digestCounts": [1000]
+    },
+    {
+      "golden": "notes-sim",
+      "compiles": 1000,
+      "failedCompiles": 0,
+      "distinctDigests": 1,
+      "pass": true,
+      "digestCounts": [1000]
+    },
+    {
+      "golden": "secret-literal",
+      "compiles": 1000,
+      "failedCompiles": 0,
+      "distinctDigests": 1,
+      "pass": true,
+      "digestCounts": [1000]
+    }
+  ],
+  "bm004Pass": true
+}

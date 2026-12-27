@@ -25,6 +25,7 @@ export default defineConfig({
           exclude: [
             ...commonExclude,
             'apps/web/**',
+            'bench/**',
             '**/*.int.test.ts',
             '**/*.docker.test.ts',
             '**/e2e/**',
@@ -51,6 +52,18 @@ export default defineConfig({
           // Recreates and migrates the template database once per run (DATA_MODEL section 9).
           globalSetup: ['./packages/test-utils/src/global-setup.ts'],
           testTimeout: 30000,
+        },
+      },
+      {
+        test: {
+          // Benchmark-style lifecycle tests (BM-005, BM-007). They also assert correctness.
+          name: 'bench',
+          include: ['bench/**/*.bench.test.ts'],
+          exclude: commonExclude,
+          globalSetup: ['./packages/test-utils/src/global-setup.ts'],
+          fileParallelism: false,
+          testTimeout: 600000,
+          hookTimeout: 120000,
         },
       },
       {

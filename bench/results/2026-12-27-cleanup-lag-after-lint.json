@@ -1,0 +1,87 @@
+{
+  "benchmark": "BM-005",
+  "date": "2026-12-27",
+  "code": {
+    "commit": "72f82ab0b9c34f3c701a5572c08323568cb6fc3d",
+    "dirty": true
+  },
+  "machine": {
+    "cpu": "Apple M3",
+    "cores": 8,
+    "ramGiB": 16,
+    "os": "Darwin 27.2.0 (arm64)",
+    "node": "v24.21.0"
+  },
+  "method": "10 simulated environments, TTL 1 h, applied by the real apply path; fake clock set to the latest expires_at + 60 s; real ttl-expiry job, then real consumer destroys; wall latency polled every 20 ms from the job request",
+  "caveat": "deleted_at comes from the injected clock, which the harness set to the latest expires_at + 60 s. fakeLagSeconds is set by the harness, not measured.",
+  "wallLatencyMs": {
+    "runs": 10,
+    "median": 236.22354200000018,
+    "p95": 303.2136250000003,
+    "min": 166.67537500000026,
+    "max": 303.2136250000003,
+    "mean": 235.44336700000014,
+    "stddev": 51.48227904591041
+  },
+  "fakeLagSeconds": {
+    "runs": 10,
+    "median": 60,
+    "p95": 60,
+    "min": 60,
+    "max": 60,
+    "mean": 60,
+    "stddev": 0
+  },
+  "rows": [
+    {
+      "envId": "01a2b71a-fd54-7656-a5b2-b45ae3c22b12",
+      "fakeLagSeconds": 60,
+      "wallLatencyMs": 166.67537500000026
+    },
+    {
+      "envId": "01a2b71a-febc-71cd-86cd-7ec26dc75cb1",
+      "fakeLagSeconds": 60,
+      "wallLatencyMs": 167.06674999999996
+    },
+    {
+      "envId": "01a2b71a-ffcb-72de-a587-18579a107588",
+      "fakeLagSeconds": 60,
+      "wallLatencyMs": 190.61908399999993
+    },
+    {
+      "envId": "01a2b71b-00c3-7761-aaf3-4288877b0cbf",
+      "fakeLagSeconds": 60,
+      "wallLatencyMs": 190.96479200000022
+    },
+    {
+      "envId": "01a2b71b-01cb-7073-9259-2d1e13a0fedd",
+      "fakeLagSeconds": 60,
+      "wallLatencyMs": 236.22354200000018
+    },
+    {
+      "envId": "01a2b71b-02c0-764a-910d-21c1aae63408",
+      "fakeLagSeconds": 60,
+      "wallLatencyMs": 236.8307920000002
+    },
+    {
+      "envId": "01a2b71b-03b2-77f7-8edb-f6456c2c536c",
+      "fakeLagSeconds": 60,
+      "wallLatencyMs": 279.6802090000001
+    },
+    {
+      "envId": "01a2b71b-04a0-7667-a5b4-d297f89b7bc7",
+      "fakeLagSeconds": 60,
+      "wallLatencyMs": 280.2337090000001
+    },
+    {
+      "envId": "01a2b71b-058c-7381-b401-d47fd22adc78",
+      "fakeLagSeconds": 60,
+      "wallLatencyMs": 302.925792
+    },
+    {
+      "envId": "01a2b71b-069e-754c-9f50-9c80a9b22a64",
+      "fakeLagSeconds": 60,
+      "wallLatencyMs": 303.2136250000003
+    }
+  ]
+}

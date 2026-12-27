@@ -1,0 +1,11 @@
+{"run":1,"target":"simulated","timeToReadySeconds":0.97,"deleteSeconds":0.86,"outcome":"ready_and_deleted"}
+{"run":2,"target":"simulated","timeToReadySeconds":1.19,"deleteSeconds":1.08,"outcome":"ready_and_deleted"}
+{"run":3,"target":"simulated","timeToReadySeconds":0.96,"deleteSeconds":0.88,"outcome":"ready_and_deleted"}
+{"run":4,"target":"simulated","timeToReadySeconds":1.19,"deleteSeconds":1.09,"outcome":"ready_and_deleted"}
+{"run":5,"target":"simulated","timeToReadySeconds":0.91,"deleteSeconds":0.83,"outcome":"ready_and_deleted"}
+{"run":6,"target":"simulated","timeToReadySeconds":1.12,"deleteSeconds":1.06,"outcome":"ready_and_deleted"}
+{"run":7,"target":"simulated","timeToReadySeconds":0.95,"deleteSeconds":0.87,"outcome":"ready_and_deleted"}
+{"run":8,"target":"simulated","timeToReadySeconds":1.16,"deleteSeconds":1.02,"outcome":"ready_and_deleted"}
+{"run":9,"target":"simulated","timeToReadySeconds":0.99,"deleteSeconds":0.87,"outcome":"ready_and_deleted"}
+{"run":10,"target":"simulated","timeToReadySeconds":1.18,"deleteSeconds":1.05,"outcome":"ready_and_deleted"}
+{"summary":true,"target":"simulated","runs":10,"timeToReadySeconds":{"min":0.91,"median":1.06,"max":1.19},"deleteSeconds":{"min":0.83,"median":0.95,"max":1.09}}

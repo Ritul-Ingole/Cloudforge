@@ -1,0 +1,11 @@
+{"run":1,"target":"local-docker","timeToReadySeconds":10.19,"deleteSeconds":26.69,"outcome":"ready_and_deleted"}
+{"run":2,"target":"local-docker","timeToReadySeconds":10.55,"deleteSeconds":26.46,"outcome":"ready_and_deleted"}
+{"run":3,"target":"local-docker","timeToReadySeconds":10.44,"deleteSeconds":26.25,"outcome":"ready_and_deleted"}
+{"run":4,"target":"local-docker","timeToReadySeconds":10.1,"deleteSeconds":26.56,"outcome":"ready_and_deleted"}
+{"run":5,"target":"local-docker","timeToReadySeconds":10.44,"deleteSeconds":26.37,"outcome":"ready_and_deleted"}
+{"run":6,"target":"local-docker","timeToReadySeconds":10.17,"deleteSeconds":26.6,"outcome":"ready_and_deleted"}
+{"run":7,"target":"local-docker","timeToReadySeconds":10.55,"deleteSeconds":26.41,"outcome":"ready_and_deleted"}
+{"run":8,"target":"local-docker","timeToReadySeconds":10.31,"deleteSeconds":26.23,"outcome":"ready_and_deleted"}
+{"run":9,"target":"local-docker","timeToReadySeconds":10.1,"deleteSeconds":26.68,"outcome":"ready_and_deleted"}
+{"run":10,"target":"local-docker","timeToReadySeconds":10.61,"deleteSeconds":26.54,"outcome":"ready_and_deleted"}
+{"summary":true,"target":"local-docker","runs":10,"timeToReadySeconds":{"min":10.1,"median":10.38,"max":10.61},"deleteSeconds":{"min":26.23,"median":26.5,"max":26.69}}

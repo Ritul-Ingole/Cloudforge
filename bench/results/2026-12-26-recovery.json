@@ -1,0 +1,292 @@
+{
+  "benchmark": "BM-007",
+  "date": "2026-12-26",
+  "code": {
+    "commit": "72f82ab0b9c34f3c701a5572c08323568cb6fc3d",
+    "dirty": true
+  },
+  "machine": {
+    "cpu": "Apple M3",
+    "cores": 8,
+    "ramGiB": 16,
+    "os": "Darwin 27.2.0 (arm64)",
+    "node": "v24.21.0"
+  },
+  "method": "20 runs per scenario; FI-02 detection window of 121 s replaced by a fake-clock move (not in the latency); latency from the kill instant or the unknown outcome, polled every 10 ms",
+  "scenarios": [
+    {
+      "scenario": "FI-02 worker kill → reaped → succeeded",
+      "runs": 20,
+      "passed": 20,
+      "failed": 0,
+      "latencyMs": {
+        "runs": 20,
+        "median": 50.25787500000001,
+        "p95": 63.68433300000015,
+        "min": 47.38070800000014,
+        "max": 64.51333299999999,
+        "mean": 53.41760199999999,
+        "stddev": 5.5875747202632455
+      },
+      "outcomes": [
+        {
+          "run": 1,
+          "ok": true,
+          "ms": 64.51333299999999,
+          "detail": "requeued=true polledStatus=succeeded finalStatus=succeeded crashCalls=1 fencing=3 attemptCount=2 leaseOwner=none leaseExpiresAt=none clock=2026-12-26T18:20:02.772Z attempts=1:lease_lost,2:succeeded"
+        },
+        {
+          "run": 2,
+          "ok": true,
+          "ms": 59.5306250000001,
+          "detail": "requeued=true polledStatus=succeeded finalStatus=succeeded crashCalls=1 fencing=3 attemptCount=2 leaseOwner=none leaseExpiresAt=none clock=2026-12-26T18:20:02.866Z attempts=1:lease_lost,2:succeeded"
+        },
+        {
+          "run": 3,
+          "ok": true,
+          "ms": 51.353582999999844,
+          "detail": "requeued=true polledStatus=succeeded finalStatus=succeeded crashCalls=1 fencing=3 attemptCount=2 leaseOwner=none leaseExpiresAt=none clock=2026-12-26T18:20:02.954Z attempts=1:lease_lost,2:succeeded"
+        },
+        {
+          "run": 4,
+          "ok": true,
+          "ms": 49.138958,
+          "detail": "requeued=true polledStatus=succeeded finalStatus=succeeded crashCalls=1 fencing=3 attemptCount=2 leaseOwner=none leaseExpiresAt=none clock=2026-12-26T18:20:03.044Z attempts=1:lease_lost,2:succeeded"
+        },
+        {
+          "run": 5,
+          "ok": true,
+          "ms": 50.23199999999997,
+          "detail": "requeued=true polledStatus=succeeded finalStatus=succeeded crashCalls=1 fencing=3 attemptCount=2 leaseOwner=none leaseExpiresAt=none clock=2026-12-26T18:20:03.122Z attempts=1:lease_lost,2:succeeded"
+        },
+        {
+          "run": 6,
+          "ok": true,
+          "ms": 50.25787500000001,
+          "detail": "requeued=true polledStatus=succeeded finalStatus=succeeded crashCalls=1 fencing=3 attemptCount=2 leaseOwner=none leaseExpiresAt=none clock=2026-12-26T18:20:03.200Z attempts=1:lease_lost,2:succeeded"
+        },
+        {
+          "run": 7,
+          "ok": true,
+          "ms": 49.725749999999834,
+          "detail": "requeued=true polledStatus=succeeded finalStatus=succeeded crashCalls=1 fencing=3 attemptCount=2 leaseOwner=none leaseExpiresAt=none clock=2026-12-26T18:20:03.279Z attempts=1:lease_lost,2:succeeded"
+        },
+        {
+          "run": 8,
+          "ok": true,
+          "ms": 60.301332999999886,
+          "detail": "requeued=true polledStatus=succeeded finalStatus=succeeded crashCalls=1 fencing=3 attemptCount=2 leaseOwner=none leaseExpiresAt=none clock=2026-12-26T18:20:03.356Z attempts=1:lease_lost,2:succeeded"
+        },
+        {
+          "run": 9,
+          "ok": true,
+          "ms": 52.027250000000095,
+          "detail": "requeued=true polledStatus=succeeded finalStatus=succeeded crashCalls=1 fencing=3 attemptCount=2 leaseOwner=none leaseExpiresAt=none clock=2026-12-26T18:20:03.445Z attempts=1:lease_lost,2:succeeded"
+        },
+        {
+          "run": 10,
+          "ok": true,
+          "ms": 49.84591599999999,
+          "detail": "requeued=true polledStatus=succeeded finalStatus=succeeded crashCalls=1 fencing=3 attemptCount=2 leaseOwner=none leaseExpiresAt=none clock=2026-12-26T18:20:03.524Z attempts=1:lease_lost,2:succeeded"
+        },
+        {
+          "run": 11,
+          "ok": true,
+          "ms": 47.38070800000014,
+          "detail": "requeued=true polledStatus=succeeded finalStatus=succeeded crashCalls=1 fencing=3 attemptCount=2 leaseOwner=none leaseExpiresAt=none clock=2026-12-26T18:20:03.608Z attempts=1:lease_lost,2:succeeded"
+        },
+        {
+          "run": 12,
+          "ok": true,
+          "ms": 47.68775000000005,
+          "detail": "requeued=true polledStatus=succeeded finalStatus=succeeded crashCalls=1 fencing=3 attemptCount=2 leaseOwner=none leaseExpiresAt=none clock=2026-12-26T18:20:03.682Z attempts=1:lease_lost,2:succeeded"
+        },
+        {
+          "run": 13,
+          "ok": true,
+          "ms": 49.459540999999945,
+          "detail": "requeued=true polledStatus=succeeded finalStatus=succeeded crashCalls=1 fencing=3 attemptCount=2 leaseOwner=none leaseExpiresAt=none clock=2026-12-26T18:20:03.757Z attempts=1:lease_lost,2:succeeded"
+        },
+        {
+          "run": 14,
+          "ok": true,
+          "ms": 51.27608399999963,
+          "detail": "requeued=true polledStatus=succeeded finalStatus=succeeded crashCalls=1 fencing=3 attemptCount=2 leaseOwner=none leaseExpiresAt=none clock=2026-12-26T18:20:03.834Z attempts=1:lease_lost,2:succeeded"
+        },
+        {
+          "run": 15,
+          "ok": true,
+          "ms": 49.270500000000084,
+          "detail": "requeued=true polledStatus=succeeded finalStatus=succeeded crashCalls=1 fencing=3 attemptCount=2 leaseOwner=none leaseExpiresAt=none clock=2026-12-26T18:20:03.912Z attempts=1:lease_lost,2:succeeded"
+        },
+        {
+          "run": 16,
+          "ok": true,
+          "ms": 61.594458999999915,
+          "detail": "requeued=true polledStatus=succeeded finalStatus=succeeded crashCalls=1 fencing=3 attemptCount=2 leaseOwner=none leaseExpiresAt=none clock=2026-12-26T18:20:03.989Z attempts=1:lease_lost,2:succeeded"
+        },
+        {
+          "run": 17,
+          "ok": true,
+          "ms": 63.68433300000015,
+          "detail": "requeued=true polledStatus=succeeded finalStatus=succeeded crashCalls=1 fencing=3 attemptCount=2 leaseOwner=none leaseExpiresAt=none clock=2026-12-26T18:20:04.080Z attempts=1:lease_lost,2:succeeded"
+        },
+        {
+          "run": 18,
+          "ok": true,
+          "ms": 49.76129200000014,
+          "detail": "requeued=true polledStatus=succeeded finalStatus=succeeded crashCalls=1 fencing=3 attemptCount=2 leaseOwner=none leaseExpiresAt=none clock=2026-12-26T18:20:04.172Z attempts=1:lease_lost,2:succeeded"
+        },
+        {
+          "run": 19,
+          "ok": true,
+          "ms": 51.010249999999814,
+          "detail": "requeued=true polledStatus=succeeded finalStatus=succeeded crashCalls=1 fencing=3 attemptCount=2 leaseOwner=none leaseExpiresAt=none clock=2026-12-26T18:20:04.249Z attempts=1:lease_lost,2:succeeded"
+        },
+        {
+          "run": 20,
+          "ok": true,
+          "ms": 60.300500000000284,
+          "detail": "requeued=true polledStatus=succeeded finalStatus=succeeded crashCalls=1 fencing=3 attemptCount=2 leaseOwner=none leaseExpiresAt=none clock=2026-12-26T18:20:04.327Z attempts=1:lease_lost,2:succeeded"
+        }
+      ]
+    },
+    {
+      "scenario": "FI-03 unknown apply → reconciled ready",
+      "runs": 20,
+      "passed": 20,
+      "failed": 0,
+      "latencyMs": {
+        "runs": 20,
+        "median": 53.93641699999989,
+        "p95": 62.93787500000053,
+        "min": 39.9637500000008,
+        "max": 73.36104099999966,
+        "mean": 52.77744175000002,
+        "stddev": 11.059004809320587
+      },
+      "outcomes": [
+        {
+          "run": 1,
+          "ok": true,
+          "ms": 61.048707999999806,
+          "detail": "applyCalls=1"
+        },
+        {
+          "run": 2,
+          "ok": true,
+          "ms": 73.36104099999966,
+          "detail": "applyCalls=1"
+        },
+        {
+          "run": 3,
+          "ok": true,
+          "ms": 62.13108299999976,
+          "detail": "applyCalls=1"
+        },
+        {
+          "run": 4,
+          "ok": true,
+          "ms": 41.58662499999991,
+          "detail": "applyCalls=1"
+        },
+        {
+          "run": 5,
+          "ok": true,
+          "ms": 62.60800000000063,
+          "detail": "applyCalls=1"
+        },
+        {
+          "run": 6,
+          "ok": true,
+          "ms": 62.860459000000446,
+          "detail": "applyCalls=1"
+        },
+        {
+          "run": 7,
+          "ok": true,
+          "ms": 61.62091599999985,
+          "detail": "applyCalls=1"
+        },
+        {
+          "run": 8,
+          "ok": true,
+          "ms": 42.73066700000072,
+          "detail": "applyCalls=1"
+        },
+        {
+          "run": 9,
+          "ok": true,
+          "ms": 62.93787500000053,
+          "detail": "applyCalls=1"
+        },
+        {
+          "run": 10,
+          "ok": true,
+          "ms": 61.41133300000001,
+          "detail": "applyCalls=1"
+        },
+        {
+          "run": 11,
+          "ok": true,
+          "ms": 41.13245899999947,
+          "detail": "applyCalls=1"
+        },
+        {
+          "run": 12,
+          "ok": true,
+          "ms": 61.84333400000014,
+          "detail": "applyCalls=1"
+        },
+        {
+          "run": 13,
+          "ok": true,
+          "ms": 53.93641699999989,
+          "detail": "applyCalls=1"
+        },
+        {
+          "run": 14,
+          "ok": true,
+          "ms": 62.21466699999928,
+          "detail": "applyCalls=1"
+        },
+        {
+          "run": 15,
+          "ok": true,
+          "ms": 40.92070899999999,
+          "detail": "applyCalls=1"
+        },
+        {
+          "run": 16,
+          "ok": true,
+          "ms": 40.687041999999565,
+          "detail": "applyCalls=1"
+        },
+        {
+          "run": 17,
+          "ok": true,
+          "ms": 39.9637500000008,
+          "detail": "applyCalls=1"
+        },
+        {
+          "run": 18,
+          "ok": true,
+          "ms": 40.66508300000078,
+          "detail": "applyCalls=1"
+        },
+        {
+          "run": 19,
+          "ok": true,
+          "ms": 41.13520799999969,
+          "detail": "applyCalls=1"
+        },
+        {
+          "run": 20,
+          "ok": true,
+          "ms": 40.753458999999566,
+          "detail": "applyCalls=1"
+        }
+      ]
+    }
+  ]
+}

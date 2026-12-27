@@ -18,9 +18,21 @@ importers:
       '@cloudforge/application':
         specifier: workspace:*
         version: link:packages/application
+      '@cloudforge/compiler':
+        specifier: workspace:*
+        version: link:packages/compiler
       '@cloudforge/config':
         specifier: workspace:*
         version: link:packages/config
+      '@cloudforge/contracts':
+        specifier: workspace:*
+        version: link:packages/contracts
+      '@cloudforge/db':
+        specifier: workspace:*
+        version: link:packages/db
+      '@cloudforge/provisioner':
+        specifier: workspace:*
+        version: link:packages/provisioner
       '@cloudforge/queue':
         specifier: workspace:*
         version: link:packages/queue
@@ -30,6 +42,9 @@ importers:
       '@cloudforge/sdk':
         specifier: workspace:*
         version: link:packages/sdk
+      '@cloudforge/spec':
+        specifier: workspace:*
+        version: link:packages/spec
       '@eslint/js':
         specifier: 10.0.1
         version: 10.0.1(eslint@10.16.0(jiti@2.7.0))

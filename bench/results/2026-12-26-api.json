@@ -1,0 +1,103 @@
+{
+  "benchmark": "BM-002",
+  "date": "2026-12-26",
+  "code": {
+    "commit": "72f82ab0b9c34f3c701a5572c08323568cb6fc3d",
+    "dirty": true
+  },
+  "machine": {
+    "cpu": "Apple M3",
+    "cores": 8,
+    "ramGiB": 16,
+    "os": "Darwin 27.2.0 (arm64)",
+    "node": "v24.21.0"
+  },
+  "stack": {
+    "database": "cloudforge_bench (migrated and demo-seeded, then 50 environments and 500 operations added)",
+    "apiPort": 4200,
+    "rateLimitEnabled": false,
+    "queues": "cloudforge-bench-* (not used by this benchmark)"
+  },
+  "method": "10 concurrent requests in flight, 60 s per run, 3 runs, alternating GET /environments?limit=50 and GET /environments/{id}",
+  "runs": [
+    {
+      "valid": true,
+      "requests": 61880,
+      "requestsPerSecond": 1031.3,
+      "statusCounts": {
+        "200": 61880
+      },
+      "list": {
+        "runs": 30938,
+        "median": 9.38550000000032,
+        "p95": 14.365375000001222,
+        "min": 4.827958000001672,
+        "max": 138.22000000000116,
+        "mean": 9.922388328851163,
+        "stddev": 2.8813030612132247
+      },
+      "detail": {
+        "runs": 30942,
+        "median": 8.915375000000495,
+        "p95": 13.981709000000592,
+        "min": 4.544915999998921,
+        "max": 130.0385000000024,
+        "mean": 9.468955057947015,
+        "stddev": 3.2788736286472013
+      }
+    },
+    {
+      "valid": true,
+      "requests": 61219,
+      "requestsPerSecond": 1020.3,
+      "statusCounts": {
+        "200": 61219
+      },
+      "list": {
+        "runs": 30608,
+        "median": 9.580375000005006,
+        "p95": 14.615208000002895,
+        "min": 4.994124999997439,
+        "max": 28.426416999995126,
+        "mean": 10.051087599712451,
+        "stddev": 2.4050172330163004
+      },
+      "detail": {
+        "runs": 30611,
+        "median": 9.08345800000825,
+        "p95": 14.042083000007551,
+        "min": 4.474625000002561,
+        "max": 27.783166000001074,
+        "mean": 9.549800081375956,
+        "stddev": 2.4181134918369396
+      }
+    },
+    {
+      "valid": true,
+      "requests": 59674,
+      "requestsPerSecond": 994.6,
+      "statusCounts": {
+        "200": 59674
+      },
+      "list": {
+        "runs": 29837,
+        "median": 9.86966600001324,
+        "p95": 14.86712500001886,
+        "min": 5.366500000003725,
+        "max": 31.353166999993846,
+        "mean": 10.32823569742261,
+        "stddev": 2.451672624436348
+      },
+      "detail": {
+        "runs": 29837,
+        "median": 9.349374999990687,
+        "p95": 14.250708999985363,
+        "min": 4.51308400000562,
+        "max": 31.944166999979643,
+        "mean": 9.780284548547007,
+        "stddev": 2.4408503192781184
+      }
+    }
+  ],
+  "allRunsValid": true
+}
