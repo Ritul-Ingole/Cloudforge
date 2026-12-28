@@ -24,3 +24,7 @@ playwright-report
 
 # AI evaluation outputs (CF-073); committed reports are bench/results/*.md only
 bench/results/ai-eval-*.json
+
+# AWS bootstrap (CF-082): Terraform inputs and backend settings are never committed.
+*.tfvars
+backend.hcl

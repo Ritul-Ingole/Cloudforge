@@ -47,6 +47,8 @@ const MODULE_DIRS = {
 };
 const MODULE_IDS = Object.keys(MODULE_DIRS);
 const GOLDEN_SETS = ['notes-local', 'hostile-local'];
+// The AWS bootstrap root (CF-082): validated only, from a scratch copy, with no AWS access.
+const BOOTSTRAP_DIR = path.join(ROOT, 'infra/bootstrap/aws');
 
 /** Valid values for each module, used only by the per-module validate roots. */
 const MODULE_CALLS = {
@@ -144,6 +146,9 @@ async function main() {
     TF_IN_AUTOMATION: '1',
     TF_INPUT: '0',
     CHECKPOINT_DISABLE: '1',
+    // No AWS credential or config file is read by any Terraform run here (CF-082).
+    AWS_CONFIG_FILE: '/dev/null',
+    AWS_SHARED_CREDENTIALS_FILE: '/dev/null',
   };
 
   try {
@@ -183,6 +188,22 @@ async function main() {
       for (const moduleId of MODULE_IDS) copyModule(moduleId, root);
       await initAndValidate(bin, root, env, `golden ${set}`);
     }
+    // The AWS bootstrap root: format, then init without a backend and validate, from a scratch copy.
+    const bootstrapFmt = await run(
+      bin,
+      ['fmt', '-check', '-recursive', '-no-color', BOOTSTRAP_DIR],
+      ROOT,
+      env,
+    );
+    if (bootstrapFmt.code !== 0)
+      fail(`terraform fmt -check reports unformatted AWS bootstrap files:\n${tail(bootstrapFmt.output)}`);
+    const bootstrap = path.join(scratch, 'bootstrap-aws');
+    cpSync(BOOTSTRAP_DIR, bootstrap, {
+      recursive: true,
+      filter: (src) => path.basename(src) !== '.terraform',
+    });
+    await initAndValidate(bin, bootstrap, env, 'bootstrap aws');
+
     console.log('tf:check: OK');
   } finally {
     rmSync(scratch, { recursive: true, force: true });

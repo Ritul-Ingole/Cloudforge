@@ -1,0 +1,13 @@
+# Rename to backend.tf after the first apply has created the state bucket (CF-086, step 2). Run
+# `terraform init -migrate-state -backend-config=backend.hcl` with an uncommitted backend.hcl that sets
+# `bucket` and `region`. backend.hcl is git-ignored.
+#
+# This file is not loaded by Terraform while it keeps the .disabled suffix.
+
+terraform {
+  backend "s3" {
+    key          = "bootstrap/terraform.tfstate"
+    use_lockfile = true
+    encrypt      = true
+  }
+}

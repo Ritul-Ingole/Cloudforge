@@ -1,0 +1,298 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "EcsTaskDefinitions",
+      "Effect": "Allow",
+      "Action": [
+        "ecs:RegisterTaskDefinition",
+        "ecs:DeregisterTaskDefinition",
+        "ecs:DescribeTaskDefinition"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${region}"
+        }
+      }
+    },
+    {
+      "Sid": "EcsServicesCreateTagged",
+      "Effect": "Allow",
+      "Action": [
+        "ecs:CreateService",
+        "ecs:TagResource"
+      ],
+      "Resource": "arn:aws:ecs:${region}:${account_id}:service/cloudforge-sandbox/cf-*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/cloudforge.managed": "true"
+        }
+      }
+    },
+    {
+      "Sid": "EcsTaskDefinitionTag",
+      "Effect": "Allow",
+      "Action": "ecs:TagResource",
+      "Resource": "arn:aws:ecs:${region}:${account_id}:task-definition/cf-*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/cloudforge.managed": "true"
+        }
+      }
+    },
+    {
+      "Sid": "EcsServicesManage",
+      "Effect": "Allow",
+      "Action": [
+        "ecs:UpdateService",
+        "ecs:DeleteService",
+        "ecs:DescribeServices"
+      ],
+      "Resource": "arn:aws:ecs:${region}:${account_id}:service/cloudforge-sandbox/cf-*"
+    },
+    {
+      "Sid": "EcsTasksRead",
+      "Effect": "Allow",
+      "Action": [
+        "ecs:ListTasks",
+        "ecs:DescribeTasks"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "ArnEquals": {
+          "ecs:cluster": "${cluster_arn}"
+        }
+      }
+    },
+    {
+      "Sid": "PassExecutionRole",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "${execution_role_arn}",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "ecs-tasks.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "SecurityGroupsCreateInVpc",
+      "Effect": "Allow",
+      "Action": "ec2:CreateSecurityGroup",
+      "Resource": "${vpc_arn}"
+    },
+    {
+      "Sid": "SecurityGroupsCreate",
+      "Effect": "Allow",
+      "Action": "ec2:CreateSecurityGroup",
+      "Resource": "arn:aws:ec2:${region}:${account_id}:security-group/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/cloudforge.managed": "true"
+        }
+      }
+    },
+    {
+      "Sid": "SecurityGroupsTagOnCreate",
+      "Effect": "Allow",
+      "Action": "ec2:CreateTags",
+      "Resource": "arn:aws:ec2:${region}:${account_id}:security-group/*",
+      "Condition": {
+        "StringEquals": {
+          "ec2:CreateAction": "CreateSecurityGroup",
+          "aws:RequestTag/cloudforge.managed": "true"
+        }
+      }
+    },
+    {
+      "Sid": "SecurityGroupsManage",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:DeleteSecurityGroup",
+        "ec2:RevokeSecurityGroupIngress",
+        "ec2:RevokeSecurityGroupEgress",
+        "ec2:ModifySecurityGroupRules"
+      ],
+      "Resource": [
+        "arn:aws:ec2:${region}:${account_id}:security-group/*",
+        "arn:aws:ec2:${region}:${account_id}:security-group-rule/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/cloudforge.managed": "true"
+        }
+      }
+    },
+    {
+      "Sid": "AuthorizeRulesTagged",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:AuthorizeSecurityGroupIngress",
+        "ec2:AuthorizeSecurityGroupEgress"
+      ],
+      "Resource": "arn:aws:ec2:${region}:${account_id}:security-group-rule/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/cloudforge.managed": "true"
+        }
+      }
+    },
+    {
+      "Sid": "AuthorizeOnTaggedGroups",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:AuthorizeSecurityGroupIngress",
+        "ec2:AuthorizeSecurityGroupEgress"
+      ],
+      "Resource": "arn:aws:ec2:${region}:${account_id}:security-group/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/cloudforge.managed": "true"
+        }
+      }
+    },
+    {
+      "Sid": "RulesTagOnAuthorize",
+      "Effect": "Allow",
+      "Action": "ec2:CreateTags",
+      "Resource": "arn:aws:ec2:${region}:${account_id}:security-group-rule/*",
+      "Condition": {
+        "StringEquals": {
+          "ec2:CreateAction": [
+            "AuthorizeSecurityGroupIngress",
+            "AuthorizeSecurityGroupEgress"
+          ],
+          "aws:RequestTag/cloudforge.managed": "true"
+        }
+      }
+    },
+    {
+      "Sid": "Ec2Describe",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:DescribeSecurityGroups",
+        "ec2:DescribeSecurityGroupRules",
+        "ec2:DescribeNetworkInterfaces",
+        "ec2:DescribeSubnets",
+        "ec2:DescribeVpcs"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${region}"
+        }
+      }
+    },
+    {
+      "Sid": "LogGroups",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:DeleteLogGroup",
+        "logs:PutRetentionPolicy",
+        "logs:TagResource",
+        "logs:ListTagsForResource"
+      ],
+      "Resource": "arn:aws:logs:${region}:${account_id}:log-group:/cloudforge/*"
+    },
+    {
+      "Sid": "LogGroupsDescribe",
+      "Effect": "Allow",
+      "Action": "logs:DescribeLogGroups",
+      "Resource": "arn:aws:logs:${region}:${account_id}:log-group:*"
+    },
+    {
+      "Sid": "SsmParameters",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:PutParameter",
+        "ssm:DeleteParameter",
+        "ssm:DeleteParameters",
+        "ssm:GetParameters",
+        "ssm:AddTagsToResource"
+      ],
+      "Resource": "arn:aws:ssm:${region}:${account_id}:parameter/cloudforge/*"
+    },
+    {
+      "Sid": "StateObjects",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject"
+      ],
+      "Resource": "${state_bucket_arn}/envs/*"
+    },
+    {
+      "Sid": "BucketListPrefixes",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": [
+        "${state_bucket_arn}",
+        "${artifacts_bucket_arn}"
+      ],
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "envs/*",
+            "tfplans/*",
+            "build-sources/*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "ArtifactObjects",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject"
+      ],
+      "Resource": [
+        "${artifacts_bucket_arn}/tfplans/*",
+        "${artifacts_bucket_arn}/build-sources/*"
+      ]
+    },
+    {
+      "Sid": "CodeBuild",
+      "Effect": "Allow",
+      "Action": [
+        "codebuild:StartBuild",
+        "codebuild:BatchGetBuilds",
+        "codebuild:StopBuild"
+      ],
+      "Resource": "${codebuild_project_arn}"
+    },
+    {
+      "Sid": "EcrRead",
+      "Effect": "Allow",
+      "Action": [
+        "ecr:DescribeImages",
+        "ecr:BatchGetImage"
+      ],
+      "Resource": "${ecr_repository_arn}"
+    },
+    {
+      "Sid": "Inventory",
+      "Effect": "Allow",
+      "Action": "tag:GetResources",
+      "Resource": "*"
+    },
+    {
+      "Sid": "RegionFence",
+      "Effect": "Deny",
+      "NotAction": [
+        "iam:PassRole",
+        "sts:*"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {
+          "aws:RequestedRegion": "${region}"
+        }
+      }
+    }
+  ]
+}
