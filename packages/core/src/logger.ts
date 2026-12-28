@@ -6,7 +6,9 @@ import type { DestinationStream, Logger as PinoLogger } from 'pino';
 export type Logger = PinoLogger;
 
 /**
- * Paths redacted from every log record.
+ * Paths redacted from every log record. The `*.name` entries match one level down, as SECURITY_RULES section 2
+ * lists them. The plain `password`, `secret`, `token` and `privateKey` entries cover the same fields at the top
+ * level of a record. `value` is not listed at the top level.
  *
  * @see docs/security/SECURITY_RULES.md#2-product-security-baseline-code-rules
  */
@@ -18,6 +20,10 @@ export const REDACT_PATHS: readonly string[] = [
   '*.token',
   '*.value',
   '*.privateKey',
+  'password',
+  'secret',
+  'token',
+  'privateKey',
 ];
 
 type LoggerOptions = {

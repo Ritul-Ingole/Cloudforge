@@ -99,6 +99,7 @@ Record run on 2026-12-27 (UTC). Recorded as VERIFIED.
 
 - Build isolation is limited: builds run on the local Docker daemon and only trusted repositories may be built. (DECISIONS A-07)
 - Log redaction matches sensitive field names only one level deep, so a top-level `password` or `token` field is not redacted by name. (CF-003)
+  - Fixed after the gate: the top-level `password`, `secret`, `token` and `privateKey` fields are now redacted (CF-003 reopened). A top-level `value` field is still not redacted.
 - A secret in Terraform output can escape redaction if it is split across the 64 KiB flush of a very long line. (CF-062)
 - The web content security policy still allows inline scripts and styles. (CF-025)
 - Rate limits are held in memory per API instance, and anonymous health and metadata requests are not limited. (CF-021)

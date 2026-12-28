@@ -82,6 +82,20 @@ describe('createLogger', () => {
     expect(JSON.stringify(record)).not.toMatch(/"(p|s|t|v|k)"/);
   });
 
+  it('redacts password, secret, token and privateKey fields at the top level of a record', () => {
+    const { logger, records } = capture({ service: 'api' });
+    logger.info({ password: 'p', secret: 's', token: 't', privateKey: 'k', name: 'visible' }, 'login');
+    const [record] = records();
+    expect(record).toMatchObject({
+      password: '[REDACTED]',
+      secret: '[REDACTED]',
+      token: '[REDACTED]',
+      privateKey: '[REDACTED]',
+      name: 'visible',
+    });
+    expect(JSON.stringify(record)).not.toMatch(/"(p|s|t|k)"/);
+  });
+
   it('lists exactly the documented redaction paths', () => {
     expect(REDACT_PATHS).toEqual([
       'req.headers.authorization',
@@ -91,6 +105,10 @@ describe('createLogger', () => {
       '*.token',
       '*.value',
       '*.privateKey',
+      'password',
+      'secret',
+      'token',
+      'privateKey',
     ]);
   });
 
