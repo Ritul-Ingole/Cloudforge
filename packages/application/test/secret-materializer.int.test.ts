@@ -73,14 +73,15 @@ describe('secret materializer', () => {
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
-  it('refuses aws targets until the SSM path exists', async () => {
-    await expect(
-      materializer.materialize({
-        organizationId: newId(),
-        environmentId: newId(),
-        targetKind: 'aws',
-        refs: [],
-      }),
-    ).rejects.toMatchObject({ code: 'INTERNAL' });
+  it('returns values for aws targets too: the aws adapter writes them to SSM (CF-084)', async () => {
+    const organizationId = newId();
+    const environmentId = newId();
+    const out = await materializer.materialize({
+      organizationId,
+      environmentId,
+      targetKind: 'aws',
+      refs: [],
+    });
+    expect(out).toEqual({ kind: 'values', values: {} });
   });
 });

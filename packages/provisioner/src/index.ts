@@ -83,3 +83,11 @@ export { generateAwsTerraformConfig, AwsGenerateError } from './aws/generate.js'
 export type { AwsGenerateInput, AwsConfigFileName } from './aws/generate.js';
 export { ssmParameterName, SsmNameError } from './aws/ssm-names.js';
 export { assertEcrDigestRef, ImageRefError } from './aws/images.js';
+export { createAwsAdapter } from './aws/adapter.js';
+export type { AwsAdapterSettings } from './aws/adapter.js';
+export { assertAwsLiveAllowed, guardBlocked } from './aws/guard.js';
+export type { GuardInput } from './aws/guard.js';
+export { assumeProvisionerRole, ASSUME_DURATION_SECONDS } from './aws/credentials.js';
+export type { AssumedCredentials } from './aws/credentials.js';
+export { createAwsClients, createBaseStsClient } from './aws/clients.js';
+export type { AwsClients, AwsClientsFactory } from './aws/clients.js';

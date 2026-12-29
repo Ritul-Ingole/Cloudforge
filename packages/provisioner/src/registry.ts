@@ -2,6 +2,7 @@ import { AppError } from '@cloudforge/core';
 import type { TargetKind } from '@cloudforge/contracts';
 import { createLocalDockerAdapter } from './local-docker/adapter.js';
 import { createSimulatedAdapter } from './simulated/adapter.js';
+import { createAwsAdapter } from './aws/adapter.js';
 import type { ProvisionerAdapter, ProvisionerDeps } from './types.js';
 
 const unavailable = (): Promise<never> =>
@@ -9,7 +10,7 @@ const unavailable = (): Promise<never> =>
 
 /**
  * An adapter that is not built yet. Every method rejects with `TARGET_UNAVAILABLE`; none can succeed
- * silently (`local_docker`: CF-065, `aws`: CF-084).
+ * silently. `aws` is real when its settings are given; the live guard decides whether it may act (CF-084).
  */
 function notImplemented(kind: TargetKind): ProvisionerAdapter {
   return {
@@ -38,6 +39,6 @@ export function createProvisionerRegistry(
       deps.localDocker === undefined
         ? notImplemented('local_docker')
         : createLocalDockerAdapter(deps.localDocker),
-    aws: notImplemented('aws'),
+    aws: deps.aws === undefined ? notImplemented('aws') : createAwsAdapter(deps.aws),
   };
 }

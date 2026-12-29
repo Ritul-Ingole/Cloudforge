@@ -29,9 +29,6 @@ export function createSecretMaterializer(deps: { db: Db; box: Box; keyVersion: n
   const { db, box, keyVersion } = deps;
   return {
     async materialize(input) {
-      if (input.targetKind === 'aws') {
-        throw new AppError('INTERNAL', 'Secrets for aws targets are written to SSM by CF-084.');
-      }
       const org = db.forOrg(input.organizationId);
       const values: Record<string, string> = {};
       for (const ref of [...input.refs].sort((a, b) => (a.secretKey < b.secretKey ? -1 : 1))) {

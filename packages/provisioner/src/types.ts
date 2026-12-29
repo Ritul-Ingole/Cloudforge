@@ -7,6 +7,7 @@ import type {
 } from '@cloudforge/contracts';
 import type { Candidate, IRResource } from '@cloudforge/compiler';
 import type { Clock, Logger, Telemetry } from '@cloudforge/core';
+import type { AwsAdapterSettings } from './aws/adapter.js';
 
 /**
  * Adapter interface and its input and output types, exactly as in TERRAFORM_EXECUTION section 2, with
@@ -236,4 +237,9 @@ export type LocalDockerSettings = {
   telemetry?: Telemetry;
 };
 
-export type ProvisionerDeps = { fs?: SimulatorFs; localDocker?: LocalDockerSettings };
+export type ProvisionerDeps = {
+  fs?: SimulatorFs;
+  localDocker?: LocalDockerSettings;
+  /** Settings of the aws adapter. Absent: the aws adapter refuses every call with `TARGET_UNAVAILABLE`. */
+  aws?: AwsAdapterSettings;
+};

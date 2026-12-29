@@ -375,3 +375,39 @@ function asMarker(value: unknown): Marker {
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
+
+/**
+ * The provider and backend files with no module. A destroy of an environment whose plan is unknown plans against the
+ * state alone, so Terraform removes every resource in it (same rule as the local_docker generator).
+ */
+export function generateAwsEmptyConfig(input: {
+  target: { kind: 'aws'; config: AwsTargetConfig };
+  stateKey: string;
+}): Record<AwsConfigFileName, unknown> {
+  const { config } = input.target;
+  if (!PATTERNS.stateKey.test(input.stateKey))
+    throw new AwsGenerateError('state key has an unexpected shape');
+  return {
+    'providers.tf.json': {
+      terraform: {
+        required_providers: { aws: { source: 'hashicorp/aws', version: AWS_PROVIDER_CONSTRAINT } },
+        required_version: AWS_REQUIRED_TERRAFORM,
+      },
+      provider: { aws: { region: AWS_REGION, allowed_account_ids: [config.accountId] } },
+    },
+    'backend.tf.json': {
+      terraform: {
+        backend: {
+          s3: {
+            bucket: config.stateBucket,
+            key: input.stateKey,
+            region: AWS_REGION,
+            use_lockfile: true,
+            encrypt: true,
+          },
+        },
+      },
+    },
+    'main.tf.json': {},
+  };
+}

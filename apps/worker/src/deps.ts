@@ -27,6 +27,7 @@ import { createSqsQueue } from '@cloudforge/queue';
 import type { QueuePort } from '@cloudforge/queue';
 import pkg from '../package.json' with { type: 'json' };
 import localImages from '../../../infra/local/images.json' with { type: 'json' };
+import { withAwsGuardAudit } from './adapters/aws-guard-audit.js';
 import { createRepoSourceFactory } from './adapters/repo-provider.js';
 import type { RepoSourceFactory } from './adapters/repo-provider.js';
 
@@ -174,7 +175,7 @@ export function createDeps(config: Readonly<WorkerConfig>): WorkerDeps {
       github,
       workDir: path.resolve(config.dataDir, 'work'),
     }),
-    adapters: createProvisionerRegistry({ localDocker: localSettings }),
+    adapters: adaptersOf(config, db, localSettings),
     dataDir: path.resolve(config.dataDir),
     planExecutionTtlHours: config.lifecycle.planExecutionTtlHours,
     concurrency: config.worker.concurrency,
@@ -182,6 +183,33 @@ export function createDeps(config: Readonly<WorkerConfig>): WorkerDeps {
     telemetry,
     random: Math.random,
   };
+}
+
+/**
+ * The provisioner adapters. The aws adapter is always built with its settings: its live guard (CF_AWS_LIVE_ENABLED
+ * and the allowlists) decides whether it may act. The audit wrapper records refusals.
+ */
+function adaptersOf(
+  config: Readonly<WorkerConfig>,
+  db: Db,
+  localSettings: LocalDockerSettings,
+): Record<TargetKind, ProvisionerAdapter> {
+  const registry = createProvisionerRegistry({
+    localDocker: localSettings,
+    aws: {
+      live: {
+        enabled: config.awsLiveEnabled,
+        allowedAccounts: config.aws.allowedAccountIds,
+        allowedRegions: config.aws.allowedRegions,
+      },
+      terraformBin: config.terraformBin,
+      dataDir: path.resolve(config.dataDir),
+      modulesDir: path.resolve('infra/modules/aws'),
+      providerLockFile: path.resolve('infra/provider-locks/aws/.terraform.lock.hcl'),
+      postgresBaseImage: POSTGRES_BASE_IMAGE,
+    },
+  });
+  return { ...registry, aws: withAwsGuardAudit(registry.aws, db) };
 }
 
 /**
