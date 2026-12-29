@@ -2,10 +2,20 @@
   "Version": "2012-10-17",
   "Statement": [
     {
+      "Sid": "EcsTaskDefinitionsRegisterTagged",
+      "Effect": "Allow",
+      "Action": "ecs:RegisterTaskDefinition",
+      "Resource": "arn:aws:ecs:${region}:${account_id}:task-definition/cf-*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/cloudforge.managed": "true"
+        }
+      }
+    },
+    {
       "Sid": "EcsTaskDefinitions",
       "Effect": "Allow",
       "Action": [
-        "ecs:RegisterTaskDefinition",
         "ecs:DeregisterTaskDefinition",
         "ecs:DescribeTaskDefinition"
       ],

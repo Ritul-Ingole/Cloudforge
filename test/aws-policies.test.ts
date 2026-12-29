@@ -55,7 +55,6 @@ const asList = (v: string | string[] | undefined): string[] =>
 
 /** Describe-only EC2 actions, and the actions AWS_ARCHITECTURE section 5 lists as not scopable to a resource. */
 const UNSCOPABLE = new Set([
-  'ecs:RegisterTaskDefinition',
   'ecs:DeregisterTaskDefinition',
   'ecs:DescribeTaskDefinition',
   'ecs:ListTasks',
@@ -326,6 +325,41 @@ describe('AWS bootstrap IAM corrections (CF-082 reopen)', () => {
     expect(accepts.test('arn:aws:iam::123456789012:role/owner-sso')).toBe(true);
     expect(accepts.test('arn:aws:iam::123456789012:user/ci-admin')).toBe(true);
     expect(accepts.test('arn:aws:sts::123456789012:assumed-role/x/y')).toBe(false);
+  });
+
+  it('6. ecs:RegisterTaskDefinition is allowed only on task-definition/cf-* with the managed request tag', () => {
+    const doc = render('provisioner.json.tftpl');
+    const registers = doc.Statement.filter(
+      (s) => s.Effect === 'Allow' && asList(s.Action).includes('ecs:RegisterTaskDefinition'),
+    );
+    expect(registers, 'one statement that allows register').toHaveLength(1);
+    const [register] = registers;
+    expect(asList(register?.Resource)).toEqual([taskDefArn]);
+    expect(register?.Condition).toEqual(managedTrue);
+  });
+
+  it('7. every create action for security groups, rules, task definitions and services has a managed request-tag statement', () => {
+    const doc = render('provisioner.json.tftpl');
+    // [action, resource ARN it creates]. Authorize on security-group/* is excluded: it is governed by the
+    // resource tag of the group and is the documented limit recorded in AWS_ARCHITECTURE section 5.
+    const createActions: [string, string][] = [
+      ['ec2:CreateSecurityGroup', sgArn],
+      ['ec2:AuthorizeSecurityGroupIngress', ruleArn],
+      ['ec2:AuthorizeSecurityGroupEgress', ruleArn],
+      ['ecs:RegisterTaskDefinition', taskDefArn],
+      ['ecs:CreateService', `arn:aws:ecs:${region}:${accountId}:service/cloudforge-sandbox/cf-*`],
+    ];
+    const missing = createActions.filter(
+      ([action, resource]) =>
+        !doc.Statement.some(
+          (s) =>
+            s.Effect === 'Allow' &&
+            asList(s.Action).includes(action) &&
+            asList(s.Resource).includes(resource) &&
+            JSON.stringify(s.Condition) === JSON.stringify(managedTrue),
+        ),
+    );
+    expect(missing).toEqual([]);
   });
 
   it('5b. worker_principal_arns also requires at least one entry, so an empty list is rejected', () => {
