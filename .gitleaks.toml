@@ -82,3 +82,9 @@ targetRules = ["stripe-access-token"]
 description = "apps/web/test/spec-editor-page.test.tsx: synthetic Stripe-shaped value in editor test"
 paths = ['''^apps/web/test/spec-editor-page\.test\.tsx$''']
 targetRules = ["stripe-access-token"]
+
+# CF-084: a synthetic CodeBuild build key (hex text, not a credential) in the buildKey input of the executor tests.
+[[allowlists]]
+description = "packages/provisioner/test/aws/codebuild.test.ts: synthetic build key in CodeBuild executor test"
+paths = ['''^packages/provisioner/test/aws/codebuild\.test\.ts$''']
+targetRules = ["generic-api-key"]
