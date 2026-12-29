@@ -74,6 +74,8 @@ const dataDir = await mkdtemp(path.join(tmpdir(), 'cf-aws-life-'));
 
 /** What the mocked AWS account holds right now. Apply adds the environment's resources; destroy removes them. */
 let present = false;
+/** Polls for the task's public IP that answer "no task yet" after apply, as a real task starting up does. */
+let noIpPolls = 0;
 let envId = '';
 let prefix = '';
 let stored = new Map<string, Buffer>();
@@ -152,7 +154,13 @@ function stubAws(): void {
   ecs
     .on(DescribeTaskDefinitionCommand)
     .callsFake(() => Promise.resolve({ taskDefinition: { status: present ? 'ACTIVE' : 'INACTIVE' } }));
-  ecs.on(ListTasksCommand).callsFake(() => Promise.resolve({ taskArns: present ? [arns().task] : [] }));
+  ecs.on(ListTasksCommand).callsFake(() => {
+    if (present && noIpPolls > 0) {
+      noIpPolls -= 1;
+      return Promise.resolve({ taskArns: [] });
+    }
+    return Promise.resolve({ taskArns: present ? [arns().task] : [] });
+  });
   ecs
     .on(DescribeTasksCommand)
     .resolves({ tasks: [{ attachments: [{ details: [{ name: 'networkInterfaceId', value: 'eni-1' }] }] }] });
@@ -171,7 +179,10 @@ const terraform = async (cmd: string, opts: { workdir: string; planFile?: string
     await (
       await import('node:fs/promises')
     ).writeFile(path.join(opts.workdir, 'destroy.tfplan'), 'destroy-bytes');
-  if (cmd === 'apply-plan') present = opts.operation !== 'destroy';
+  if (cmd === 'apply-plan') {
+    present = opts.operation !== 'destroy';
+    noIpPolls = 3;
+  }
   let stdout = '';
   if (cmd === 'show-plan') {
     // The fixture plan carries fixed ids; the worker plan has this environment's ids.
@@ -222,6 +233,7 @@ beforeEach(async () => {
   // Errors go to the test output, so an unexpected failure in a handler is visible.
   h.deps.logger = createLogger({ service: 'worker', level: 'error' });
   present = false;
+  noIpPolls = 0;
   stored = new Map();
   stubAws();
   vi.stubGlobal(

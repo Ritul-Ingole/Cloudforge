@@ -2,6 +2,7 @@ import { DescribeTasksCommand, ListTasksCommand } from '@aws-sdk/client-ecs';
 import type { ECSClient } from '@aws-sdk/client-ecs';
 import { DescribeNetworkInterfacesCommand } from '@aws-sdk/client-ec2';
 import type { EC2Client } from '@aws-sdk/client-ec2';
+import type { Candidate } from '@cloudforge/compiler';
 import { AdapterError } from '../types.js';
 import type { HealthOutput } from '../types.js';
 
@@ -43,27 +44,58 @@ export async function publicIpOf(input: {
 export type HealthEndpoint = { component: string; port: number; path: string };
 
 /**
- * Polls each endpoint until it answers 2xx or the timeout ends. `fetchStatus` and `sleep` are injected for tests.
+ * The HTTP checks of an aws environment, built from the candidate (as local_docker builds its checks from the
+ * candidate). A public component is one with an ingress rule: each rule's `forEachKeys` is `<component>|<cidr>`.
+ * Each public component is checked on its container port at the task's public IP, with the container's health path.
+ * Checks never come from the observed endpoints, which are empty until the task has an IP.
+ */
+export function awsHealthTargetsOf(candidate: Candidate): HealthEndpoint[] {
+  const publicNames = new Set<string>();
+  for (const resource of candidate.ir.resources) {
+    if (resource.type !== 'aws_vpc_security_group_ingress_rule') continue;
+    for (const key of resource.forEachKeys ?? []) publicNames.add(key.split('|')[0] ?? '');
+  }
+  const task = candidate.ir.moduleInstances.find((i) => i.instance === 'task');
+  const containers = (task?.inputs.containers ?? []) as {
+    name: string;
+    port: number;
+    health: { kind: string; path: string };
+  }[];
+  return [...publicNames]
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+    .map((name) => {
+      const container = containers.find((c) => c.name === name);
+      if (container === undefined || container.health.kind !== 'http') {
+        throw new AdapterError(
+          'INTERNAL_WORKER_ERROR',
+          `The public component ${name} has no HTTP health check.`,
+        );
+      }
+      return { component: name, port: container.port, path: container.health.path };
+    });
+}
+
+/**
+ * Tries each endpoint until it answers 2xx or the deadline (an absolute `now()` time) passes. Every endpoint gets at
+ * least one try. `fetchStatus` and `sleep` are injected for tests.
  */
 export async function checkEndpoints(input: {
   ip: string;
   endpoints: HealthEndpoint[];
-  timeoutSeconds: number;
+  deadline: number;
   fetchStatus(url: string, signal: AbortSignal): Promise<number>;
   sleep(ms: number): Promise<void>;
   now(): number;
   signal: AbortSignal;
 }): Promise<HealthOutput> {
-  const timeoutMs = Math.max(input.timeoutSeconds, MIN_HEALTH_TIMEOUT_S) * 1000;
-  const started = input.now();
   const checks: HealthOutput['checks'] = [];
   for (const ep of input.endpoints) {
     const url = `http://${input.ip}:${String(ep.port)}${ep.path}`;
     let attempts = 0;
     let lastStatus: number | null = null;
     let ok = false;
-    let error: string | null = null;
-    while (!ok && input.now() - started < timeoutMs) {
+    let error: string | null;
+    for (;;) {
       if (input.signal.aborted) throw new AdapterError('TF_APPLY_FAILED', 'The health check was cancelled.');
       attempts += 1;
       try {
@@ -73,7 +105,8 @@ export async function checkEndpoints(input: {
       } catch (err) {
         error = err instanceof Error ? err.name : 'request failed';
       }
-      if (!ok) await input.sleep(5_000);
+      if (ok || input.now() >= input.deadline) break;
+      await input.sleep(5_000);
     }
     checks.push({ component: ep.component, attempts, lastStatus, ok, error: ok ? null : error });
   }

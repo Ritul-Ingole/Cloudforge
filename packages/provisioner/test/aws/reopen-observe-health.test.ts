@@ -150,3 +150,60 @@ describe('CF-084 reopen 2: verifyHealth waits for the public IP inside the timeo
     expect(clock.now()).toBeGreaterThanOrEqual(300_000);
   });
 });
+
+describe('CF-084 reopen 8: verifyHealth checks the candidate, not the endpoints it is given', () => {
+  const ENDPOINTS_BEFORE_IP: never[] = [];
+
+  it('the IP appears after several polls and the app answers 500: the check is unhealthy', async () => {
+    const clock = fakeClock(0);
+    ecs
+      .on(ListTasksCommand)
+      .resolvesOnce({ taskArns: [] })
+      .resolvesOnce({ taskArns: [] })
+      .resolvesOnce({ taskArns: [] })
+      .resolves({ taskArns: ['arn:aws:ecs:ap-south-1:1:task/c/t1'] });
+    ecs.on(DescribeTasksCommand).resolves({
+      tasks: [{ attachments: [{ details: [{ name: 'networkInterfaceId', value: 'eni-1' }] }] }],
+    });
+    ec2
+      .on(DescribeNetworkInterfacesCommand)
+      .resolves({ NetworkInterfaces: [{ Association: { PublicIp: '203.0.113.9' } }] });
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(() =>
+      Promise.resolve(new Response(null, { status: 500 })),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const adapter = adapterFor(fx, { run: okRun(), clock });
+      const out = await adapter.verifyHealth(
+        {
+          target: targetOf(),
+          candidate: awsCandidate(),
+          endpoints: ENDPOINTS_BEFORE_IP,
+          timeoutSeconds: 300,
+        },
+        ctxOf(fx.dataDir),
+      );
+      expect(out.healthy).toBe(false);
+      expect(out.checks).toEqual([
+        expect.objectContaining({ component: 'web', ok: false, lastStatus: 500, error: 'HTTP 500' }),
+      ]);
+      expect(fetchMock.mock.calls[0]?.[0]).toBe('http://203.0.113.9:3000/');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('no public IP and no endpoints: the public component is reported failed, never healthy', async () => {
+    const clock = fakeClock(0);
+    ecs.on(ListTasksCommand).resolves({ taskArns: [] });
+    const adapter = adapterFor(fx, { run: okRun(), clock });
+    const out = await adapter.verifyHealth(
+      { target: targetOf(), candidate: awsCandidate(), endpoints: ENDPOINTS_BEFORE_IP, timeoutSeconds: 300 },
+      ctxOf(fx.dataDir),
+    );
+    expect(out.healthy).toBe(false);
+    expect(out.checks).toEqual([
+      expect.objectContaining({ component: 'web', ok: false, error: 'no public IP yet' }),
+    ]);
+  });
+});

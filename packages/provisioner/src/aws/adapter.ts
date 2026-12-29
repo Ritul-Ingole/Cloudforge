@@ -42,7 +42,7 @@ import type { AssumedCredentials } from './credentials.js';
 import { createAwsClients, createBaseStsClient } from './clients.js';
 import type { AwsClients, AwsClientsFactory } from './clients.js';
 import { buildImage, BUILD_POLL_MS } from './codebuild-executor.js';
-import { checkEndpoints, publicIpOf } from './health.js';
+import { awsHealthTargetsOf, checkEndpoints, publicIpOf } from './health.js';
 import { observeTagged, verifyAbsent } from './tag-inventory.js';
 import { getVerifiedArtifact, putArtifact } from './s3-artifacts.js';
 import { deleteSecrets, writeSecrets } from './ssm.js';
@@ -460,9 +460,10 @@ export function createAwsAdapter(s: AwsAdapterSettings): ProvisionerAdapter {
     async verifyHealth(input: HealthInput, ctx: AdapterContext): Promise<HealthOutput> {
       const { config, clients } = await guarded(input.target, ctx);
       const serviceName = taskNamePrefix(input.candidate);
-      const timeoutMs = Math.max(input.timeoutSeconds, MIN_HEALTH_TIMEOUT_S) * 1000;
-      const started = now();
-      // The task may not have its public IP yet: poll for it until the health timeout is used up.
+      // The checks come from the candidate: the observed endpoints are empty until the task has its public IP.
+      const targets = awsHealthTargetsOf(input.candidate);
+      const deadline = now() + Math.max(input.timeoutSeconds, MIN_HEALTH_TIMEOUT_S) * 1000;
+      // The task may not have its public IP yet: poll for it until the same deadline that bounds the checks.
       let ip: string | null;
       for (;;) {
         ip = await publicIpOf({
@@ -471,30 +472,24 @@ export function createAwsAdapter(s: AwsAdapterSettings): ProvisionerAdapter {
           cluster: config.clusterArn,
           service: serviceName,
         });
-        if (ip !== null || now() - started >= timeoutMs) break;
+        if (ip !== null || now() >= deadline) break;
         if (ctx.signal.aborted) throw new AdapterError('TF_APPLY_FAILED', 'The health check was cancelled.');
         await sleep(IP_POLL_MS);
       }
       if (ip === null) {
-        return {
-          healthy: false,
-          checks: input.endpoints.map((e) => ({
-            component: e.component,
-            attempts: 0,
-            lastStatus: null,
-            ok: false,
-            error: 'no public IP yet',
-          })),
-        };
+        const checks = targets.map((t) => ({
+          component: t.component,
+          attempts: 0,
+          lastStatus: null,
+          ok: false,
+          error: 'no public IP yet',
+        }));
+        return { healthy: checks.every((c) => c.ok), checks };
       }
-      const endpoints = input.endpoints.map((e) => {
-        const u = new URL(e.url);
-        return { component: e.component, port: Number(u.port || 80), path: u.pathname || '/' };
-      });
       return checkEndpoints({
         ip,
-        endpoints,
-        timeoutSeconds: input.timeoutSeconds,
+        endpoints: targets,
+        deadline,
         fetchStatus: async (url, signal) => {
           const res = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]) });
           return res.status;
