@@ -15,7 +15,7 @@
           "vpc_id": "vpc-0123456789abcdef0",
           "description": "CloudForge environment",
           "tags_all": {
-            "cloudforge.catalog": "2026.12.2",
+            "cloudforge.catalog": "2026.12.3",
             "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
             "cloudforge.managed": "true",
             "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
@@ -39,7 +39,7 @@
           "to_port": 3000,
           "ip_protocol": "tcp",
           "tags_all": {
-            "cloudforge.catalog": "2026.12.2",
+            "cloudforge.catalog": "2026.12.3",
             "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
             "cloudforge.managed": "true",
             "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
@@ -60,7 +60,7 @@
           "cidr_ipv4": "0.0.0.0/0",
           "ip_protocol": "-1",
           "tags_all": {
-            "cloudforge.catalog": "2026.12.2",
+            "cloudforge.catalog": "2026.12.3",
             "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
             "cloudforge.managed": "true",
             "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
@@ -81,7 +81,7 @@
           "name": "/cloudforge/cf-notes-preview-2f1db5",
           "retention_in_days": 3,
           "tags_all": {
-            "cloudforge.catalog": "2026.12.2",
+            "cloudforge.catalog": "2026.12.3",
             "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
             "cloudforge.managed": "true",
             "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
@@ -103,7 +103,7 @@
           "cpu": "1024",
           "memory": "2048",
           "tags_all": {
-            "cloudforge.catalog": "2026.12.2",
+            "cloudforge.catalog": "2026.12.3",
             "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
             "cloudforge.managed": "true",
             "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
@@ -124,7 +124,7 @@
           "name": "cf-notes-preview-2f1db5",
           "desired_count": 1,
           "tags_all": {
-            "cloudforge.catalog": "2026.12.2",
+            "cloudforge.catalog": "2026.12.3",
             "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
             "cloudforge.managed": "true",
             "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"

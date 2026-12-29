@@ -10,7 +10,8 @@ import { createAwsClients } from '../../src/index.js';
 const SG = 'arn:aws:ec2:ap-south-1:123456789012:security-group/sg-0123456789abcdef0';
 const TASK = 'arn:aws:ecs:ap-south-1:123456789012:task-definition/cf-notes-preview-2f1db5:4';
 const SERVICE = 'arn:aws:ecs:ap-south-1:123456789012:service/cloudforge-sandbox/cf-notes-preview-2f1db5';
-const LOG_GROUP = 'arn:aws:logs:ap-south-1:123456789012:log-group:/cloudforge/cf-notes-preview-2f1db5';
+// A KMS key has no describe call in this module, so it must count as present.
+const KMS_KEY = 'arn:aws:kms:ap-south-1:123456789012:key/0123456789abcdef';
 
 function clients(): AwsClients {
   return createAwsClients(
@@ -55,7 +56,7 @@ describe('destroy verification and inventory (CF-084 owner rule 1)', () => {
 
   it('T-SEC-13 a resource type with no describe call in this module is counted as present (fail closed)', async () => {
     resetAllMocks();
-    listed([LOG_GROUP]);
+    listed([KMS_KEY]);
     await expect(
       verifyAbsent({
         clients: clients(),
@@ -85,7 +86,11 @@ describe('destroy verification and inventory (CF-084 owner rule 1)', () => {
     listed([SG, TASK]);
     ec2.on(DescribeSecurityGroupsCommand).resolves({ SecurityGroups: [{ GroupId: 'sg-0123456789abcdef0' }] });
     ecs.on(DescribeTaskDefinitionCommand).resolves({ taskDefinition: { status: 'INACTIVE' } });
-    const found = await observeTagged({ clients: clients(), filters: { 'cloudforge.env': ENV_ID } });
+    const found = await observeTagged({
+      clients: clients(),
+      filters: { 'cloudforge.env': ENV_ID },
+      expected: [],
+    });
     expect(found.map((r) => r.providerId)).toEqual([SG]);
   });
 });

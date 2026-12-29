@@ -19,7 +19,8 @@ resource "aws_vpc_security_group_ingress_rule" "public" {
   from_port         = var.public_ports[each.value[0]]
   to_port           = var.public_ports[each.value[0]]
   ip_protocol       = "tcp"
-  tags              = local.managed_tags
+  # The component tag lets the observer map a public port to its component (endpoints, IR addresses).
+  tags = merge(local.managed_tags, { "cloudforge.component" = each.value[0] })
 }
 
 # Egress is open so that tasks can pull images from ECR and write logs without a NAT gateway.

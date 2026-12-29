@@ -46,7 +46,12 @@ describe('CF-083: cloudforge.managed is set at creation on security groups, rule
   it.each(TAGGED)('%s is declared with the managed tag map', (address, file) => {
     const block = resourceBlocks(file).get(address);
     expect(block, address).toBeDefined();
-    expect(block).toMatch(/^\s*tags\s*=\s*local\.managed_tags$/m);
+    // The ingress rule adds its component tag on top of the managed tags; every other resource uses them unchanged.
+    const managed =
+      address === 'aws_vpc_security_group_ingress_rule.public'
+        ? /^\s*tags\s*=\s*merge\(local\.managed_tags, \{ "cloudforge\.component" = each\.value\[0\] \}\)$/m
+        : /^\s*tags\s*=\s*local\.managed_tags$/m;
+    expect(block).toMatch(managed);
   });
 
   it('the managed tag map forces cloudforge.managed to "true" and the variables refuse any other value', () => {

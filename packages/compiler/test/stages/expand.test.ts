@@ -18,7 +18,7 @@ const instance = (ir: EnvironmentIR, name: string) => {
   return found;
 };
 const required = (component?: string) => ({
-  'cloudforge.catalog': '2026.12.2',
+  'cloudforge.catalog': '2026.12.3',
   'cloudforge.env': ENV.id,
   'cloudforge.managed': 'true',
   'cloudforge.org': ORG_ID,

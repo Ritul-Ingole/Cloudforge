@@ -14,7 +14,7 @@
       "health_timeout_s": 3,
       "image_id": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
       "labels": {
-        "cloudforge.catalog": "2026.12.2",
+        "cloudforge.catalog": "2026.12.3",
         "cloudforge.component": "api",
         "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
         "cloudforge.managed": "true",
@@ -34,7 +34,7 @@
       "database": "notes",
       "image_id": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
       "labels": {
-        "cloudforge.catalog": "2026.12.2",
+        "cloudforge.catalog": "2026.12.3",
         "cloudforge.component": "db",
         "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
         "cloudforge.managed": "true",
@@ -49,7 +49,7 @@
     },
     "env": {
       "labels": {
-        "cloudforge.catalog": "2026.12.2",
+        "cloudforge.catalog": "2026.12.3",
         "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
         "cloudforge.managed": "true",
         "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
@@ -68,7 +68,7 @@
       "health_timeout_s": 3,
       "image_id": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
       "labels": {
-        "cloudforge.catalog": "2026.12.2",
+        "cloudforge.catalog": "2026.12.3",
         "cloudforge.component": "web",
         "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
         "cloudforge.managed": "true",

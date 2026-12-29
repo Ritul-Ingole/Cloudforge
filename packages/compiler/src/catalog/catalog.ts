@@ -22,12 +22,12 @@ const VERSION = '1.0.0';
 
 /**
  * The closed set of modules CloudForge may use. Repositories and AI output cannot add to it.
- * Catalog `2026.12.2` (CF-083: AWS module digests); bump the version on any module or metadata change.
+ * Catalog `2026.12.3` (CF-084 reopen: ingress rules carry cloudforge.component); bump the version on any module or metadata change.
  *
  * @see docs/specs/MODULE_CATALOG.md
  */
 export const MODULE_CATALOG: ModuleCatalog = {
-  version: '2026.12.2',
+  version: '2026.12.3',
   modules: [
     // 2.1 Simulated (no Terraform). The catalog gives only the created address and the ready time.
     // Inferred values, shared by the three modules:
@@ -246,7 +246,7 @@ export const MODULE_CATALOG: ModuleCatalog = {
   contentDigests: {
     // digests:start
     'aws-ecs-env-task': 'c2c7f0178dc5144ffd799efb7a3dc34d62c0d1c9ea25f001b4930ed2c7bcdd87',
-    'aws-env-base': '783e9bab395fae21b8361b02e2b3fd874e900ab6fb2023004738f5cd0b21a824',
+    'aws-env-base': 'f5e91e1ba701b402a9f617ec95e4710ec24bb7ee13e30b5db9415168b61ddb84',
     'ld-container-service': '944af49259b69416188dec7fcf1c3c77d3bc06f7c1463d7e8a1dea1fe8b6d80b',
     'ld-network': '57ddf1567b1cb26b5b13fee8a94f84a23ff40d75de11651af29f2df0c2f666ce',
     'ld-postgres': '79b8786ccaa375766fab8e27c8f5dc7e4c4b17ca5ed5062df1e294b0a765dbe7',

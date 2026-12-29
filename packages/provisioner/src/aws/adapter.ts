@@ -11,7 +11,9 @@ import type { TerraformCommand } from '../terraform/commands.js';
 import { serializeConfig } from '../local-docker/generate.js';
 import type { TerraformEnv } from '../terraform/env.js';
 import { summarizePlan } from '../terraform/summarize.js';
-import { AdapterError } from '../types.js';
+import { AdapterError, AdapterProcessCrash } from '../types.js';
+import type { Endpoint } from '@cloudforge/contracts';
+import type { ObservedResource } from '../types.js';
 import type {
   ApplyInput,
   ApplyOutput,
@@ -70,15 +72,49 @@ export type AwsAdapterSettings = {
   baseSts?: (region: string) => ReturnType<typeof createBaseStsClient>;
   run?: (cmd: TerraformCommand, opts: TerraformRunOptions) => Promise<TerraformRunResult>;
   sleep?: (ms: number) => Promise<void>;
+  /** Monotonic clock in milliseconds. Tests inject a fake one; production uses Date.now. */
+  now?: () => number;
   pollMs?: number;
   destroyRetries?: number;
   destroyDelayMs?: number;
 };
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+/** Interval between polls for the task's public IP during a health check. */
+const IP_POLL_MS = 5_000;
+export const MIN_HEALTH_TIMEOUT_S = 300;
+
+/**
+ * Public endpoints of an environment: each component with an ingress rule (tagged with its component) is public on
+ * that rule's port, at the task's public IP. Empty until the service has a running task with a public IP.
+ */
+async function endpointsOf(clients: AwsClients, resources: ObservedResource[]): Promise<Endpoint[]> {
+  const service = resources.find((r) => r.type === 'aws_ecs_service')?.providerId;
+  if (service === undefined) return [];
+  const [, , , region = '', account = ''] = service.split(':');
+  const [, cluster = '', name = ''] = service.split(':').slice(5).join(':').split('/');
+  const clusterArn = `arn:aws:ecs:${region}:${account}:cluster/${cluster}`;
+  const ports = resources
+    .filter((r) => r.type === 'aws_vpc_security_group_ingress_rule')
+    .map((r) => ({
+      component: r.labels['cloudforge.component'] ?? '',
+      port: Number(r.attributes.from_port ?? 0),
+    }))
+    .filter((p) => p.component !== '' && p.port > 0)
+    .sort((a, b) => (a.component < b.component ? -1 : a.component > b.component ? 1 : 0));
+  if (ports.length === 0) return [];
+  const ip = await publicIpOf({ ecs: clients.ecs, ec2: clients.ec2, cluster: clusterArn, service: name });
+  if (ip === null) return [];
+  return ports.map((p) => ({
+    component: p.component,
+    url: `http://${ip}:${String(p.port)}`,
+    protocol: 'http' as const,
+  }));
+}
 
 export function createAwsAdapter(s: AwsAdapterSettings): ProvisionerAdapter {
   const sleep = s.sleep ?? defaultSleep;
+  const now = s.now ?? Date.now;
   const run = s.run ?? runTerraform;
   const factory: AwsClientsFactory = s.clientsFactory ?? createAwsClients;
   const baseSts = s.baseSts ?? createBaseStsClient;
@@ -138,14 +174,26 @@ export function createAwsAdapter(s: AwsAdapterSettings): ProvisionerAdapter {
     ctx: AdapterContext,
     extra: Partial<TerraformRunOptions> = {},
   ): Promise<TerraformRunResult> => {
+    // Output lines are already redacted and capped by the runner. They go to the operation log in order.
+    let chain: Promise<void> = Promise.resolve();
     const result = await run(cmd, {
       workdir: work,
       env,
       signal: ctx.signal,
-      onLine: () => undefined,
+      forceShutdown: ctx.signal,
+      onLine: (line) => {
+        chain = chain.then(() => ctx.log('info', line));
+      },
       bin: s.terraformBin,
       ...extra,
     });
+    await chain;
+    // A saved apply killed by a signal nobody sent on purpose may have changed resources: outcome unknown,
+    // not a failure (TERRAFORM_EXECUTION section 7; same rule as the local_docker adapter).
+    if (cmd === 'apply-plan' && result.signal !== null && result.interrupted === null) {
+      throw new AdapterProcessCrash(`terraform ${extra.operation ?? 'apply'} was killed by ${result.signal}`);
+    }
+    if (result.interrupted === 'cancel') throw new AdapterError('CANCELLED', 'The operation was cancelled.');
     if (result.failure !== null) {
       throw new AdapterError(result.failure, `Terraform ${cmd} failed.`);
     }
@@ -262,7 +310,8 @@ export function createAwsAdapter(s: AwsAdapterSettings): ProvisionerAdapter {
             organizationId: ctx.organizationId,
             buildKey: spec.buildKey,
             ecrUri: config.ecrRepositoryUri,
-            dockerfile: spec.kind === 'postgres' ? join(contextDir, 'Dockerfile') : spec.dockerfile,
+            dockerfile: spec.kind === 'postgres' ? 'Dockerfile' : spec.dockerfile,
+            snapshotRoot: spec.kind === 'postgres' ? contextDir : (spec.snapshotDir ?? contextDir),
             contextDir,
             signal: ctx.signal,
             log: (m) => void ctx.log('info', m),
@@ -360,7 +409,7 @@ export function createAwsAdapter(s: AwsAdapterSettings): ProvisionerAdapter {
       }
       if (input.secrets.kind !== 'values')
         throw new AdapterError('INTERNAL_WORKER_ERROR', 'aws apply needs the secret values.');
-      const values = input.secrets.values;
+      const values = composeConnectionSecrets(input.secrets.values, input.candidate);
       for (const key of sidecar.secretKeys) {
         if (values[key] === undefined)
           throw new AdapterError('TF_PLAN_STALE', 'A secret of the plan is missing. Prepare the plan again.');
@@ -411,12 +460,21 @@ export function createAwsAdapter(s: AwsAdapterSettings): ProvisionerAdapter {
     async verifyHealth(input: HealthInput, ctx: AdapterContext): Promise<HealthOutput> {
       const { config, clients } = await guarded(input.target, ctx);
       const serviceName = taskNamePrefix(input.candidate);
-      const ip = await publicIpOf({
-        ecs: clients.ecs,
-        ec2: clients.ec2,
-        cluster: config.clusterArn,
-        service: serviceName,
-      });
+      const timeoutMs = Math.max(input.timeoutSeconds, MIN_HEALTH_TIMEOUT_S) * 1000;
+      const started = now();
+      // The task may not have its public IP yet: poll for it until the health timeout is used up.
+      let ip: string | null;
+      for (;;) {
+        ip = await publicIpOf({
+          ecs: clients.ecs,
+          ec2: clients.ec2,
+          cluster: config.clusterArn,
+          service: serviceName,
+        });
+        if (ip !== null || now() - started >= timeoutMs) break;
+        if (ctx.signal.aborted) throw new AdapterError('TF_APPLY_FAILED', 'The health check was cancelled.');
+        await sleep(IP_POLL_MS);
+      }
       if (ip === null) {
         return {
           healthy: false,
@@ -442,7 +500,7 @@ export function createAwsAdapter(s: AwsAdapterSettings): ProvisionerAdapter {
           return res.status;
         },
         sleep,
-        now: () => Date.now(),
+        now,
         signal: ctx.signal,
       });
     },
@@ -527,6 +585,8 @@ export function createAwsAdapter(s: AwsAdapterSettings): ProvisionerAdapter {
       } finally {
         await rm(work, { recursive: true, force: true });
       }
+      // The parameters carry the environment tag, so they go first: the absence check must not see them.
+      await deleteSecrets({ ssm: clients.ssm, environmentId: ctx.environmentId, secretKeys: keys });
       await verifyAbsent({
         clients,
         environmentId: ctx.environmentId,
@@ -534,7 +594,6 @@ export function createAwsAdapter(s: AwsAdapterSettings): ProvisionerAdapter {
         delayMs: s.destroyDelayMs ?? 10_000,
         sleep,
       });
-      await deleteSecrets({ ssm: clients.ssm, environmentId: ctx.environmentId, secretKeys: keys });
       await removeSidecars(layout);
     },
 
@@ -544,8 +603,10 @@ export function createAwsAdapter(s: AwsAdapterSettings): ProvisionerAdapter {
         input.mode === 'environment'
           ? { 'cloudforge.env': input.environmentId }
           : { 'cloudforge.managed': 'true' };
-      const resources = await observeTagged({ clients, filters });
-      return { resources, endpoints: [] };
+      const expected = input.mode === 'environment' ? input.expected : [];
+      const resources = await observeTagged({ clients, filters, expected });
+      const endpoints = input.mode === 'environment' ? await endpointsOf(clients, resources) : [];
+      return { resources, endpoints };
     },
 
     async imageExists(ref: ImageRef, target: ProvisionerTarget): Promise<boolean> {
@@ -574,6 +635,44 @@ export function createAwsAdapter(s: AwsAdapterSettings): ProvisionerAdapter {
       }
     },
   };
+}
+
+/**
+ * Composes the `env:conn-*` secrets (DATABASE_URL) that the worker does not materialize, from the Postgres password of
+ * the same task. The host is `localhost`: containers of one Fargate task share the network namespace (the local adapter
+ * uses the docker network alias instead). A missing password is refused.
+ */
+export function composeConnectionSecrets(
+  base: Record<string, string>,
+  candidate: Candidate,
+): Record<string, string> {
+  const out: Record<string, string> = { ...base };
+  const task = candidate.ir.moduleInstances.find((i) => i.instance === 'task');
+  const containers = (task?.inputs.containers ?? []) as {
+    name: string;
+    port: number;
+    environment: Record<string, string>;
+    secrets: { name: string; secretKey: string }[];
+  }[];
+  const db = containers.find((c) => c.environment.POSTGRES_USER !== undefined);
+  for (const consumer of containers) {
+    for (const secret of consumer.secrets) {
+      if (!secret.secretKey.startsWith('env:conn-') || Object.hasOwn(out, secret.secretKey)) continue;
+      const pwKey = db?.secrets.find((s) => s.name === 'POSTGRES_PASSWORD')?.secretKey;
+      const password = pwKey === undefined ? undefined : base[pwKey];
+      if (db === undefined || password === undefined) {
+        throw new AdapterError(
+          'TF_PLAN_FAILED',
+          `The connection URL of "${consumer.name}" cannot be composed.`,
+        );
+      }
+      const user = db.environment.POSTGRES_USER ?? '';
+      const name = db.environment.POSTGRES_DB ?? '';
+      out[secret.secretKey] =
+        `postgresql://${encodeURIComponent(user)}:${encodeURIComponent(password)}@localhost:${String(db.port)}/${encodeURIComponent(name)}`;
+    }
+  }
+  return out;
 }
 
 /** The ECS service of an environment is named after the environment prefix (the task module's `name_prefix`). */

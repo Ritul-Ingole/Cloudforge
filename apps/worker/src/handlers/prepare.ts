@@ -334,7 +334,8 @@ export const prepareHandler: OperationHandler = async (ctx) => {
   const adapter = ctx.adapters[target.kind];
   const action = doc.inputs.action;
 
-  const isLocal = target.kind === 'local_docker';
+  // Targets that build from repository files: the image is built from the snapshot (local Docker, or CodeBuild on aws).
+  const buildsFromFiles = target.kind === 'local_docker' || target.kind === 'aws';
   const basics = { commitSha: plan.commitSha, repositoryId: repo.id, trustedForBuild: repo.trustedForBuild };
   let source: { dir: string | null; commitSha: string; repositoryId: string; trustedForBuild: boolean };
   let rows: { component: string; kind: 'container' | 'postgres'; buildKey: string }[];
@@ -342,7 +343,7 @@ export const prepareHandler: OperationHandler = async (ctx) => {
   let buildSpecs: BuildSpec[] = [];
   let secrets: SecretMaterial = { kind: 'values', values: {} };
 
-  if (isLocal) {
+  if (buildsFromFiles) {
     const spec = (await ctx.repos.specRevisions.get(plan.specRevisionId))?.normalized as
       { components?: SpecComponent[] } | undefined;
     if (spec?.components === undefined) {

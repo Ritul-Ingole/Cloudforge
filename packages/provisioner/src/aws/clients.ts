@@ -1,3 +1,4 @@
+import { CloudWatchLogsClient } from '@aws-sdk/client-cloudwatch-logs';
 import { CodeBuildClient } from '@aws-sdk/client-codebuild';
 import { EC2Client } from '@aws-sdk/client-ec2';
 import { ECRClient } from '@aws-sdk/client-ecr';
@@ -20,6 +21,7 @@ export type AwsClients = {
   ecs: ECSClient;
   ec2: EC2Client;
   ecr: ECRClient;
+  logs: CloudWatchLogsClient;
   tagging: ResourceGroupsTaggingAPIClient;
 };
 
@@ -42,6 +44,7 @@ export function createAwsClients(creds: AssumedCredentials, region: string): Aws
     ecs: new ECSClient(config),
     ec2: new EC2Client(config),
     ecr: new ECRClient(config),
+    logs: new CloudWatchLogsClient(config),
     tagging: new ResourceGroupsTaggingAPIClient(config),
   };
 }

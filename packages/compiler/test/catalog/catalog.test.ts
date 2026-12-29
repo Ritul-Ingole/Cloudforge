@@ -10,8 +10,8 @@ const byId = (id: string): ModuleDef => {
 const ofKind = (kind: ModuleDef['targetKind']) => MODULE_CATALOG.modules.filter((m) => m.targetKind === kind);
 
 describe('MODULE_CATALOG', () => {
-  it('has version 2026.12.2 and the compiler has version 1.0.0', () => {
-    expect(MODULE_CATALOG.version).toBe('2026.12.2');
+  it('has version 2026.12.3 and the compiler has version 1.0.0', () => {
+    expect(MODULE_CATALOG.version).toBe('2026.12.3');
     expect(COMPILER_VERSION).toBe('1.0.0');
   });
 

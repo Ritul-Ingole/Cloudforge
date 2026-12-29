@@ -22,7 +22,7 @@ import { AWS_ENV, AWS_ORG, awsTargetConfig } from './helpers.js';
 
 const FIXTURES = path.resolve(import.meta.dirname, '../../../compiler/test/policy/fixtures/aws-plans');
 const LABELS = {
-  'cloudforge.catalog': '2026.12.2',
+  'cloudforge.catalog': '2026.12.3',
   'cloudforge.env': AWS_ENV,
   'cloudforge.managed': 'true',
   'cloudforge.org': AWS_ORG,

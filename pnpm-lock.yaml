@@ -300,12 +300,39 @@ importers:
         specifier: workspace:*
         version: link:../../packages/repo-intel
     devDependencies:
+      '@aws-sdk/client-cloudwatch-logs':
+        specifier: 3.1187.0
+        version: 3.1187.0
+      '@aws-sdk/client-codebuild':
+        specifier: 3.1187.0
+        version: 3.1187.0
+      '@aws-sdk/client-ec2':
+        specifier: 3.1187.0
+        version: 3.1187.0
+      '@aws-sdk/client-ecs':
+        specifier: 3.1187.0
+        version: 3.1187.0
+      '@aws-sdk/client-resource-groups-tagging-api':
+        specifier: 3.1187.0
+        version: 3.1187.0
+      '@aws-sdk/client-s3':
+        specifier: 3.1187.0
+        version: 3.1187.0
+      '@aws-sdk/client-ssm':
+        specifier: 3.1187.0
+        version: 3.1187.0
+      '@aws-sdk/client-sts':
+        specifier: 3.1187.0
+        version: 3.1187.0
       '@cloudforge/api':
         specifier: workspace:*
         version: link:../api
       '@cloudforge/test-utils':
         specifier: workspace:*
         version: link:../../packages/test-utils
+      aws-sdk-client-mock:
+        specifier: 4.1.0
+        version: 4.1.0
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
@@ -470,6 +497,9 @@ importers:
 
   packages/provisioner:
     dependencies:
+      '@aws-sdk/client-cloudwatch-logs':
+        specifier: 3.1187.0
+        version: 3.1187.0
       '@aws-sdk/client-codebuild':
         specifier: 3.1187.0
         version: 3.1187.0
@@ -618,6 +648,10 @@ packages:
 
   '@aws-sdk/client-bedrock-runtime@3.1187.0':
     resolution: {integrity: sha512-T4vN7T96xn/R6BIOwCxnpMbjtJnTm8S2ufLsMvJZ8ekEmwoKhYjd0heOWztjSdr1gG60EzFMn0rMhXs6zHJZxQ==}
+    engines: {node: '>=20.0.0'}
+
+  '@aws-sdk/client-cloudwatch-logs@3.1187.0':
+    resolution: {integrity: sha512-EXgoAl6P7OmK7fZmU/cseX/eKLZ1b6a8vkpBvI1OWdrBD/rCNJfieSCWIVsD9acbHlwO/j4n6qLE9nLLm/gpTg==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/client-codebuild@3.1187.0':
@@ -5285,27 +5319,38 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.9.1
 
-  '@aws-sdk/client-codebuild@3.1187.0':
+  '@aws-sdk/client-cloudwatch-logs@3.1187.0':
     dependencies:
-      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/core': 3.982.3
       '@aws-sdk/credential-provider-node': 3.973.2
-      '@aws-sdk/types': 3.975.2
-      '@smithy/core': 3.43.3
+      '@aws-sdk/types': 3.975.3
+      '@smithy/core': 3.44.0
       '@smithy/fetch-http-handler': 5.8.1
       '@smithy/node-http-handler': 4.14.2
-      '@smithy/types': 4.21.0
+      '@smithy/types': 4.22.0
+      tslib: 2.9.1
+
+  '@aws-sdk/client-codebuild@3.1187.0':
+    dependencies:
+      '@aws-sdk/core': 3.982.3
+      '@aws-sdk/credential-provider-node': 3.973.2
+      '@aws-sdk/types': 3.975.3
+      '@smithy/core': 3.44.0
+      '@smithy/fetch-http-handler': 5.8.1
+      '@smithy/node-http-handler': 4.14.2
+      '@smithy/types': 4.22.0
       tslib: 2.9.1
 
   '@aws-sdk/client-ec2@3.1187.0':
     dependencies:
-      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/core': 3.982.3
       '@aws-sdk/credential-provider-node': 3.973.2
       '@aws-sdk/middleware-sdk-ec2': 3.972.80
-      '@aws-sdk/types': 3.975.2
-      '@smithy/core': 3.43.3
+      '@aws-sdk/types': 3.975.3
+      '@smithy/core': 3.44.0
       '@smithy/fetch-http-handler': 5.8.1
       '@smithy/node-http-handler': 4.14.2
-      '@smithy/types': 4.21.0
+      '@smithy/types': 4.22.0
       tslib: 2.9.1
 
   '@aws-sdk/client-ecr@3.1187.0':
@@ -5321,38 +5366,38 @@ snapshots:
 
   '@aws-sdk/client-ecs@3.1187.0':
     dependencies:
-      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/core': 3.982.3
       '@aws-sdk/credential-provider-node': 3.973.2
-      '@aws-sdk/types': 3.975.2
-      '@smithy/core': 3.43.3
+      '@aws-sdk/types': 3.975.3
+      '@smithy/core': 3.44.0
       '@smithy/fetch-http-handler': 5.8.1
       '@smithy/node-http-handler': 4.14.2
-      '@smithy/types': 4.21.0
+      '@smithy/types': 4.22.0
       tslib: 2.9.1
 
   '@aws-sdk/client-resource-groups-tagging-api@3.1187.0':
     dependencies:
-      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/core': 3.982.3
       '@aws-sdk/credential-provider-node': 3.973.2
-      '@aws-sdk/types': 3.975.2
-      '@smithy/core': 3.43.3
+      '@aws-sdk/types': 3.975.3
+      '@smithy/core': 3.44.0
       '@smithy/fetch-http-handler': 5.8.1
       '@smithy/node-http-handler': 4.14.2
-      '@smithy/types': 4.21.0
+      '@smithy/types': 4.22.0
       tslib: 2.9.1
 
   '@aws-sdk/client-s3@3.1187.0':
     dependencies:
       '@aws-sdk/checksums': 3.1003.1
-      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/core': 3.982.3
       '@aws-sdk/credential-provider-node': 3.973.2
       '@aws-sdk/middleware-sdk-s3': 3.972.100
-      '@aws-sdk/signature-v4-multi-region': 3.996.53
-      '@aws-sdk/types': 3.975.2
-      '@smithy/core': 3.43.3
+      '@aws-sdk/signature-v4-multi-region': 3.996.54
+      '@aws-sdk/types': 3.975.3
+      '@smithy/core': 3.44.0
       '@smithy/fetch-http-handler': 5.8.1
       '@smithy/node-http-handler': 4.14.2
-      '@smithy/types': 4.21.0
+      '@smithy/types': 4.22.0
       tslib: 2.9.1
 
   '@aws-sdk/client-sqs@3.1187.0':
@@ -5369,25 +5414,25 @@ snapshots:
 
   '@aws-sdk/client-ssm@3.1187.0':
     dependencies:
-      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/core': 3.982.3
       '@aws-sdk/credential-provider-node': 3.973.2
-      '@aws-sdk/types': 3.975.2
-      '@smithy/core': 3.43.3
+      '@aws-sdk/types': 3.975.3
+      '@smithy/core': 3.44.0
       '@smithy/fetch-http-handler': 5.8.1
       '@smithy/node-http-handler': 4.14.2
-      '@smithy/types': 4.21.0
+      '@smithy/types': 4.22.0
       tslib: 2.9.1
 
   '@aws-sdk/client-sts@3.1187.0':
     dependencies:
-      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/core': 3.982.3
       '@aws-sdk/credential-provider-node': 3.973.2
-      '@aws-sdk/signature-v4-multi-region': 3.996.53
-      '@aws-sdk/types': 3.975.2
-      '@smithy/core': 3.43.3
+      '@aws-sdk/signature-v4-multi-region': 3.996.54
+      '@aws-sdk/types': 3.975.3
+      '@smithy/core': 3.44.0
       '@smithy/fetch-http-handler': 5.8.1
       '@smithy/node-http-handler': 4.14.2
-      '@smithy/types': 4.21.0
+      '@smithy/types': 4.22.0
       tslib: 2.9.1
 
   '@aws-sdk/core@3.982.2':

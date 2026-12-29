@@ -21,8 +21,17 @@
     "@cloudforge/repo-intel": "workspace:*"
   },
   "devDependencies": {
+    "@aws-sdk/client-cloudwatch-logs": "3.1187.0",
+    "@aws-sdk/client-codebuild": "3.1187.0",
+    "@aws-sdk/client-ec2": "3.1187.0",
+    "@aws-sdk/client-ecs": "3.1187.0",
+    "@aws-sdk/client-resource-groups-tagging-api": "3.1187.0",
+    "@aws-sdk/client-s3": "3.1187.0",
+    "@aws-sdk/client-ssm": "3.1187.0",
+    "@aws-sdk/client-sts": "3.1187.0",
     "@cloudforge/api": "workspace:*",
     "@cloudforge/test-utils": "workspace:*",
+    "aws-sdk-client-mock": "4.1.0",
     "esbuild": "0.28.2"
   }
 }

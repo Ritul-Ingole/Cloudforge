@@ -7,6 +7,8 @@ import type { S3Client } from '@aws-sdk/client-s3';
 import * as tar from 'tar';
 import { AdapterError } from '../types.js';
 import { putArtifact } from './s3-artifacts.js';
+import { resolveInside } from '../build/local-docker.js';
+import { relative } from 'node:path';
 
 /**
  * AWS image builds (BUILD_MODEL section 4). The build context is packed into a deterministic `tar.gz` (sorted
@@ -70,7 +72,10 @@ export type BuildInput = {
   buildKey: string;
   /** Repository URI without a tag or digest. */
   ecrUri: string;
+  /** Dockerfile path relative to the context directory (the spec's value, or `Dockerfile` for Postgres). */
   dockerfile: string;
+  /** The snapshot (or generated) directory that the context must stay inside. */
+  snapshotRoot: string;
   contextDir: string;
   signal: AbortSignal;
   log(message: string): void;
@@ -80,7 +85,10 @@ export type BuildInput = {
 
 /** Builds one image and returns its digest reference `<ecrUri>@sha256:<hex>`. */
 export async function buildImage(input: BuildInput): Promise<string> {
-  const archive = await packContext(input.contextDir);
+  // Same containment rule as the local executor, checked before anything is packed or uploaded.
+  const inside = await resolveInside(input.snapshotRoot, input.contextDir, input.dockerfile);
+  const dockerfile = relative(inside.context, inside.dockerfile);
+  const archive = await packContext(inside.context);
   const key = `build-sources/${input.organizationId}/${input.buildKey}.tar.gz`;
   try {
     await putArtifact({ s3: input.s3, bucket: input.bucket, key, body: archive });
@@ -100,7 +108,7 @@ export async function buildImage(input: BuildInput): Promise<string> {
         environmentVariablesOverride: [
           { name: 'IMAGE_TAG', value: input.buildKey.slice(0, 16), type: 'PLAINTEXT' },
           { name: 'ECR_URI', value: input.ecrUri, type: 'PLAINTEXT' },
-          { name: 'DOCKERFILE', value: input.dockerfile, type: 'PLAINTEXT' },
+          { name: 'DOCKERFILE', value: dockerfile, type: 'PLAINTEXT' },
         ],
       }),
     );

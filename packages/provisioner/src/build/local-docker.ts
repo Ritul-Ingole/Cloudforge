@@ -187,7 +187,7 @@ function assertBuildSucceeded(result: DockerRunResult, tail: string[]): void {
  * Resolves the context and the Dockerfile with realpath and checks both are inside `root`. The comparison
  * uses a path separator, so `/a/snap-evil` is not inside `/a/snap`. The resolved paths go into argv.
  */
-async function resolveInside(
+export async function resolveInside(
   root: string,
   contextDir: string,
   dockerfile: string,
