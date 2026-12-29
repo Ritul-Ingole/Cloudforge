@@ -36,6 +36,7 @@
     "infra:obs:up": "node scripts/infra-obs.mjs up",
     "images:build": "node scripts/images.mjs build",
     "infra:obs:down": "node scripts/infra-obs.mjs down",
+    "aws:inventory": "tsx --env-file-if-exists=.env scripts/aws-inventory.ts",
     "queue:dlq": "tsx --env-file-if-exists=.env scripts/queue-dlq.ts",
     "catalog:digests": "pnpm --filter @cloudforge/compiler catalog:digests",
     "tf:check": "tsx scripts/tf-check.mjs",

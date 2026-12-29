@@ -91,3 +91,25 @@ export { assumeProvisionerRole, ASSUME_DURATION_SECONDS } from './aws/credential
 export type { AssumedCredentials } from './aws/credentials.js';
 export { createAwsClients, createBaseStsClient } from './aws/clients.js';
 export type { AwsClients, AwsClientsFactory } from './aws/clients.js';
+export {
+  EXIT as AWS_INVENTORY_EXIT,
+  READ_ONLY_COMMANDS,
+  SANDBOX_CLUSTER,
+  checklistText,
+  callerAccount,
+  createInventoryClients,
+  exitCodeOf,
+  findingsOf,
+  formatReport,
+  inventoryRegion,
+  parseEnvironments,
+} from './aws/inventory.js';
+export type {
+  EnvironmentSummary,
+  FoundResource,
+  InventoryEnvironment,
+  QueryFailure,
+  RegionReport,
+  RuleFinding,
+  TaskFinding,
+} from './aws/inventory.js';

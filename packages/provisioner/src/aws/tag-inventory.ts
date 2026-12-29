@@ -21,7 +21,7 @@ import type { ObservedResource } from '../types.js';
  *
  * `tag:GetResources` also returns resources that are deleted, INACTIVE or stopped. A tag-API result counts as present
  * only when the service's own describe call confirms it: a security group that exists, an ACTIVE task definition or
- * service, a task whose last status is not STOPPED, a log group with that exact name, a parameter that GetParameters
+ * service (ACTIVE or DRAINING), a task whose last status is not STOPPED, a log group with that exact name, a parameter that GetParameters
  * returns. Not-found results are ignored. A resource type with no describe call here counts as present (fail closed).
  *
  * `observeTagged` also maps each confirmed resource to its IR address (the worker needs it to store the resource).
@@ -39,6 +39,8 @@ export type Clients = {
 
 export type Described = {
   active: boolean;
+  /** The service's own status word (ACTIVE, INACTIVE, RUNNING, present, ...). Only for display. */
+  status?: string;
   /** AWS type of the resource, as the IR names it. Null when the type is not part of the IR. */
   awsType: string;
   cidr?: string;
@@ -87,7 +89,8 @@ export async function describeResource(clients: Clients, arn: string): Promise<D
     const id = p.rest.join('/');
     try {
       const out = await clients.ec2.send(new DescribeSecurityGroupsCommand({ GroupIds: [id] }));
-      return { active: (out.SecurityGroups ?? []).length > 0, awsType: 'aws_security_group' };
+      const found = (out.SecurityGroups ?? []).length > 0;
+      return { active: found, awsType: 'aws_security_group', status: found ? 'present' : 'absent' };
     } catch (err) {
       if (isNotFound(err)) return { active: false, awsType: 'aws_security_group' };
       throw err;
@@ -104,6 +107,7 @@ export async function describeResource(clients: Clients, arn: string): Promise<D
       const isEgress = rule.IsEgress === true;
       return {
         active: true,
+        status: 'present',
         awsType: isEgress ? 'aws_vpc_security_group_egress_rule' : 'aws_vpc_security_group_ingress_rule',
         ...(rule.CidrIpv4 === undefined ? {} : { cidr: rule.CidrIpv4 }),
         ...(rule.FromPort === undefined ? {} : { fromPort: rule.FromPort }),
@@ -117,7 +121,8 @@ export async function describeResource(clients: Clients, arn: string): Promise<D
   if (p.service === 'ecs' && p.kind === 'task-definition') {
     try {
       const out = await clients.ecs.send(new DescribeTaskDefinitionCommand({ taskDefinition: arn }));
-      return { active: out.taskDefinition?.status === 'ACTIVE', awsType: 'aws_ecs_task_definition' };
+      const status = out.taskDefinition?.status ?? 'absent';
+      return { active: status === 'ACTIVE', awsType: 'aws_ecs_task_definition', status };
     } catch (err) {
       if (isNotFound(err)) return { active: false, awsType: 'aws_ecs_task_definition' };
       throw err;
@@ -127,25 +132,35 @@ export async function describeResource(clients: Clients, arn: string): Promise<D
     const [cluster = '', service = ''] = p.rest;
     const out = await clients.ecs.send(new DescribeServicesCommand({ cluster, services: [service] }));
     const found = out.services?.[0];
-    return { active: found !== undefined && found.status === 'ACTIVE', awsType: 'aws_ecs_service' };
+    return {
+      // DRAINING is still running tasks, so it counts as present; only INACTIVE (deleted) does not.
+      active: found !== undefined && (found.status === 'ACTIVE' || found.status === 'DRAINING'),
+      awsType: 'aws_ecs_service',
+      status: found?.status ?? 'absent',
+    };
   }
   if (p.service === 'ecs' && p.kind === 'task') {
     // arn:aws:ecs:<region>:<acct>:task/<cluster>/<taskId>: a stopped task is gone for destroy purposes.
     const [cluster = ''] = p.rest;
     const out = await clients.ecs.send(new DescribeTasksCommand({ cluster, tasks: [arn] }));
     const task = out.tasks?.[0];
-    return { active: task !== undefined && task.lastStatus !== 'STOPPED', awsType: '' };
+    return {
+      active: task !== undefined && task.lastStatus !== 'STOPPED',
+      awsType: '',
+      status: task?.lastStatus ?? 'absent',
+    };
   }
   if (p.service === 'logs' && p.resource.startsWith('log-group:')) {
     const name = p.resource.slice('log-group:'.length).replace(/:\*$/, '');
     const out = await clients.logs.send(new DescribeLogGroupsCommand({ logGroupNamePrefix: name }));
     const active = (out.logGroups ?? []).some((g) => g.logGroupName === name);
-    return { active, awsType: 'aws_cloudwatch_log_group' };
+    return { active, awsType: 'aws_cloudwatch_log_group', status: active ? 'present' : 'absent' };
   }
   if (p.service === 'ssm' && p.kind === 'parameter') {
     const name = `/${p.rest.join('/')}`;
     const out = await clients.ssm.send(new GetParametersCommand({ Names: [name] }));
-    return { active: (out.Parameters ?? []).length > 0, awsType: '' };
+    const found = (out.Parameters ?? []).length > 0;
+    return { active: found, awsType: '', status: found ? 'present' : 'absent' };
   }
   // A type with no describe call here: fail closed.
   return { active: true, awsType: '' };
