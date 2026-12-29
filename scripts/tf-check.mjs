@@ -40,13 +40,42 @@ const GOLDEN_DIR = path.join(ROOT, 'packages/provisioner/test/golden');
 const PINNED_BIN = path.join(ROOT, '.cloudforge/tools/terraform/1.16.7/terraform');
 const PLUGIN_CACHE = path.join(ROOT, '.cloudforge/tf-plugin-cache');
 const EXPECTED_MINOR = '1.16';
+// Module directories are relative to infra/modules. Local Docker modules use the local_docker lock file, AWS
+// modules use the aws lock file (CF-083).
 const MODULE_DIRS = {
-  'ld-network': 'network',
-  'ld-container-service': 'container-service',
-  'ld-postgres': 'postgres',
+  'ld-network': 'local-docker/network',
+  'ld-container-service': 'local-docker/container-service',
+  'ld-postgres': 'local-docker/postgres',
+  'aws-env-base': 'aws/env-base',
+  'aws-ecs-env-task': 'aws/ecs-env-task',
 };
+const LOCAL_MODULE_IDS = ['ld-network', 'ld-container-service', 'ld-postgres'];
+const AWS_MODULE_IDS = ['aws-env-base', 'aws-ecs-env-task'];
 const MODULE_IDS = Object.keys(MODULE_DIRS);
-const GOLDEN_SETS = ['notes-local', 'hostile-local'];
+const AWS_LOCK_FILE = path.join(ROOT, 'infra/provider-locks/aws/.terraform.lock.hcl');
+const AWS_MODULES_DIR = path.join(ROOT, 'infra/modules/aws');
+// Golden sets: name, provider file and lock file, and the files the generator wrote for it.
+const GOLDEN_SETS = [
+  {
+    name: 'notes-local',
+    files: ['backend.tf.json', 'variables.tf.json', 'main.tf.json'],
+    provider: 'local',
+    mainFile: 'notes-local.main.tf.json',
+    modules: LOCAL_MODULE_IDS,
+  },
+  {
+    name: 'hostile-local',
+    files: ['backend.tf.json', 'variables.tf.json', 'main.tf.json'],
+    provider: 'local',
+    modules: LOCAL_MODULE_IDS,
+  },
+  {
+    name: 'notes-aws',
+    files: ['backend.tf.json', 'main.tf.json'],
+    provider: 'aws',
+    modules: AWS_MODULE_IDS,
+  },
+];
 // The AWS bootstrap root (CF-082): validated only, from a scratch copy, with no AWS access.
 const BOOTSTRAP_DIR = path.join(ROOT, 'infra/bootstrap/aws');
 
@@ -70,6 +99,41 @@ const MODULE_CALLS = {
     health_start_period_s: 20,
     labels: { 'cloudforge.env': 'tf-check' },
   },
+  'aws-env-base': {
+    name_prefix: 'cf-tf-check-aws',
+    vpc_id: 'vpc-0123456789abcdef0',
+    public_ports: { web: 8080 },
+    ingress_cidrs: ['203.0.113.4/32'],
+    allow_public_internet: false,
+    log_retention_days: 3,
+    tags: { 'cloudforge.env': 'tf-check' },
+  },
+  'aws-ecs-env-task': {
+    name_prefix: 'cf-tf-check-aws',
+    cluster_arn: 'arn:aws:ecs:ap-south-1:123456789012:cluster/cloudforge-sandbox',
+    subnet_ids: ['subnet-01234567', 'subnet-89abcdef'],
+    security_group_id: 'sg-0123456789abcdef0',
+    execution_role_arn: 'arn:aws:iam::123456789012:role/cloudforge-ecs-execution',
+    task_cpu: 256,
+    task_memory: 512,
+    capacity_provider: 'FARGATE',
+    region: 'ap-south-1',
+    log_group_name: '/cloudforge/cf-tf-check-aws',
+    tags: { 'cloudforge.env': 'tf-check' },
+    containers: [
+      {
+        name: 'api',
+        image: `123456789012.dkr.ecr.ap-south-1.amazonaws.com/cloudforge-env@sha256:${'a'.repeat(64)}`,
+        cpu: 256,
+        memory: 512,
+        port: 8080,
+        environment: { EXAMPLE: 'value' },
+        secrets: { DB_PASSWORD: 'arn:aws:ssm:ap-south-1:123456789012:parameter/cloudforge/env/db' },
+        health: { kind: 'http', path: '/healthz', interval: 5, timeout: 3, start_period: 20 },
+        depends_on: [],
+      },
+    ],
+  },
   'ld-postgres': {
     name: 'cf-tf-check-db',
     image_id: `sha256:${'b'.repeat(64)}`,
@@ -83,6 +147,19 @@ const MODULE_CALLS = {
     labels: { 'cloudforge.env': 'tf-check' },
   },
 };
+
+/** AWS provider file for the AWS roots. Validation makes no AWS call; the region is only declared. */
+const AWS_PROVIDERS = `${JSON.stringify(
+  {
+    terraform: {
+      required_version: '~> 1.16.0',
+      required_providers: { aws: { source: 'hashicorp/aws', version: '~> 6.75' } },
+    },
+    provider: { aws: { region: 'ap-south-1' } },
+  },
+  null,
+  2,
+)}\n`;
 
 const fail = (message) => {
   console.error(`tf:check: FAILED: ${message}`);
@@ -155,13 +232,17 @@ async function main() {
     // Formatting: every module file, recursively.
     const fmt = await run(bin, ['fmt', '-check', '-recursive', '-no-color', MODULES_DIR], ROOT, env);
     if (fmt.code !== 0) fail(`terraform fmt -check reports unformatted files:\n${tail(fmt.output)}`);
+    const awsFmt = await run(bin, ['fmt', '-check', '-recursive', '-no-color', AWS_MODULES_DIR], ROOT, env);
+    if (awsFmt.code !== 0)
+      fail(`terraform fmt -check reports unformatted AWS module files:\n${tail(awsFmt.output)}`);
     console.log('tf:check: fmt OK');
 
     // Each module, in a root that calls it with valid values.
-    const providers = readFileSync(path.join(GOLDEN_DIR, 'notes-local.providers.tf.json'));
+    const localProviders = readFileSync(path.join(GOLDEN_DIR, 'notes-local.providers.tf.json'));
     for (const moduleId of MODULE_IDS) {
+      const isAws = AWS_MODULE_IDS.includes(moduleId);
       const root = path.join(scratch, `module-${moduleId}`);
-      prepareRoot(root, providers);
+      prepareRoot(root, isAws ? AWS_PROVIDERS : localProviders, isAws ? AWS_LOCK_FILE : LOCK_FILE);
       copyModule(moduleId, root);
       const main = {
         module: {
@@ -174,19 +255,19 @@ async function main() {
 
     // Each committed golden configuration, exactly as the generator wrote it.
     for (const set of GOLDEN_SETS) {
-      const root = path.join(scratch, `golden-${set}`);
-      prepareRoot(root, readFileSync(path.join(GOLDEN_DIR, `${set}.providers.tf.json`)));
-      for (const file of ['backend.tf.json', 'variables.tf.json', 'main.tf.json']) {
-        copyFileSync(
-          path.join(
-            GOLDEN_DIR,
-            set === 'notes-local' && file === 'main.tf.json' ? 'notes-local.main.tf.json' : `${set}.${file}`,
-          ),
-          path.join(root, file),
-        );
+      const root = path.join(scratch, `golden-${set.name}`);
+      const isAws = set.provider === 'aws';
+      const providersJson = isAws
+        ? AWS_PROVIDERS
+        : readFileSync(path.join(GOLDEN_DIR, `${set.name}.providers.tf.json`));
+      prepareRoot(root, providersJson, isAws ? AWS_LOCK_FILE : LOCK_FILE);
+      for (const file of set.files) {
+        const source =
+          set.mainFile !== undefined && file === 'main.tf.json' ? set.mainFile : `${set.name}.${file}`;
+        copyFileSync(path.join(GOLDEN_DIR, source), path.join(root, file));
       }
-      for (const moduleId of MODULE_IDS) copyModule(moduleId, root);
-      await initAndValidate(bin, root, env, `golden ${set}`);
+      for (const moduleId of set.modules) copyModule(moduleId, root);
+      await initAndValidate(bin, root, env, `golden ${set.name}`);
     }
     // The AWS bootstrap root: format, then init without a backend and validate, from a scratch copy.
     const bootstrapFmt = await run(
@@ -210,14 +291,14 @@ async function main() {
   }
 }
 
-function prepareRoot(root, providersJson) {
+function prepareRoot(root, providersJson, lockFile) {
   mkdirSync(path.join(root, 'modules'), { recursive: true });
   writeFileSync(path.join(root, 'providers.tf.json'), providersJson);
-  copyFileSync(LOCK_FILE, path.join(root, '.terraform.lock.hcl'));
+  copyFileSync(lockFile, path.join(root, '.terraform.lock.hcl'));
 }
 
 function copyModule(moduleId, root) {
-  const dir = path.join(MODULES_DIR, MODULE_DIRS[moduleId]);
+  const dir = path.join(ROOT, 'infra/modules', MODULE_DIRS[moduleId]);
   if (!existsSync(dir)) fail(`module directory is missing: ${dir}`);
   cpSync(dir, path.join(root, 'modules', moduleId), { recursive: true });
 }

@@ -1,0 +1,77 @@
+{
+  "module": {
+    "env": {
+      "allow_public_internet": false,
+      "ingress_cidrs": ["203.0.113.4/32"],
+      "log_retention_days": 3,
+      "name_prefix": "cf-notes-preview-2f1db5",
+      "public_ports": { "web": 3000 },
+      "source": "./modules/aws-env-base",
+      "tags": {
+        "cloudforge.catalog": "2026.12.2",
+        "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+        "cloudforge.managed": "true",
+        "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+      },
+      "vpc_id": "vpc-0123456789abcdef0"
+    },
+    "task": {
+      "capacity_provider": "FARGATE_SPOT",
+      "cluster_arn": "arn:aws:ecs:ap-south-1:123456789012:cluster/cloudforge-sandbox",
+      "containers": [
+        {
+          "cpu": 256,
+          "depends_on": [],
+          "environment": { "POSTGRES_DB": "notes", "POSTGRES_USER": "notes" },
+          "health": { "interval": 5, "kind": "postgres", "path": "", "start_period": 20, "timeout": 3 },
+          "image": "123456789012.dkr.ecr.ap-south-1.amazonaws.com/cloudforge-env@sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "memory": 512,
+          "name": "db",
+          "port": 5432,
+          "secrets": {
+            "POSTGRES_PASSWORD": "arn:aws:ssm:ap-south-1:123456789012:parameter/cloudforge/0193f6a2-0000-7000-8000-0000000000e1/env/pg-db-password"
+          }
+        },
+        {
+          "cpu": 256,
+          "depends_on": ["db"],
+          "environment": {},
+          "health": { "interval": 5, "kind": "http", "path": "/healthz", "start_period": 20, "timeout": 3 },
+          "image": "123456789012.dkr.ecr.ap-south-1.amazonaws.com/cloudforge-env@sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "memory": 512,
+          "name": "api",
+          "port": 8080,
+          "secrets": {
+            "DATABASE_URL": "arn:aws:ssm:ap-south-1:123456789012:parameter/cloudforge/0193f6a2-0000-7000-8000-0000000000e1/env/conn-api-DATABASE_URL"
+          }
+        },
+        {
+          "cpu": 256,
+          "depends_on": ["api"],
+          "environment": { "API_URL": "http://localhost:8080" },
+          "health": { "interval": 5, "kind": "http", "path": "/", "start_period": 20, "timeout": 3 },
+          "image": "123456789012.dkr.ecr.ap-south-1.amazonaws.com/cloudforge-env@sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "memory": 512,
+          "name": "web",
+          "port": 3000,
+          "secrets": {}
+        }
+      ],
+      "execution_role_arn": "arn:aws:iam::123456789012:role/cloudforge-ecs-execution",
+      "log_group_name": "${module.env.log_group_name}",
+      "name_prefix": "cf-notes-preview-2f1db5",
+      "region": "ap-south-1",
+      "security_group_id": "${module.env.security_group_id}",
+      "source": "./modules/aws-ecs-env-task",
+      "subnet_ids": ["subnet-01234567", "subnet-89abcdef"],
+      "tags": {
+        "cloudforge.catalog": "2026.12.2",
+        "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+        "cloudforge.managed": "true",
+        "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+      },
+      "task_cpu": 1024,
+      "task_memory": 2048
+    }
+  }
+}

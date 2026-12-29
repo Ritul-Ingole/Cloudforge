@@ -1,0 +1,38 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.16.7",
+  "resource_changes": [
+    {
+      "address": "module.task.aws_ecs_service.this",
+      "mode": "managed",
+      "type": "aws_ecs_service",
+      "name": "this",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "cf-notes-preview-2f1db5",
+          "desired_count": 1,
+          "tags_all": {
+            "cloudforge.catalog": "2026.12.2",
+            "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+            "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+          }
+        },
+        "after_unknown": {}
+      }
+    }
+  ],
+  "configuration": {
+    "provider_config": {
+      "aws": {
+        "name": "aws",
+        "expressions": {
+          "region": {
+            "constant_value": "ap-south-1"
+          }
+        }
+      }
+    }
+  }
+}

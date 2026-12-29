@@ -1,0 +1,163 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.16.7",
+  "resource_changes": [
+    {
+      "address": "module.env.aws_security_group.this",
+      "mode": "managed",
+      "type": "aws_security_group",
+      "name": "this",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "cf-notes-preview-2f1db5",
+          "vpc_id": "vpc-0123456789abcdef0",
+          "description": "CloudForge environment",
+          "tags_all": {
+            "cloudforge.catalog": "2026.12.2",
+            "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+            "cloudforge.managed": "true",
+            "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+          }
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "module.env.aws_vpc_security_group_ingress_rule.public[\"web|203.0.113.4/32\"]",
+      "mode": "managed",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "name": "public",
+      "index": "web|203.0.113.4/32",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "cidr_ipv4": "203.0.113.4/32",
+          "from_port": 3000,
+          "to_port": 3000,
+          "ip_protocol": "tcp",
+          "tags_all": {
+            "cloudforge.catalog": "2026.12.2",
+            "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+            "cloudforge.managed": "true",
+            "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+          }
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "module.env.aws_vpc_security_group_egress_rule.all",
+      "mode": "managed",
+      "type": "aws_vpc_security_group_egress_rule",
+      "name": "all",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "cidr_ipv4": "0.0.0.0/0",
+          "ip_protocol": "-1",
+          "tags_all": {
+            "cloudforge.catalog": "2026.12.2",
+            "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+            "cloudforge.managed": "true",
+            "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+          }
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "module.env.aws_cloudwatch_log_group.this",
+      "mode": "managed",
+      "type": "aws_cloudwatch_log_group",
+      "name": "this",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "/cloudforge/cf-notes-preview-2f1db5",
+          "retention_in_days": 3,
+          "tags_all": {
+            "cloudforge.catalog": "2026.12.2",
+            "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+            "cloudforge.managed": "true",
+            "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+          }
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "module.task.aws_ecs_task_definition.this",
+      "mode": "managed",
+      "type": "aws_ecs_task_definition",
+      "name": "this",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "family": "cf-notes-preview-2f1db5",
+          "cpu": "1024",
+          "memory": "2048",
+          "tags_all": {
+            "cloudforge.catalog": "2026.12.2",
+            "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+            "cloudforge.managed": "true",
+            "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+          }
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "module.task.aws_ecs_service.this",
+      "mode": "managed",
+      "type": "aws_ecs_service",
+      "name": "this",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "cf-notes-preview-2f1db5",
+          "desired_count": 1,
+          "tags_all": {
+            "cloudforge.catalog": "2026.12.2",
+            "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
+            "cloudforge.managed": "true",
+            "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
+          }
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "data.aws_caller_identity.current",
+      "mode": "data",
+      "type": "aws_caller_identity",
+      "name": "current",
+      "change": {
+        "actions": ["read"],
+        "before": null,
+        "after": {
+          "account_id": "123456789012"
+        },
+        "after_unknown": {}
+      }
+    }
+  ],
+  "configuration": {
+    "provider_config": {
+      "aws": {
+        "name": "aws",
+        "expressions": {
+          "region": {
+            "constant_value": "ap-south-1"
+          }
+        }
+      }
+    }
+  }
+}

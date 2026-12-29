@@ -1,0 +1,13 @@
+{
+  "terraform": {
+    "backend": {
+      "s3": {
+        "bucket": "cloudforge-state-123456789012-aps1",
+        "encrypt": true,
+        "key": "envs/0193f6a2-0000-7000-8000-000000000001/0193f6a2-0000-7000-8000-0000000000e1/terraform.tfstate",
+        "region": "ap-south-1",
+        "use_lockfile": true
+      }
+    }
+  }
+}

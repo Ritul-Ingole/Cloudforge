@@ -79,3 +79,7 @@ export {
   SEED_MAX_BYTES,
 } from './build/postgres-image.js';
 export { OUTPUT_CAP_BYTES } from './build/docker-cli.js';
+export { generateAwsTerraformConfig, AwsGenerateError } from './aws/generate.js';
+export type { AwsGenerateInput, AwsConfigFileName } from './aws/generate.js';
+export { ssmParameterName, SsmNameError } from './aws/ssm-names.js';
+export { assertEcrDigestRef, ImageRefError } from './aws/images.js';

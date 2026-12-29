@@ -1,9 +1,9 @@
 {
-  "planDigest": "8a871b594c60eb5b250ff636b45b7faf67c84c059dfbe638d0b1357134489aad",
+  "planDigest": "e6521939028405e23cdcab5ac2e19cfd24d4a958a23361f973894eeae51bf41e",
   "document": {
     "documentVersion": 1,
     "compilerVersion": "1.0.0",
-    "catalogVersion": "2026.12.1",
+    "catalogVersion": "2026.12.2",
     "policyVersion": "1.0.0+org.1",
     "pricingVersion": "local.2026-12-09",
     "inputs": {
@@ -85,7 +85,7 @@
           "envShort": "2f1db5"
         },
         "labels": {
-          "cloudforge.catalog": "2026.12.1",
+          "cloudforge.catalog": "2026.12.2",
           "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
           "cloudforge.managed": "true",
           "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
@@ -304,7 +304,7 @@
             "envShort": "2f1db5"
           },
           "labels": {
-            "cloudforge.catalog": "2026.12.1",
+            "cloudforge.catalog": "2026.12.2",
             "cloudforge.env": "0193f6a2-0000-7000-8000-0000000000e1",
             "cloudforge.managed": "true",
             "cloudforge.org": "0193f6a2-0000-7000-8000-000000000001"
