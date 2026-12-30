@@ -1,0 +1,10 @@
+# Example only. Copy this file outside the repository (for example to ~/cloudforge-owner/cf-086/backend.hcl),
+# replace each placeholder with the value from the bootstrap outputs, and pass that copy to Terraform.
+# Never copy a file that contains the real bucket name into this repository.
+#
+# bucket: the state_bucket output, cloudforge-state-<account-id>-aps1
+bucket       = "<state-bucket-name>"
+key          = "bootstrap/terraform.tfstate"
+region       = "ap-south-1"
+use_lockfile = true
+encrypt      = true

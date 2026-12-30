@@ -28,3 +28,5 @@ bench/results/ai-eval-*.json
 # AWS bootstrap (CF-082): Terraform inputs and backend settings are never committed.
 *.tfvars
 backend.hcl
+infra/bootstrap/aws/backend.hcl
+infra/bootstrap/aws/backend.tf
